@@ -1411,7 +1411,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v1.8', 'dim');
+  log('언어 강화하기 v1.9', 'dim');
   log('강화할수록 언어가 바뀝니다. 다음 언어는 직접 강화해서 발견하세요.', 'dim');
   log('보관한 언어는 [내 컴퓨터]에서 코드를 쳐서 돈을 법니다. 01 실행파일은 팔 수 없어요.', 'dim');
   log('');
@@ -1450,7 +1450,28 @@ function renderLobby() {
       '<span class="nm">' + (known ? l.name : '???') + '</span>' + (isPassed(i) ? '<i class="codicon codicon-pass-filled ok" title="숙달"></i>' : '') + '</div>';
   }).join('');
 }
-function openLobby() { renderLobby(); $('#lobby').hidden = false; $('#tutRing').hidden = true; $('#tutBubble').hidden = true; }
+// 로비 아이콘: 실제 로고를 칸마다 하나씩, 칸 안에서 위치·크기·기울기만 조금씩 다르게
+const LIB_COLOR = { numpy: '#4dabcf', lodash: '#3492ff', pandas: '#e70488', python: '#3776ab', babel: '#f9dc3e', react: '#61dafb', jquery: '#1c8fd8',
+  express: '#cccccc', docker: '#2496ed', selenium: '#43b02a', tensorflow: '#ff6f00', redux: '#764abc', npm: '#cb3837' };
+function renderField() {
+  let seed = 20261127; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const items = [];
+  LV.forEach((l, i) => { if (i <= S.best.lvl) items.push({ img: 'assets/' + l.icon, name: l.name }); });
+  AIS.forEach(a => items.push({ img: 'assets/' + a.icon, name: a.name }));
+  B.LIBS.forEach(l => items.push({ si: l.icon, name: l.name }));
+  for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
+  const rows = 3, cols = Math.ceil(items.length / rows);
+  $('#lbField').innerHTML = items.map((it, k) => {
+    const r = k % rows, c = Math.floor(k / rows);
+    const size = 26 + Math.round(rnd() * 30);
+    const x = (c + 0.15 + rnd() * 0.7) / cols * 100, y = (r + 0.15 + rnd() * 0.7) / rows * 100;
+    const rot = Math.round(rnd() * 28 - 14), op = (0.45 + (size - 26) / 30 * 0.55).toFixed(2);
+    const st = 'left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%;--s:' + size + 'px;--r:' + rot + 'deg;opacity:' + op;
+    return '<span class="lb-ic" style="' + st + (it.si ? ';color:' + LIB_COLOR[it.si] : '') + '" title="' + it.name + '">' +
+      (it.si ? siSvg(it.si) : '<img src="' + it.img + '" alt="">') + '</span>';
+  }).join('');
+}
+function openLobby() { renderLobby(); renderField(); $('#lobby').hidden = false; $('#tutRing').hidden = true; $('#tutBubble').hidden = true; }
 let started = false;
 function enterGame() {
   $('#lobby').hidden = true; play('click');

@@ -545,3 +545,17 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
   .lb-cols { grid-template-columns: 1fr; gap: 32px; }
 }
 .lb-foot .spacer { flex: 1; }
+
+/* v1.9 로비 제목 + 아이콘 */
+.lb-hero { max-width: 980px; margin: 0 auto 40px; }
+.lobby .lb-title { font-size: 64px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
+.lb-field { position: relative; height: 210px; margin-top: 20px; border-bottom: 1px solid var(--line); }
+.lb-ic { position: absolute; width: var(--s); height: var(--s); transform: translate(-50%, -50%) rotate(var(--r)); transition: transform .2s, opacity .2s; }
+.lb-ic img, .lb-ic svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+.lb-ic:hover { opacity: 1 !important; transform: translate(-50%, -50%) rotate(0deg) scale(1.2); }
+.lb-main { padding-top: 44px; }
+@media (max-width: 760px) {
+  .lobby .lb-title { font-size: 44px; }
+  .lb-field { height: 240px; }
+  .lb-ic { width: calc(var(--s) * .7); height: calc(var(--s) * .7); }
+}
