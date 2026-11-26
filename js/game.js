@@ -21,9 +21,10 @@ function newState() {
            lvl2: 0, fw: 0, tokens: 0, earned: 0, runBest: 0, meta: { credits: 0, grads: 0, up: {}, tech: {}, tips: {}, libs: {}, libEq: [], techSpent: 0 } };
 }
 function save() { S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+let hadSave = false;
 function load() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(SAVE_KEY); hadSave = !!raw;
     if (raw) {
       const d = JSON.parse(raw); S = Object.assign(newState(), d);
       // 예전 세이브: 이번 판 기록이 없으면 최고 기록으로
@@ -439,7 +440,7 @@ $('#copRow').addEventListener('click', e => { const b = e.target.closest('[data-
 $('#btnMacro').onclick = macroStart;
 $('#backupChk').onchange = (e) => { play('click'); e.target.blur(); renderForge(); };
 document.addEventListener('keydown', e => {
-  if (view === 'forge' && e.code === 'Space' && !e.repeat && $('#modal').hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); enhance(); }
+  if (view === 'forge' && e.code === 'Space' && !e.repeat && $('#modal').hidden && $('#lobby').hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); enhance(); }
 });
 
 // ---------- 타자 / 블록 입력 (작업과 시험이 같이 씀) ----------
@@ -1282,11 +1283,12 @@ $('#devPanel').addEventListener('click', (e) => {
   play('click'); save(); renderAll(); renderDev(); toast('적용했어요');
 });
 $('#btnTut').onclick = () => { S.tut = 0; save(); show('forge'); tutShow(); };
-$('#btnReset').onclick = () => modal('처음부터 다시 하기', '저장된 기록이 전부 지워져요. 정말 할까요?', [{ t: '취소' }, { t: '지우기', danger: true, fn: () => {
+function wipe() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-  S = newState(); editing = null; exam = null; for (const k in workers) delete workers[k];
-  term.innerHTML = ''; intro(); show('forge'); renderEditor(); save(); tutShow();
-} }]);
+  S = newState(); editing = null; exam = null; macro = null; for (const k in workers) delete workers[k];
+  term.innerHTML = ''; intro(); show('forge'); renderEditor(); save();
+}
+$('#btnReset').onclick = () => modal('처음부터 다시 하기', '저장된 기록이 전부 지워져요. 정말 할까요?', [{ t: '취소' }, { t: '지우기', danger: true, fn: () => { wipe(); tutShow(); } }]);
 
 function renderAll() {
   renderForge(); renderStatus();
@@ -1409,7 +1411,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v1.7', 'dim');
+  log('언어 강화하기 v1.8', 'dim');
   log('강화할수록 언어가 바뀝니다. 다음 언어는 직접 강화해서 발견하세요.', 'dim');
   log('보관한 언어는 [내 컴퓨터]에서 코드를 쳐서 돈을 법니다. 01 실행파일은 팔 수 없어요.', 'dim');
   log('');
@@ -1426,9 +1428,44 @@ if (offline > 0 && away > 30) {
   const m = Math.floor(away / 60);
   log(`자리 비운 ${m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분'} 동안 AI들이 ${won(offline)}을 벌어 놨어요.`, 'ok');
 }
+// ---------- 로비 ----------
+let lobbyPref = true; try { lobbyPref = localStorage.getItem('lang-upgrade-lobby') !== '0'; } catch (e) {}
+function renderLobby() {
+  const fresh = !hadSave && S.best.lvl === 0 && S.money === 0;
+  $('#lbPlayText').textContent = fresh ? '시작하기' : '이어하기';
+  $('#lbNew').hidden = fresh;
+  $('#lbShow').checked = lobbyPref;
+  const L = LV[S.lvl];
+  $('#lbRecent').innerHTML = fresh ? '<div class="lb-empty">아직 기록이 없어요</div>' :
+    '<div class="lb-row"><img src="assets/' + L.icon + '" alt=""><span>지금 강화 중</span><b>' + L.name + ' +' + S.lvl + '</b></div>' +
+    '<div class="lb-row"><i class="codicon codicon-credit-card"></i><span>총자산</span><b>' + won(total()) + '</b></div>' +
+    '<div class="lb-row"><i class="codicon codicon-mortar-board"></i><span>졸업</span><b>' + S.meta.grads + '번 · ' + gradTitle() + '</b></div>' +
+    '<div class="lb-row"><i class="codicon codicon-pass"></i><span>숙달한 언어</span><b>' + Object.keys(S.passed).length + '개</b></div>';
+  const seen = S.best.lvl;
+  $('#lbCount').textContent = (seen + 1) + ' / ' + LV.length;
+  $('#lbLadder').innerHTML = LV.map((l, i) => {
+    const known = i <= seen, locked = i > TOP();
+    return '<div class="lb-step' + (known ? '' : ' unknown') + (i === S.lvl && !fresh ? ' cur' : '') + '"><span class="n">+' + i + '</span>' +
+      (known ? '<img src="assets/' + l.icon + '" alt="">' : '<i class="codicon codicon-' + (locked ? 'lock' : 'question') + '"></i>') +
+      '<span class="nm">' + (known ? l.name : '???') + '</span>' + (isPassed(i) ? '<i class="codicon codicon-pass-filled ok" title="숙달"></i>' : '') + '</div>';
+  }).join('');
+}
+function openLobby() { renderLobby(); $('#lobby').hidden = false; $('#tutRing').hidden = true; $('#tutBubble').hidden = true; }
+let started = false;
+function enterGame() {
+  $('#lobby').hidden = true; play('click');
+  if (!started) { started = true; checkLibUnlock(); }
+  tutShow();
+}
+$('#lbPlay').onclick = enterGame;
+$('#lbNew').onclick = () => modal('새로 시작', '저장된 기록(졸업, 학점, 라이브러리 포함)이 전부 지워져요. 정말 할까요?', [{ t: '취소' }, { t: '새로 시작', danger: true, fn: () => { wipe(); hadSave = false; enterGame(); } }]);
+$('#lbTut').onclick = () => { S.tut = 0; save(); show('forge'); enterGame(); };
+$('#lbSet').onclick = () => { show('settings'); $('#lobby').hidden = true; if (!started) { started = true; } };
+$('#lbShow').onchange = (e) => { lobbyPref = e.target.checked; try { localStorage.setItem('lang-upgrade-lobby', lobbyPref ? '1' : '0'); } catch (er) {} };
+$('#btnLobby').onclick = () => { save(); openLobby(); };
+
 renderAll();
-tutShow();
-checkLibUnlock();
+if (lobbyPref) openLobby(); else { $('#lobby').hidden = true; enterGame(); }
 setInterval(tick, 100);
 setInterval(save, 5000);
 window.addEventListener('beforeunload', save);
