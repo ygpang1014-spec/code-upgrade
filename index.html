@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>언어 강화하기</title>
+<link rel="icon" href="assets/lang/exe.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic+Coding:wght@400;700&display=swap">
+<link rel="stylesheet" href="assets/codicons/codicon.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="titlebar">
+    <span class="tb-menu">파일</span><span class="tb-menu">편집</span><span class="tb-menu">보기</span><span class="tb-menu">실행</span>
+    <span class="tb-title" id="tbTitle">언어 강화하기</span>
+  </header>
+
+  <div class="main">
+    <nav class="activity" id="activity">
+      <button data-view="forge" class="on" title="강화"><i class="codicon codicon-flame"></i><span>강화</span></button>
+      <button data-view="pc" title="내 컴퓨터"><i class="codicon codicon-vm"></i><span>내 컴퓨터</span></button>
+      <button data-view="exam" title="시험"><i class="codicon codicon-mortar-board"></i><span>시험</span></button>
+      <button data-view="hire" title="고용상점"><i class="codicon codicon-person-add"></i><span>고용</span></button>
+      <button data-view="shop" title="아이템 상점"><i class="codicon codicon-package"></i><span>아이템</span></button>
+      <button data-view="grad" title="졸업"><i class="codicon codicon-rocket"></i><span>졸업</span></button>
+      <button data-view="lib" title="라이브러리"><i class="codicon codicon-library"></i><span>라이브러리</span></button>
+      <div class="spacer"></div>
+      <button data-view="settings" title="설정"><i class="codicon codicon-settings-gear"></i><span>설정</span></button>
+    </nav>
+
+    <!-- 강화 -->
+    <section class="view on" id="view-forge">
+      <div class="tabs" id="forgeTabs"><div class="tab on"><img src="assets/lang/console.svg" alt="">build.sh</div></div>
+      <div class="forge">
+        <div class="forge-card" id="forgeCard"><div class="stamp" id="stamp"></div>
+          <div class="lv-badge" id="fLevel">+0</div>
+          <img class="lang-big" id="fIcon" src="assets/lang/exe.svg" alt="">
+          <div class="lang-name" id="fName">01 실행파일</div>
+          <div class="lang-next" id="fNext">다음 단계: 어셈블리</div>
+          <div class="odds">
+            <div><span class="k">성공</span><b class="g" id="oS">95%</b></div>
+            <div><span class="k">실패</span><b class="y" id="oF">5%</b></div>
+            <div><span class="k">파괴</span><b class="r" id="oD">0%</b></div>
+          </div>
+          <div class="prices">
+            <div>강화 비용 <b id="pCost">5원</b></div>
+            <div>판매가 <b id="pSell">12원</b></div>
+            <div>코드 1개당 <b id="pType">2원</b></div>
+          </div>
+          <div class="fpanel tl skip" id="skipRow" hidden>
+            <div class="fp-head"><i class="codicon codicon-debug-step-over"></i> 스킵권</div>
+            <div class="fp-body"><select id="skipSel"></select><button class="btn small" id="btnSkip">사용</button></div>
+            <div class="fp-note">고른 언어부터 시작해요</div>
+          </div>
+          <div class="fpanel tr macro" id="macroRow" hidden>
+            <div class="fp-head"><i class="codicon codicon-debug-rerun"></i> 자동 강화</div>
+            <div class="fp-body"><select id="macroSel"></select><button class="btn small" id="btnMacro">시작</button></div>
+            <div class="fp-note">목표까지 알아서 강화 · 파괴돼도 계속</div>
+          </div>
+          <div class="fpanel bl cop" id="copRow" hidden>
+            <div class="fp-head"><i class="codicon codicon-copilot"></i> 코파일럿</div>
+            <div class="fp-body col" id="copBody"></div>
+          </div>
+          <div class="btns">
+            <label class="backup" id="backupRow" title="파괴돼도 그대로 남아요"><input type="checkbox" id="backupChk"><i class="codicon codicon-git-commit"></i> git 백업 <b id="pBackup">0원</b></label>
+            <button class="btn primary" id="btnEnhance"><i class="codicon codicon-play"></i> 강화 <kbd>Space</kbd></button>
+            <button class="btn" id="btnStore"><i class="codicon codicon-save"></i> 보관</button>
+            <button class="btn" id="btnSell"><i class="codicon codicon-credit-card"></i> 판매</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="on">터미널</span><span>문제</span><span>출력</span></div>
+          <div class="term" id="term"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 내 컴퓨터 -->
+    <section class="view" id="view-pc">
+      <div class="tabs"><div class="tab on"><i class="codicon codicon-files"></i>탐색기</div></div>
+      <div class="pc">
+        <div class="pc-head">
+          <div><b id="pcName">동아리방 똥컴</b> <span class="muted" id="pcSlots">0 / 3칸</span></div>
+          <div class="muted" id="pcRate">AI 수익 0원/초</div>
+        </div>
+        <div class="slots" id="slots"></div>
+        <div class="editor" id="editor">
+          <div class="editor-empty">보관함에서 언어를 골라 <b>작업하기</b>를 누르면 여기서 코드를 칠 수 있어요.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 시험 -->
+    <section class="view" id="view-exam">
+      <div class="tabs"><div class="tab on"><i class="codicon codicon-mortar-board"></i>시험</div></div>
+      <div class="exam" id="exam"></div>
+    </section>
+
+    <!-- 고용 -->
+    <section class="view" id="view-hire">
+      <div class="tabs"><div class="tab on"><i class="codicon codicon-extensions"></i>고용상점</div></div>
+      <div class="list" id="hireList"></div>
+    </section>
+
+    <!-- 컴퓨터 상점 -->
+    <section class="view" id="view-shop">
+      <div class="tabs"><div class="tab on"><i class="codicon codicon-device-desktop"></i>아이템 상점</div></div>
+      <div class="list" id="shopList"></div>
+    </section>
+
+    <!-- 졸업 -->
+    <section class="view" id="view-grad">
+      <div class="tabs"><div class="tab on"><i class="codicon codicon-rocket"></i>졸업 · 학점 상점</div></div>
+      <div class="list grad" id="grad"></div>
+    </section>
+
+    <!-- 라이브러리 -->
+    <section class="view" id="view-lib">
+      <div class="tabs"><div class="tab on"><i class="codicon codicon-library"></i>라이브러리</div></div>
+      <div class="list grad" id="lib"></div>
+    </section>
+
+    <!-- 설정 -->
+    <section class="view" id="view-settings">
+      <div class="tabs"><div class="tab on"><i class="codicon codicon-settings-gear"></i>설정</div></div>
+      <div class="settings">
+        <label class="row"><input type="checkbox" id="optSound" checked> 효과음</label>
+        <label class="row"><input type="checkbox" id="optKey" checked> 타자 소리</label>
+        <div class="row"><span class="muted">최고 기록</span> <b id="bestInfo">-</b></div>
+        <div class="row"><button class="btn" id="btnTut"><i class="codicon codicon-mortar-board"></i> 튜토리얼 다시 보기</button></div>
+        <div class="row dev-pw" id="devLogin"><i class="codicon codicon-debug"></i> 개발자 모드 <input type="password" id="devPw" placeholder="비밀번호" autocomplete="off"><button class="btn small" id="btnDev">열기</button></div>
+        <div class="dev" id="devPanel" hidden></div>
+        <div class="row"><button class="btn danger" id="btnReset"><i class="codicon codicon-trash"></i> 처음부터 다시 하기</button></div>
+        <div class="credits">
+          <b>사용한 리소스</b><br>
+          효과음: Kenney Interface Sounds, Sci-fi Sounds (CC0)<br>
+          언어 아이콘: Material Icon Theme (MIT), Simple Icons (CC0), 엔트리 공식 아이콘<br>
+          AI 아이콘: Simple Icons (CC0), 각 서비스 공식 파비콘<br>
+          UI 아이콘: VS Code Codicons (CC BY 4.0)<br>
+          아이템·졸업 아이콘: game-icons.net — Lorc, Delapouite (CC BY 3.0)<br>
+          라이브러리 로고: Simple Icons (CC0)
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="statusbar">
+    <span class="sb-item"><i class="codicon codicon-source-control"></i> main</span>
+    <span class="sb-item" id="sbMoney">0원</span>
+    <span class="sb-item" id="sbTotal">총자산 0원</span>
+    <span class="spacer"></span>
+    <span class="sb-item" id="sbAi"><i class="codicon codicon-copilot"></i> AI 0명 작업 중</span>
+    <span class="sb-item" id="sbSlots"><i class="codicon codicon-database"></i> 0/3</span>
+  </footer>
+</div>
+
+<div class="modal" id="modal" hidden><div class="modal-box" id="modalBox"></div></div>
+<div class="toast-wrap" id="toasts"></div>
+<div class="tut-ring" id="tutRing" hidden></div>
+<div class="tut-bubble" id="tutBubble" hidden><div class="tut-text" id="tutText"></div><div class="tut-btns"><button class="btn small" id="tutSkip">튜토리얼 건너뛰기</button><button class="btn small primary" id="tutNext">다음</button></div></div>
+
+<script src="js/balance.js"></script>
+<script src="js/snippets.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
