@@ -829,15 +829,13 @@ function examTick() {
   if (left <= 0) { examEnd(false, '시간 초과'); return; }
   if (exam.auto && exam.ctl) {
     const now = performance.now(), dt = Math.min(1, (now - exam.lastAuto) / 1000); exam.lastAuto = now;
-    exam.catchAcc = (exam.catchAcc || 0) + dt;
-    if (exam.catchAcc >= 1) {
-      exam.catchAcc -= 1;
-      if (Math.random() < DEV[exam.auto].cfg.catchPerSec * (1 - lib('selenium'))) { caughtGlasses(); return; }
-    }
     const isBlk = Array.isArray(exam.snips[exam.idx]);
     const cfg = DEV[exam.auto].cfg;
     exam.acc += dt * (isBlk ? 1 / cfg.blockSec : cfg.cps);
-    while (exam && exam.auto && exam.acc >= 1) { exam.acc -= 1; const idx = exam.idx; exam.ctl.step(); if (!exam || exam.idx !== idx) break; }
+    while (exam && exam.auto && exam.acc >= 1) { exam.acc -= 1; const idx = exam.idx;
+      // 한 타(블록은 한 개) 칠 때마다 걸릴 확률
+      if (Math.random() < (isBlk ? cfg.catchBlock : cfg.catchChar) * (1 - lib('selenium'))) { caughtGlasses(); return; }
+      exam.ctl.step(); if (!exam || exam.idx !== idx) break; }
     if (!exam) return;
   }
   const t = $('#examTimer'); if (!t) return;
@@ -942,7 +940,7 @@ function renderShop() {
   sec('아이템', 'package', '#c586c0');
   const gp = B.GLASSES.price(S.runBest);
   const g = document.createElement('div'); g.className = 'item';
-  g.innerHTML = tile('sunglasses', '#c586c0') + '<div class="body"><div class="t">AI 안경</div><div class="d">시험에서 AI가 대신 쳐 줘요 · 매초 ' + Math.round(B.GLASSES.catchPerSec * 100) + '% 확률로 걸리면 1개 잃음</div></div>' +
+  g.innerHTML = tile('sunglasses', '#c586c0') + '<div class="body"><div class="t">AI 안경</div><div class="d">시험에서 AI가 대신 쳐 줘요 · 한 글자 칠 때마다 ' + B.GLASSES.catchChar * 100 + '% (블록 ' + B.GLASSES.catchBlock * 100 + '%) 확률로 걸리면 1개 잃음</div></div>' +
     '<span class="own">보유 ' + S.items.glasses + '개</span>';
   for (const n of [1, 5]) {
     const btn = document.createElement('button'); btn.className = 'btn'; btn.dataset.price = gp * n;
@@ -956,7 +954,7 @@ function renderShop() {
   if (hasTech('camera')) {
     const cp = B.CAMERA.price(S.runBest);
     cam.className = 'item';
-    cam.innerHTML = tile('device-camera', '#4ec9b0') + '<div class="body"><div class="t">초소형 카메라</div><div class="d">안경보다 덜 걸리고(매초 ' + Math.round(B.CAMERA.catchPerSec * 100) + '%) 조금 빨라요</div></div><span class="own">보유 ' + S.items.camera + '개</span>';
+    cam.innerHTML = tile('device-camera', '#4ec9b0') + '<div class="body"><div class="t">초소형 카메라</div><div class="d">안경보다 덜 걸리고(글자마다 ' + B.CAMERA.catchChar * 100 + '%, 블록 ' + B.CAMERA.catchBlock * 100 + '%) 조금 빨라요</div></div><span class="own">보유 ' + S.items.camera + '개</span>';
     for (const n of [1, 5]) {
       const btn = document.createElement('button'); btn.className = 'btn'; btn.dataset.price = cp * n; btn.textContent = n + '개 ' + won(cp * n);
       btn.onclick = () => { if (S.money < cp * n) return; S.money -= cp * n; S.items.camera += n; play('buy'); toast('초소형 카메라 ' + n + '개 (보유 ' + S.items.camera + '개)'); save(); renderAll(); };
@@ -1440,7 +1438,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v2.0', 'dim');
+  log('언어 강화하기 v2.1', 'dim');
   log('강화할수록 언어가 바뀝니다. 다음 언어는 직접 강화해서 발견하세요.', 'dim');
   log('보관한 언어는 [내 컴퓨터]에서 코드를 쳐서 돈을 법니다. 01 실행파일은 팔 수 없어요.', 'dim');
   log('');

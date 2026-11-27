@@ -78,10 +78,10 @@
   const LUCKY_P = 20;
   // AI 안경: 시험에서 AI가 대신 쳐 줌. 매초 적발 확률, 적발되면 안경 1개 잃음
   // 가격 = 이번 판에서 도달한 가장 높은 언어의 강화 비용 절반 (최소 20원)
-  const GLASSES = { cps: 6, blockSec: 1.2, catchPerSec: 0.10, price: (bestLvl) => Math.max(20, Math.round(enhanceCost(bestLvl) * 0.5)) };
+  const GLASSES = { cps: 6, blockSec: 1.2, catchChar: 0.03, catchBlock: 0.08, price: (bestLvl) => Math.max(20, Math.round(enhanceCost(bestLvl) * 0.5)) };
 
   // 초소형 카메라: 안경보다 덜 걸리고 조금 빠름. 테크트리로 해금. 가격은 안경의 2배
-  const CAMERA = { cps: 8, blockSec: 0.9, catchPerSec: 0.05, price: (bestLvl) => GLASSES.price(bestLvl) * 2 };
+  const CAMERA = { cps: 8, blockSec: 0.9, catchChar: 0.015, catchBlock: 0.04, price: (bestLvl) => GLASSES.price(bestLvl) * 2 };
   // 스킵권: 숙달된 언어부터 시작. 값 = 01부터 그 언어까지 평균 강화비 (예전 '숙달 언어부터 시작'과 같은 값)
   const skipPrice = (lvl) => jumpCost(0, lvl);
 
@@ -101,7 +101,7 @@
 
   // 학점 상점 1: 능력치 (자유 구매). costs[n] = n+1레벨로 올리는 값
   const UPGRADES = [
-    { id: 'bank', name: '지갑', icon: 'wallet', color: '#d7ba7d', costs: [2, 4, 6, 9, 12], desc: (n) => '용량 ' + ['0원', '100만원', '500만원', '2000만원', '1억원', '5억원'][n] },
+    { id: 'bank', name: '지갑', icon: 'wallet', color: '#d7ba7d', costs: [5, 10, 18, 28, 40], desc: (n) => '용량 ' + ['0원', '100만원', '500만원', '2000만원', '1억원', '5억원'][n] },
     { id: 'luck',  name: '성공 확률',   icon: 'sparkle',     color: '#23d18b', costs: [2, 4, 6, 8, 10], desc: (n) => `+${n}%` },
     { id: 'safe',  name: '파괴 감소',   icon: 'shield',      color: '#f14c4c', costs: [2, 4, 6, 8, 10], desc: (n) => `파괴 확률 −${n * 10}%` },
     { id: 'slots', name: '보관함',      icon: 'database',    color: '#3b8eea', costs: [3, 6, 9],        desc: (n) => `+${n}칸` },
