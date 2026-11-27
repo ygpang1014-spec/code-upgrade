@@ -78,7 +78,7 @@
   const LUCKY_P = 20;
   // AI 안경: 시험에서 AI가 대신 쳐 줌. 매초 적발 확률, 적발되면 안경 1개 잃음
   // 가격 = 이번 판에서 도달한 가장 높은 언어의 강화 비용 절반 (최소 20원)
-  const GLASSES = { cps: 6, blockSec: 1.2, catchChar: 0.03, catchBlock: 0.08, price: (bestLvl) => Math.max(20, Math.round(enhanceCost(bestLvl) * 0.5)) };
+  const GLASSES = { cps: 6, blockSec: 1.2, catchChar: 0.07, catchBlock: 0.08, price: (bestLvl) => Math.max(20, Math.round(enhanceCost(bestLvl) * 0.5)) };
 
   // 초소형 카메라: 안경보다 덜 걸리고 조금 빠름. 테크트리로 해금. 가격은 안경의 2배
   const CAMERA = { cps: 8, blockSec: 0.9, catchChar: 0.015, catchBlock: 0.04, price: (bestLvl) => GLASSES.price(bestLvl) * 2 };
