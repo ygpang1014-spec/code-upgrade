@@ -46,6 +46,7 @@
     <span class="tb-menu">파일</span><span class="tb-menu">편집</span><span class="tb-menu">보기</span><span class="tb-menu">실행</span>
     <span class="tb-title" id="tbTitle">언어 강화하기</span>
   </header>
+  <div class="hack-bar" id="hackBar" hidden></div>
 
   <div class="main">
     <nav class="activity" id="activity">
@@ -56,6 +57,7 @@
       <button data-view="shop" title="아이템 상점"><i class="codicon codicon-package"></i><span>아이템</span></button>
       <button data-view="grad" title="졸업"><i class="codicon codicon-rocket"></i><span>졸업</span></button>
       <button data-view="lib" title="라이브러리"><i class="codicon codicon-library"></i><span>라이브러리</span></button>
+      <button data-view="ach" title="업적"><svg class="act-svg" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path id="achNavPath"/></svg><span>업적</span></button>
       <div class="spacer"></div>
       <button data-view="settings" title="설정"><i class="codicon codicon-settings-gear"></i><span>설정</span></button>
     </nav>
@@ -84,7 +86,11 @@
             <div class="fp-body"><select id="skipSel"></select><button class="btn small" id="btnSkip">사용</button></div>
             <div class="fp-note">고른 언어부터 시작해요</div>
           </div>
-          <div class="fpanel tr macro" id="macroRow" hidden>
+          <div class="fpanel tr dev" id="devRow" hidden>
+            <div class="fp-head"><i class="codicon codicon-beaker"></i> 개발권 <span class="fp-count" id="devCount"></span></div>
+            <div class="fp-body"><button class="btn small primary" id="btnDev2">사용</button><button class="btn small sellco" id="btnSellCo2" hidden>회사 매각</button><span class="fp-note" id="devNote"></span></div>
+          </div>
+          <div class="fpanel br macro" id="macroRow" hidden>
             <div class="fp-head"><i class="codicon codicon-debug-rerun"></i> 자동 강화</div>
             <div class="fp-body"><select id="macroSel"></select><button class="btn small" id="btnMacro">시작</button></div>
             <div class="fp-note">목표까지 알아서 강화 · 파괴돼도 계속</div>
@@ -103,6 +109,35 @@
         <div class="panel">
           <div class="panel-head"><span class="on">터미널</span><span>문제</span><span>출력</span></div>
           <div class="term" id="term"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 연구소 -->
+    <section class="view" id="view-lab">
+      <div class="tabs"><div class="tab on"><i class="codicon codicon-beaker"></i>research.sh</div></div>
+      <div class="forge">
+        <div class="forge-card lab-card" id="labCard"><div class="stamp" id="labStamp"></div>
+          <div class="lv-badge lab-badge" id="labCore">핵심기술 0 / 1</div>
+          <div class="lab-icon" id="labIcon"></div>
+          <div class="lang-name">핵심기술 연구</div>
+          <div class="lang-next" id="labSub"></div>
+          <div class="odds">
+            <div><span class="k">성공</span><b class="g" id="lS">25%</b></div>
+            <div><span class="k">실패</span><b class="y" id="lF">60%</b></div>
+            <div><span class="k">파괴</span><b class="r" id="lD">15%</b></div>
+          </div>
+          <div class="prices">
+            <div>연구 비용 <b id="labCost">0원</b></div>
+            <div>올려 둔 개발권 <b id="labBench">없음</b></div>
+            <div>가진 개발권 <b id="labTix">0장</b></div>
+          </div>
+          <div class="lab-note"><i class="codicon codicon-circle-slash"></i> 연구소에서는 git 백업을 쓸 수 없어요 · 파괴되면 개발권이 사라져요</div>
+          <div class="btns">
+            <button class="btn" id="btnLabBack"><i class="codicon codicon-arrow-left"></i> 강화창</button>
+            <button class="btn primary" id="btnResearch"><i class="codicon codicon-beaker"></i> 연구 <kbd>Space</kbd></button>
+            <button class="btn sellco" id="btnSellCo" hidden><i class="codicon codicon-briefcase"></i> 회사 매각</button>
+          </div>
         </div>
       </div>
     </section>
@@ -152,6 +187,12 @@
       <div class="list grad" id="lib"></div>
     </section>
 
+    <!-- 업적 -->
+    <section class="view" id="view-ach">
+      <div class="tabs"><div class="tab on"><i class="codicon codicon-star-full"></i>업적</div></div>
+      <div class="list" id="achView"></div>
+    </section>
+
     <!-- 설정 -->
     <section class="view" id="view-settings">
       <div class="tabs"><div class="tab on"><i class="codicon codicon-settings-gear"></i>설정</div></div>
@@ -172,7 +213,9 @@
           AI 아이콘: Simple Icons (CC0), 각 서비스 공식 파비콘<br>
           UI 아이콘: VS Code Codicons (CC BY 4.0)<br>
           아이템·졸업 아이콘: game-icons.net — Lorc, Delapouite (CC BY 3.0)<br>
-          라이브러리 로고: Simple Icons (CC0)
+          라이브러리 로고: Simple Icons (CC0)<br>
+          바탕화면 아이콘: Microsoft Fluent Emoji (MIT)<br>
+          배경 화면 사진: Wikimedia Commons "Lake Mountain Landscape", "Stars and Milky Way over Åbyfjorden 2" (CC0)
         </div>
       </div>
     </section>
@@ -182,16 +225,34 @@
     <span class="sb-item"><i class="codicon codicon-source-control"></i> main</span>
     <span class="sb-item" id="sbMoney">0원</span>
     <span class="sb-item" id="sbTotal">총자산 0원</span>
+    <span class="sb-item" id="sbCore" hidden></span>
     <span class="spacer"></span>
     <span class="sb-item" id="sbAi"><i class="codicon codicon-copilot"></i> AI 0명 작업 중</span>
     <span class="sb-item" id="sbSlots"><i class="codicon codicon-database"></i> 0/3</span>
   </footer>
 </div>
 
+<div class="desk" id="desk" hidden>
+  <div class="dk-area" id="dkArea">
+    <div class="dk-wall" id="dkWall"><img src="assets/ai/simsimi.svg" alt=""></div>
+    <div class="dk-icons" id="dkIcons"></div>
+    <div class="dk-win" id="dkWin" hidden>
+      <header class="dk-tb" id="dkTb"><img id="dkWinIc" src="assets/desk/file_folder_3d.png" alt=""><span id="dkWinTitle"></span><span class="spacer"></span>
+        <button class="dk-ctl" id="dkWinMin" title="최소화"><i class="codicon codicon-chrome-minimize"></i></button><button class="dk-ctl" id="dkWinMax" title="최대화"><i class="codicon codicon-chrome-maximize"></i></button><button class="dk-ctl x" id="dkWinX" title="닫기"><i class="codicon codicon-chrome-close"></i></button></header>
+      <div class="dk-body" id="dkWinBody"></div>
+    </div>
+    <div class="dk-menu" id="dkMenu" hidden></div>
+  </div>
+  <footer class="taskbar">
+    <div class="tk-apps" id="tkApps"></div>
+    <div class="tk-right"><span class="tk-seed" id="tkSeed" title="시드"></span><span class="tk-clock" id="tkClock"></span></div>
+  </footer>
+</div>
 <div class="modal" id="modal" hidden><div class="modal-box" id="modalBox"></div></div>
 <div class="toast-wrap" id="toasts"></div>
+<div class="tut-block" id="tutBlock" hidden></div>
 <div class="tut-ring" id="tutRing" hidden></div>
-<div class="tut-bubble" id="tutBubble" hidden><div class="tut-text" id="tutText"></div><div class="tut-btns"><button class="btn small" id="tutSkip">튜토리얼 건너뛰기</button><button class="btn small primary" id="tutNext">다음</button></div></div>
+<div class="tut-bubble" id="tutBubble" hidden><img class="tut-face" src="assets/ai/simsimi.svg" alt="심심이"><div class="tut-main"><div class="tut-text" id="tutText"></div><div class="tut-btns"><button class="btn small" id="tutSkip">튜토리얼 건너뛰기</button><button class="btn small primary" id="tutNext">다음</button></div></div></div>
 
 <script src="js/cloud.js"></script>
 <script src="js/balance.js"></script>
