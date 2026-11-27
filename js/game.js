@@ -33,6 +33,13 @@ function load() {
     }
   } catch (e) {}
   S.meta = Object.assign({ credits: 0, grads: 0, up: {}, tech: {}, tips: {}, libs: {}, libEq: [] }, S.meta);
+  if (!S.meta.v2) {
+    S.meta.v2 = 1; let back = 0;
+    const OLD = { wallet: [2, 4, 6, 8], start: [1, 2, 3, 4, 5] };
+    for (const k in OLD) { const n = S.meta.up[k] || 0; for (let i = 0; i < n; i++) back += OLD[k][i]; delete S.meta.up[k]; }
+    if (back) { S.meta.credits += back; S.meta.refund = back; }
+  }
+  if (S.meta.bank == null) S.meta.bank = 0;
   if (S.meta.techSpent == null) S.meta.techSpent = B.TECH.filter(t => S.meta.tech[t.id]).reduce((a, t) => a + t.cost, 0);
   if (S.tier >= SLOTS_TIERS.length) S.tier = SLOTS_TIERS.length - 1;
   S.items = Object.assign({ glasses: 0, camera: 0, skip: {} }, S.items);
@@ -85,7 +92,9 @@ const pct = (x) => Math.round(x * 10) / 10 + '%';
 const slotsMax = () => SLOTS_TIERS[S.tier].slots + up('slots');
 const total = () => S.money + sellOf(S.lvl) + (hasTech('forge2') ? sellOf(S.lvl2) : 0) + S.slots.reduce((a, s) => a + sellOf(s.lvl), 0);
 // 번 돈 (졸업 학점 계산용)
-const walletCap = () => B.WALLET_CAPS[up('wallet')];
+const walletCap = () => S.meta.noCap ? Infinity : B.moneyCap(S.meta.grads);
+const bankCap = () => B.BANK_CAPS[up('bank')] || 0;
+const freeSkip = () => { let n = 0; while (hasTech('fskip' + (n + 1))) n++; return n; };
 let lastFullWarn = 0;
 // 지갑에 돈 넣기. 넘치면 버려짐. 실제로 들어간 돈을 돌려줌
 function addMoney(r) {
@@ -158,7 +167,7 @@ function modal(title, bodyNode, buttons = [{ t: '닫기' }]) {
   box.appendChild(mb);
   const mf = document.createElement('div'); mf.className = 'mf';
   buttons.forEach(b => { const btn = document.createElement('button'); btn.className = 'btn' + (b.primary ? ' primary' : '') + (b.danger ? ' danger' : '');
-    btn.textContent = b.t; btn.onclick = () => { closeModal(); b.fn && b.fn(); }; mf.appendChild(btn); });
+    btn.textContent = b.t; btn.onclick = () => { if (!b.keep) closeModal(); b.fn && b.fn(); }; mf.appendChild(btn); });
   box.appendChild(mf);
   $('#modal').hidden = false;
 }
@@ -231,13 +240,14 @@ function renderForge() {
   $('#btnSell').disabled = busy || S.lvl === 0;
   $('#btnSell').title = S.lvl === 0 ? '01 실행파일은 팔 수 없어요' : '';
   // 스킵권 (아이템 상점에서 산 것)
-  const opts = Object.keys(S.items.skip).map(Number).filter(i => S.items.skip[i] > 0 && i > S.lvl).sort((a, b) => a - b);
+  const fs = Math.min(freeSkip(), TOP());
+  const opts = [...new Set(Object.keys(S.items.skip).map(Number).filter(i => S.items.skip[i] > 0).concat(Array.from({ length: fs }, (_, k) => k + 1)))].filter(i => i > S.lvl).sort((a, b) => a - b);
   $('#skipRow').hidden = !opts.length || busy;
   if (opts.length) {
-    const sel = $('#skipSel'); const key = opts.map(i => i + ':' + S.items.skip[i]).join(',') + '|' + S.lvl;
+    const sel = $('#skipSel'); const key = opts.map(i => i + ':' + (S.items.skip[i] || 0)).join(',') + '|' + S.lvl + '|' + fs;
     if (sel.dataset.k !== key) {
       const cur = +sel.value;
-      sel.innerHTML = opts.map(i => '<option value="' + i + '">' + LV[i].name + ' (+' + i + ') · ' + S.items.skip[i] + '장</option>').join('');
+      sel.innerHTML = opts.map(i => '<option value="' + i + '">' + (i <= S.best.lvl ? LV[i].name : '???') + ' (+' + i + ') · ' + (i <= fs ? '무료' : S.items.skip[i] + '장') + '</option>').join('');
       sel.value = opts.includes(cur) ? cur : opts[opts.length - 1];
       sel.dataset.k = key;
     }
@@ -418,8 +428,9 @@ function sellCurrent() {
 function useSkip() {
   if (busy) return;
   const to = +$('#skipSel').value;
-  if (!(S.items.skip[to] > 0) || to <= S.lvl) return;
-  S.items.skip[to]--;
+  const free = to <= Math.min(freeSkip(), TOP());
+  if ((!free && !(S.items.skip[to] > 0)) || to <= S.lvl) return;
+  if (!free) S.items.skip[to]--;
   log('git checkout ' + LV[to].id + '  →  스킵권으로 ' + LV[to].name + '(+' + to + ')부터 시작', 'p');
   S.lvl = to; reach(to); play('buy'); retrigger($('#fIcon'), 'pop'); save(); renderAll();
 }
@@ -1017,8 +1028,9 @@ function renderGrad() {
     h = head('졸업') + '<div class="reborn-page">' +
       '<div class="rb-prog"><div class="muted">이번 판 최고 단계</div><div class="bar"><div style="width:' + pctDone + '%"></div></div><div><b>' + LV[S.runBest].name + '</b> +' + S.runBest + ' / +' + TOP() + '</div></div>' +
       '<div class="rb-gain"><span class="muted">받을 학점</span><span class="credit huge">' + gain + '</span><span class="muted">번 돈 ' + won(S.earned) + '</span></div>' +
+      '<div class="rb-next"><span>지갑 → 다음 판 시작 돈 <b>' + won(Math.min(S.meta.bank || 0, B.moneyCap(S.meta.grads + 1))) + '</b></span><span>다음 판 최대 돈 <b>' + won(B.moneyCap(S.meta.grads + 1)) + '</b></span></div>' +
       '<div class="rb-cols"><div><div class="muted">처음으로</div><div class="chips">' + ['돈', '강화 중인 언어', '보관함', 'AI', '컴퓨터', '아이템', '숙달'].map(x => '<span class="chip">' + x + '</span>').join('') + '</div></div>' +
-      '<div><div class="muted">남는 것</div><div class="chips">' + ['학점', '능력치', '테크트리', '도감', '기록'].map(x => '<span class="chip keep">' + x + '</span>').join('') + '</div></div></div>' +
+      '<div><div class="muted">남는 것</div><div class="chips">' + ['학점', '능력치', '테크트리', '지갑', '도감', '기록'].map(x => '<span class="chip keep">' + x + '</span>').join('') + '</div></div></div>' +
       '<button class="btn primary big-btn" id="btnGrad"' + (can ? '' : ' disabled') + '>' + (can ? '졸업하기' : '+' + TOP() + ' ' + LV[TOP()].name + '에 도착하면 졸업할 수 있어요') + '</button></div>';
   } else if (gradPage === 'shop') {
     h = head('학점 상점') + '<div class="up-grid">';
@@ -1027,6 +1039,7 @@ function renderGrad() {
       h += '<div class="up-card" style="--c:' + u.color + '">' + tile(u.icon, u.color) + '<div class="up-name">' + u.name + '</div>' +
         '<div class="pips">' + Array.from({ length: max }, (_, k) => '<i class="' + (k < n ? 'on' : '') + '"></i>').join('') + '</div>' +
         '<div class="up-now">' + (n ? u.desc(n) : '없음') + (n < max ? ' <span class="muted">→ ' + u.desc(n + 1) + '</span>' : '') + '</div>' +
+        (u.id === 'bank' && n ? bankBox() : '') +
         (n < max ? '<button class="btn" data-up="' + u.id + '"' + (M.credits < c ? ' disabled' : '') + '>학점 ' + c + '</button>' : '<div class="maxed">최대</div>') + '</div>';
     }
     h += '</div>';
@@ -1052,6 +1065,11 @@ function renderGrad() {
   box.innerHTML = h;
   box.querySelectorAll('[data-page]').forEach(b => b.onclick = () => { gradPage = b.dataset.page; play('click'); renderGrad(); box.scrollTop = 0; });
   if ($('#btnGrad')) $('#btnGrad').onclick = graduate;
+  box.querySelectorAll('[data-bank]').forEach(b => b.onclick = () => {
+    const room = bankCap() - S.meta.bank, amt = Math.floor(Math.min(room, S.money * +b.dataset.bank));
+    if (amt <= 0) return;
+    S.money -= amt; S.meta.bank += amt; play('coin'); log('지갑에 ' + won(amt) + ' 넣음 (지갑 ' + won(S.meta.bank) + ')', 'ok'); save(); renderAll();
+  });
   box.querySelectorAll('[data-up]').forEach(b => b.onclick = () => {
     const u = B.UPGRADES.find(x => x.id === b.dataset.up), n = up(u.id), c = u.costs[n];
     if (c == null || M.credits < c) return;
@@ -1088,6 +1106,13 @@ function drawTreeLines() {
   svg.innerHTML = out;
 }
 window.addEventListener('resize', () => { if (view === 'grad' && gradPage === 'tree') drawTreeLines(); });
+function bankBox() {
+  const cap = bankCap(), b = S.meta.bank || 0, room = cap - b;
+  return '<div class="bank"><div class="bank-bar"><div style="width:' + Math.min(100, b / cap * 100) + '%"></div></div>' +
+    '<div class="bank-n"><b>' + won(b) + '</b> / ' + won(cap) + '</div>' +
+    '<div class="bank-btns">' + [[0.1, '10%'], [0.5, '절반'], [1, '최대']].map(([f, t]) => '<button class="btn small" data-bank="' + f + '"' + (room <= 0 || S.money < 1 ? ' disabled' : '') + '>' + t + ' 넣기</button>').join('') + '</div>' +
+    '<div class="muted bank-note">넣은 돈은 못 빼요 · 졸업하면 다음 판 시작 돈</div></div>';
+}
 // 졸업 횟수로 열리는 것 (학점 아님): 세로 줄
 function gradRoad() {
   const M = S.meta;
@@ -1119,12 +1144,14 @@ function gradFx(n, title, before, gain, newTop) {
 function graduate() {
   if (S.runBest < TOP()) return;
   const gain = B.creditsFor(S.earned);
-  modal('졸업', '학점 <b>' + gain + '</b>을 받고 처음부터 다시 시작할까요?',
+  modal('졸업', '학점 <b>' + gain + '</b>을 받고 처음부터 다시 시작할까요?' + (S.meta.bank ? '<br>지갑의 <b>' + won(S.meta.bank) + '</b>으로 시작해요.' : '') + '<br><span class="muted">다음 판 최대 돈: ' + won(B.moneyCap(S.meta.grads + 1)) + '</span>',
     [{ t: '취소' }, { t: '졸업하기', primary: true, fn: () => {
       macro = null; exam = null; editing = null; for (const k in workers) delete workers[k];
       const meta = S.meta; const before = meta.credits, topBefore = TOP(); meta.credits += gain; meta.grads++;
       S = Object.assign(newState(), { sound: S.sound, keySound: S.keySound, best: S.best, stats: S.stats, meta, tut: -1 });
-      S.money = B.START_BONUS[up('start')];
+      const fromBank = Math.min(meta.bank || 0, B.moneyCap(meta.grads)); meta.bank = 0;
+      S.money = fromBank;
+      if (fromBank) setTimeout(() => log('지갑에서 ' + won(fromBank) + '을 받았어요', 'ok'), 50);
       term.innerHTML = ''; intro();
       log(meta.grads + '번째 졸업 · 학점 +' + gain + ' (지금 ' + meta.credits + ') · ' + gradTitle(), 'ok');
       play('success'); setTimeout(() => play('coin', 1.3), 150);
@@ -1274,7 +1301,7 @@ $('#devPanel').addEventListener('click', (e) => {
   const b = e.target.closest('[data-da]'); if (!b) return; const a = b.dataset.da;
   if (a === 'off') { devOn = false; try { localStorage.removeItem('lang-upgrade-dev'); } catch (e) {} }
   else if (a === 'm1') S.money += 1e8;
-  else if (a === 'nocap') S.meta.up.wallet = B.WALLET_CAPS.length - 1;
+  else if (a === 'nocap') S.meta.noCap = true;
   else if (a === 'pass') LV.forEach(l => S.passed[l.id] = true);
   else if (a === 'tech') B.TECH.filter(t => !t.soon).forEach(t => { S.meta.tech[t.id] = true; });
   else if (a === 'libs') { B.LIBS.forEach(l => S.meta.libs[l.id] = B.LIB_MAX); }
@@ -1288,7 +1315,8 @@ function wipe() {
   S = newState(); editing = null; exam = null; macro = null; for (const k in workers) delete workers[k];
   term.innerHTML = ''; intro(); show('forge'); renderEditor(); save();
 }
-$('#btnReset').onclick = () => modal('처음부터 다시 하기', '저장된 기록이 전부 지워져요. 정말 할까요?', [{ t: '취소' }, { t: '지우기', danger: true, fn: () => { wipe(); tutShow(); } }]);
+$('#btnReset').onclick = () => { deleteRecord(); };
+$('#btnShowCode').onclick = () => { if (myCode) showCode(); else cloudCreate(); };
 
 function renderAll() {
   renderForge(); renderStatus();
@@ -1298,7 +1326,7 @@ function renderAll() {
   if (view === 'settings') renderSettings();
   if (view === 'grad') renderGrad();
   if (view === 'lib') renderLib();
-  if (view === 'settings') renderDev();
+  if (view === 'settings') { renderDev(); renderCodeInfo(); }
   renderLibNav();
   if (view === 'shop' || view === 'hire') document.querySelectorAll('#shopList [data-price], #hireList [data-price]').forEach(b => b.disabled = S.money < +b.dataset.price);
   if (view === 'exam' && !exam) renderExam();
@@ -1308,7 +1336,7 @@ function renderAll() {
 // wait: 이 이벤트가 오면 다음 단계로. 없으면 [다음] 버튼
 const TUT = [
   { el: null, text: '<b>언어 강화하기</b>에 온 걸 환영해요.<br>강화할수록 언어가 바뀌어요. 01 실행파일에서 시작해요.' },
-  { el: '#sbMoney', text: '<b>지금 가진 돈</b>이에요. 오른쪽은 지갑 최대치라서 넘치면 사라져요.<br>먼저 돈부터 벌어요.' },
+  { el: '#sbMoney', text: '<b>지금 가진 돈</b>이에요. 오른쪽은 가질 수 있는 <b>최대치</b>라서 넘치면 사라져요. 졸업할수록 늘어나요.<br>먼저 돈부터 벌어요.' },
   { el: '#btnStore', text: '돈은 <b>보관한 언어</b>로 코드를 쳐서 벌어요.<br>01 실행파일을 <b>보관</b>하세요.', wait: 'store' },
   { el: '#activity [data-view=pc]', text: '<b>내 컴퓨터</b>로 가요.', wait: 'view:pc' },
   { el: '#slots', text: '여기가 <b>보관함</b>이에요. 보관한 언어마다 칸이 하나씩 생겨요.' },
@@ -1382,6 +1410,7 @@ const TECH_TIPS = {
 };
 for (const e of EVOS) TECH_TIPS[e.unlock] = [{ view: 'hire', el: '[data-evo="' + e.base + '"] .form-sw', text: '<b>진화형</b>을 누르면 ' + e.name + '을(를) 고용할 수 있어요.' }];
 TECH_TIPS.evo_copilot.push({ view: 'forge', el: '#copRow', text: '고용한 코파일럿은 여기서 <b>장착</b>해요. 지금 떠 있는 언어로 돈을 벌어요.' });
+TECH_TIPS.fskip1 = [{ view: 'forge', el: '#skipRow', text: '강화창 왼쪽 위 <b>스킵권</b>에서 +1부터 <b>공짜</b>로 바로 시작할 수 있어요. 무제한이에요.' }];
 TECH_TIPS.camera = [{ view: 'shop', el: '#shopList', text: '아이템 상점에서 <b>초소형 카메라</b>를 살 수 있어요. 시험에서 안경 옆에 버튼이 생겨요.' }];
 // 그 화면에 들어갈 때 보여 줄 안내 (여러 개면 이어 붙임)
 function tipLater(steps) {
@@ -1411,7 +1440,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v1.9', 'dim');
+  log('언어 강화하기 v2.0', 'dim');
   log('강화할수록 언어가 바뀝니다. 다음 언어는 직접 강화해서 발견하세요.', 'dim');
   log('보관한 언어는 [내 컴퓨터]에서 코드를 쳐서 돈을 법니다. 01 실행파일은 팔 수 없어요.', 'dim');
   log('');
@@ -1428,19 +1457,105 @@ if (offline > 0 && away > 30) {
   const m = Math.floor(away / 60);
   log(`자리 비운 ${m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분'} 동안 AI들이 ${won(offline)}을 벌어 놨어요.`, 'ok');
 }
+// ---------- 저장 코드 (온라인, Supabase) ----------
+const cloudOn = typeof CLOUD !== 'undefined' && !!(CLOUD.url && CLOUD.key);
+const CODE_KEY = 'lang-upgrade-code';
+let myCode = null; try { myCode = localStorage.getItem(CODE_KEY); } catch (e) {}
+let cloudLast = '', cloudAt = 0, cloudErr = false;
+const fmtCode = (c) => c ? c.slice(0, 4) + '-' + c.slice(4) : '';
+const normCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint8Array(8)); return [...r].map(x => A[x % A.length]).join(''); }
+async function rpc(name, args, keep) {
+  const r = await fetch(CLOUD.url.replace(/\/$/, '') + '/rest/v1/rpc/' + name, { method: 'POST', keepalive: !!keep,
+    headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(name + ' ' + r.status);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+function setCode(c) { myCode = c; try { if (c) localStorage.setItem(CODE_KEY, c); else localStorage.removeItem(CODE_KEY); } catch (e) {} }
+async function cloudSave(keep) {
+  if (!cloudOn || !myCode) return;
+  save(); const data = JSON.stringify(S);
+  if (data === cloudLast && !keep) return;
+  try { await rpc('put_save', { p_code: myCode, p_data: JSON.parse(data) }, keep); cloudLast = data; cloudAt = Date.now(); if (cloudErr) { cloudErr = false; toast('온라인 저장이 다시 돼요'); } }
+  catch (e) { if (!cloudErr) { cloudErr = true; toast('온라인 저장 실패 · 인터넷을 확인해 주세요 (이 컴퓨터엔 저장돼요)', true); } }
+  renderCodeInfo();
+}
+// 새 코드를 만들어 지금 기록을 올리고 코드를 보여 줌
+async function cloudCreate(then) {
+  if (!cloudOn) { then && then(); return; }
+  save();
+  for (let i = 0; i < 5; i++) {
+    const c = newCode();
+    try {
+      const ok = await rpc('create_save', { p_code: c, p_data: S });
+      if (ok) { setCode(c); cloudLast = JSON.stringify(S); cloudAt = Date.now(); showCode(then); return; }
+    } catch (e) { toast('온라인 저장 코드를 못 만들었어요 · 이 컴퓨터에만 저장돼요', true); then && then(); return; }
+  }
+  then && then();
+}
+function showCode(then) {
+  modal('저장 코드', '<div class="code-big">' + fmtCode(myCode) + '</div><p>이 코드를 <b>적어 두세요.</b><br>다른 컴퓨터에서도 로비의 <b>코드로 이어하기</b>에 넣으면 이어서 할 수 있어요.</p><p class="muted">코드를 알면 누구나 이 기록으로 할 수 있으니 친구에게 알려 주지 마세요.</p>',
+    [{ t: '복사', fn: () => { try { navigator.clipboard.writeText(fmtCode(myCode)); toast('복사했어요'); } catch (e) {} showCode(then); } }, { t: '적어 뒀어요', primary: true, fn: () => then && then() }]);
+}
+function askCode() {
+  const box = document.createElement('div');
+  box.innerHTML = '<p>저장 코드를 넣으세요.</p><input class="code-in" id="codeIn" maxlength="9" placeholder="ABCD-1234" autocomplete="off" spellcheck="false"><div class="code-msg" id="codeMsg"></div>';
+  const go = async () => {
+    const c = normCode($('#codeIn').value); const msg = $('#codeMsg');
+    if (c.length !== 8) { msg.textContent = '코드는 8글자예요'; return; }
+    msg.textContent = '찾는 중…';
+    try {
+      const data = await rpc('get_save', { p_code: c });
+      if (!data) { msg.textContent = '그런 코드가 없어요'; return; }
+      if (myCode && myCode !== c) await cloudSave();
+      closeModal(); loadData(data); setCode(c); cloudLast = JSON.stringify(S); cloudAt = Date.now();
+      toast('코드 ' + fmtCode(c) + ' 기록을 불러왔어요'); enterGame();
+    } catch (e) { msg.textContent = '연결이 안 돼요. 인터넷을 확인해 주세요'; }
+  };
+  modal('코드로 이어하기', box, [{ t: '취소' }, { t: '이어하기', primary: true, keep: true, fn: go }]);
+  setTimeout(() => { const i = $('#codeIn'); if (i) { i.focus(); i.onkeydown = e => { if (e.key === 'Enter') go(); }; } }, 30);
+}
+function loadData(data) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
+  macro = null; exam = null; editing = null; for (const k in workers) delete workers[k];
+  load(); hadSave = true; term.innerHTML = ''; intro(); show('forge'); renderEditor(); renderAll();
+}
+function deleteRecord() {
+  modal('기록 삭제', (myCode ? '코드 <b>' + fmtCode(myCode) + '</b>와 ' : '') + '이 기록(졸업, 학점, 라이브러리 포함)이 <b>전부</b> 지워져요.' + (myCode ? '<br>다른 컴퓨터에서도 이 코드로 이어할 수 없게 돼요.' : '') + '<br>정말 지울까요?',
+    [{ t: '취소' }, { t: '지우기', danger: true, fn: async () => {
+      if (cloudOn && myCode) { try { await rpc('delete_save', { p_code: myCode }); } catch (e) { toast('서버에서 못 지웠어요 · 인터넷을 확인해 주세요', true); return; } }
+      setCode(null); cloudLast = ''; wipe(); hadSave = false; toast('기록을 지웠어요'); renderLobby();
+    } }]);
+}
+function renderCodeInfo() {
+  const t = !cloudOn ? '' : !myCode ? '<span class="muted">아직 없음</span>' :
+    '<b class="code-txt">' + fmtCode(myCode) + '</b> <button class="link-btn" data-copycode>복사</button> <span class="muted">' + (cloudErr ? '· 저장 실패' : cloudAt ? '· 온라인에 저장됨' : '') + '</span>';
+  document.querySelectorAll('.code-info').forEach(el => setHTML(el, t));
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-copycode]')) { try { navigator.clipboard.writeText(fmtCode(myCode)); toast('복사했어요'); } catch (er) {} } });
+if (cloudOn) {
+  setInterval(() => cloudSave(), 20000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cloudSave(true); });
+  window.addEventListener('pagehide', () => cloudSave(true));
+}
+
 // ---------- 로비 ----------
 let lobbyPref = true; try { lobbyPref = localStorage.getItem('lang-upgrade-lobby') !== '0'; } catch (e) {}
 function renderLobby() {
   const fresh = !hadSave && S.best.lvl === 0 && S.money === 0;
   $('#lbPlayText').textContent = fresh ? '시작하기' : '이어하기';
   $('#lbNew').hidden = fresh;
+  $('#lbCode').hidden = !cloudOn; $('#lbDel').hidden = fresh && !myCode;
+  $('#lbCodeRow').hidden = !cloudOn || fresh;
   $('#lbShow').checked = lobbyPref;
   const L = LV[S.lvl];
   $('#lbRecent').innerHTML = fresh ? '<div class="lb-empty">아직 기록이 없어요</div>' :
     '<div class="lb-row"><img src="assets/' + L.icon + '" alt=""><span>지금 강화 중</span><b>' + L.name + ' +' + S.lvl + '</b></div>' +
     '<div class="lb-row"><i class="codicon codicon-credit-card"></i><span>총자산</span><b>' + won(total()) + '</b></div>' +
     '<div class="lb-row"><i class="codicon codicon-mortar-board"></i><span>졸업</span><b>' + S.meta.grads + '번 · ' + gradTitle() + '</b></div>' +
-    '<div class="lb-row"><i class="codicon codicon-pass"></i><span>숙달한 언어</span><b>' + Object.keys(S.passed).length + '개</b></div>';
+    '<div class="lb-row"><i class="codicon codicon-pass"></i><span>숙달한 언어</span><b>' + Object.keys(S.passed).length + '개</b></div>' +
+    (cloudOn ? '<div class="lb-row"><i class="codicon codicon-key"></i><span>저장 코드</span><span class="code-info"></span></div>' : '');
+  renderCodeInfo();
   const seen = S.best.lvl;
   $('#lbCount').textContent = (seen + 1) + ' / ' + LV.length;
   $('#lbLadder').innerHTML = LV.map((l, i) => {
@@ -1475,12 +1590,14 @@ function openLobby() { renderLobby(); renderField(); $('#lobby').hidden = false;
 let started = false;
 function enterGame() {
   $('#lobby').hidden = true; play('click');
-  if (!started) { started = true; checkLibUnlock(); }
+  if (!started) { started = true; checkLibUnlock(); if (S.meta.refund) { const r = S.meta.refund; delete S.meta.refund; save(); setTimeout(() => modal('바뀐 점', '<b>시작 자금</b>은 없어지고, <b>지갑</b>은 이제 돈을 넣어 두는 곳이 됐어요.<br>거기에 썼던 학점 <b>' + r + '</b>을 돌려드렸어요.', [{ t: '확인', primary: true }]), 300); } }
   tutShow();
 }
-$('#lbPlay').onclick = enterGame;
-$('#lbNew').onclick = () => modal('새로 시작', '저장된 기록(졸업, 학점, 라이브러리 포함)이 전부 지워져요. 정말 할까요?', [{ t: '취소' }, { t: '새로 시작', danger: true, fn: () => { wipe(); hadSave = false; enterGame(); } }]);
-$('#lbTut').onclick = () => { S.tut = 0; save(); show('forge'); enterGame(); };
+$('#lbPlay').onclick = () => { if (cloudOn && !myCode) cloudCreate(enterGame); else enterGame(); };
+$('#lbCode').onclick = askCode;
+$('#lbDel').onclick = deleteRecord;
+$('#lbNew').onclick = () => modal('새로 시작', '처음부터 새로 시작해요. 새 저장 코드가 생겨요.' + (myCode ? '<br><span class="muted">지금 코드(' + fmtCode(myCode) + ')의 기록은 온라인에 그대로 남아서, 나중에 그 코드로 다시 이어할 수 있어요.</span>' : '<br>이 컴퓨터의 기록은 지워져요.'), [{ t: '취소' }, { t: '새로 시작', danger: true, fn: () => { setCode(null); cloudLast = ''; wipe(); hadSave = false; cloudCreate(enterGame); } }]);
+$('#lbTut').onclick = () => { S.tut = 0; save(); show('forge'); if (cloudOn && !myCode) cloudCreate(enterGame); else enterGame(); };
 $('#lbSet').onclick = () => { show('settings'); $('#lobby').hidden = true; if (!started) { started = true; } };
 $('#lbShow').onchange = (e) => { lobbyPref = e.target.checked; try { localStorage.setItem('lang-upgrade-lobby', lobbyPref ? '1' : '0'); } catch (er) {} };
 $('#btnLobby').onclick = () => { save(); openLobby(); };

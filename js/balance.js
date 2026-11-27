@@ -85,23 +85,23 @@
   // 스킵권: 숙달된 언어부터 시작. 값 = 01부터 그 언어까지 평균 강화비 (예전 '숙달 언어부터 시작'과 같은 값)
   const skipPrice = (lvl) => jumpCost(0, lvl);
 
-  // 지갑 = 가질 수 있는 돈의 최대치 (넘치는 돈은 사라짐). 학점 상점에서 올림, 졸업해도 유지
-  const WALLET_CAPS = [150000000, 1500000000, 15000000000, 150000000000, Infinity];
-  const WALLET_NAMES = ["1.5억원", "15억원", "150억원", "1500억원", "무제한"];
+  // 가질 수 있는 돈의 최대치: 졸업 횟수로 늘어남. 1000만 → 2500만 → 5000만 → 1억 → 2.5억 → 5억 → 10억 …
+  const moneyCap = (grads) => [1, 2.5, 5][grads % 3] * Math.pow(10, 7 + Math.floor(grads / 3));
+  // 지갑(학점 상점): 돈을 넣어 두면 졸업할 때 다음 판 시작 돈으로 받음. 넣은 돈은 못 뺌
+  const BANK_CAPS = [0, 1e6, 5e6, 2e7, 1e8, 5e8];
 
   // ---------- 졸업 (환생) ----------
-  // 한국어에 도착한 판에서 졸업 가능. 학점 = √(이번 판에 번 돈 / 104만)  (1.5억 → 12)
-  // 처음엔 +16까지만. 졸업 횟수 1, 3, 8, 15번째에 다음 언어가 하나씩 열림
+  // 처음엔 +16까지만. 졸업 횟수 1, 5, 8, 15번째에 다음 언어가 하나씩 열림
   const GRAD_LVL = 16;
   const LANG_UNLOCK = [1, 5, 8, 15];
-  const GRAD_BONUS = 3;  // 졸업하면 기본으로 받는 학점
-  const creditsFor = (earned) => GRAD_BONUS + Math.floor(Math.sqrt(Math.max(0, earned) / 1040000));
+  // 학점 = 3 + 5 × log10(1 + 번 돈 / 10만): 적게 벌어도 꽤 받고, 많이 벌수록 덜 늘어남
+  // 100만 → 8, 1000만 → 13, 1억 → 18, 10억 → 23
+  const creditsFor = (earned) => 3 + Math.floor(5 * Math.log10(1 + Math.max(0, earned) / 100000));
   const TITLES = [[0, '신입생'], [1, '졸업생'], [2, '주니어 개발자'], [3, '시니어 개발자'], [5, '테크 리드'], [8, 'CTO']];
 
   // 학점 상점 1: 능력치 (자유 구매). costs[n] = n+1레벨로 올리는 값
   const UPGRADES = [
-    { id: 'wallet', name: '지갑',      icon: 'wallet',      color: '#d7ba7d', costs: [2, 4, 6, 8],     desc: (n) => '최대 ' + WALLET_NAMES[n] },
-    { id: 'start', name: '시작 자금',   icon: 'credit-card', color: '#e5c07b', costs: [1, 2, 3, 4, 5],  desc: (n) => ['0원', '1천원', '1만원', '10만원', '100만원', '1000만원'][n] + '으로 시작' },
+    { id: 'bank', name: '지갑', icon: 'wallet', color: '#d7ba7d', costs: [2, 4, 6, 9, 12], desc: (n) => '용량 ' + ['0원', '100만원', '500만원', '2000만원', '1억원', '5억원'][n] },
     { id: 'luck',  name: '성공 확률',   icon: 'sparkle',     color: '#23d18b', costs: [2, 4, 6, 8, 10], desc: (n) => `+${n}%` },
     { id: 'safe',  name: '파괴 감소',   icon: 'shield',      color: '#f14c4c', costs: [2, 4, 6, 8, 10], desc: (n) => `파괴 확률 −${n * 10}%` },
     { id: 'slots', name: '보관함',      icon: 'database',    color: '#3b8eea', costs: [3, 6, 9],        desc: (n) => `+${n}칸` },
@@ -110,7 +110,6 @@
     { id: 'libslot', name: '라이브러리 칸', icon: 'library', color: '#4fc1ff', costs: [4, 7, 10], desc: (n) => `장착 ${3 + n}칸` },
     { id: 'exam',  name: '시험 시간',   icon: 'watch',       color: '#ce9178', costs: [1, 2, 3],        desc: (n) => `+${n * 15}%` },
   ];
-  const START_BONUS = [0, 1000, 10000, 100000, 1000000, 10000000];
 
   // 학점 상점 2: 테크트리 (새 기능). 분야(lane)별로 따로 감. r/c = 분야 안의 줄/칸, span = 두 칸 가운데
   const LANES = [
@@ -127,7 +126,7 @@
     { id: 'evo_zeta',    lane: 'ai',    r: 1, c: 0, name: '제타 진화',  icon: 'zap',              cost: 5,  need: ['evo_simsimi'],            desc: '제타(언리밋)' },
     { id: 'evo_copilot', lane: 'ai',    r: 1, c: 1, name: '코파일럿 진화', icon: 'copilot',     cost: 4,  need: ['evo_human'],              desc: '강화창에 장착' },
     { id: 'evo_claude',  lane: 'ai',    r: 2, c: 0, span: true, name: '클로드 진화', icon: 'hubot', cost: 10, need: ['evo_zeta', 'evo_copilot'], desc: '모델 선택 · 토큰' },
-    { id: 'camera',      lane: 'item',  r: 0, c: 0, span: true, name: '초소형 카메라', icon: 'device-camera', cost: 3, need: [],                desc: '안경보다 덜 걸리고 빠름' },
+    { id: 'camera',      lane: 'item',  r: 0, c: 0, name: '초소형 카메라', icon: 'device-camera', cost: 3, need: [],                desc: '안경보다 덜 걸리고 빠름' },
     { id: 'hidden',      lane: 'end',   r: 0, c: 0, name: '???',        icon: 'question',         cost: 15, need: ['forge2', 'synth', 'evo_claude'], desc: '준비 중', soon: true },
   ];
 
@@ -191,6 +190,10 @@
   ];
   function pc(x) { return Math.round(x * 100) + '%'; }
 
-  const api = { CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, WALLET_CAPS, LANES, creditsFor, TITLES, UPGRADES, START_BONUS, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
+  // 무료 스킵: +N까지 스킵권 없이 무제한
+  const FSKIP_COST = [2, 3, 4, 6, 8];
+  for (let n = 1; n <= 5; n++) TECH.push({ id: 'fskip' + n, lane: 'item', r: n - 1, c: 1, name: '무료 스킵 +' + n, icon: 'debug-step-over', cost: FSKIP_COST[n - 1], need: n > 1 ? ['fskip' + (n - 1)] : [], desc: '+' + n + '까지 공짜·무제한' });
+
+  const api = { moneyCap, BANK_CAPS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
   if (typeof module !== 'undefined') module.exports = api; else root.BAL = api;
 })(this);

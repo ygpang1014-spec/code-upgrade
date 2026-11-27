@@ -559,3 +559,24 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
   .lb-field { height: 240px; }
   .lb-ic { width: calc(var(--s) * .7); height: calc(var(--s) * .7); }
 }
+
+/* v2.0 지갑 */
+.bank { width: 100%; display: flex; flex-direction: column; gap: 6px; margin: 4px 0; }
+.bank-bar { height: 6px; background: #2b2b2b; border-radius: 3px; overflow: hidden; }
+.bank-bar div { height: 100%; background: #d7ba7d; }
+.bank-n { font-size: 12px; color: var(--dim); }
+.bank-n b { color: #d7ba7d; }
+.bank-btns { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+.bank-note { font-size: 11px; }
+.rb-next { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; font-size: 13px; color: var(--dim); }
+.rb-next b { color: var(--bright); }
+/* 저장 코드 */
+.code-big { font: 700 34px var(--mono); letter-spacing: 4px; text-align: center; color: var(--bright); padding: 14px 0; border: 1px solid var(--line2); background: #1e1e1e; margin-bottom: 10px; }
+.code-in { width: 100%; font: 700 22px var(--mono); letter-spacing: 3px; text-align: center; text-transform: uppercase; background: #3c3c3c; color: var(--bright); border: 1px solid var(--line2); padding: 8px; }
+.code-in:focus { outline: 1px solid #007fd4; }
+.code-msg { min-height: 18px; margin-top: 6px; font-size: 12px; color: var(--red); }
+.code-txt { font-family: var(--mono); letter-spacing: 1px; }
+.link-btn { background: none; border: 0; color: #3794ff; cursor: pointer; font: inherit; padding: 0; }
+.link-btn:hover { text-decoration: underline; }
+.lb-links button.del { color: #f48771; margin-top: 10px; }
+.lb-row .code-info { width: auto; color: var(--text); }
