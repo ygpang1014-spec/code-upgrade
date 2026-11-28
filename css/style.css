@@ -762,9 +762,9 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 
 /* ---------- v3: 심심이 배경 화면 (밝은 단색 + 심심이) ---------- */
 .desk.light { background-color: #e3eef4; }
-.dk-wall { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.dk-wall { position: absolute; inset: 0; pointer-events: none; }
 .dk-wall[hidden] { display: none; }
-.dk-wall img { width: min(34vh, 30vw); height: auto; transform: translateY(-4%); }
+.dk-wall img { position: absolute; right: 4%; bottom: 3%; width: min(52vh, 40vw); height: auto; }
 .desk.light .dk-ic .nm { color: #1b1b1b; text-shadow: 0 0 3px rgba(255,255,255,.9); }
 .desk.light .dk-ic:hover { background: rgba(0,0,0,.05); border-color: rgba(0,0,0,.08); }
 .desk.light .dk-ic.sel { background: rgba(0,103,192,.15); border-color: rgba(0,103,192,.35); }
