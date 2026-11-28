@@ -135,7 +135,7 @@ const avgLen = (lvl) => { const p = pool(lvl); return p.reduce((x, s) => x + sni
 // 슬롯에 붙은 AI의 지금 성능
 function aiPerf(slot) {
   const a = aiById[slot.ai]; if (!a) return null;
-  let cps = a.cps, miss = a.miss, mult = 1, tok = 0;
+  let cps = a.cps, miss = a.miss, mult = a.mult ?? 1, tok = 0;
   if (a.id === 'programmer' && isPassed(slot.lvl)) { cps = a.masterCps; miss = a.masterMiss; mult = a.masterMult; }
   if (a.id === 'claude_x') { const m = CM[slot.model] || CM.sonnet; cps = m.cps; miss = m.miss; mult = m.mult; tok = m.tok; }
   const hot = a.id === 'simsimi_hot' ? 0 : S.slots.filter(x => x.ai === 'simsimi_hot').length;
@@ -1316,7 +1316,7 @@ function pickAI(slot) {
   const box = document.createElement('div');
   free.slice().reverse().forEach(a => {
     const row = document.createElement('div'); row.className = 'pick';
-    row.innerHTML = `<img src="assets/${a.icon}" alt=""><span class="n">${a.name}</span><span class="muted">대기 ${aiOwned(a.id) - aiUsed(a.id)}명</span>`;
+    row.innerHTML = `<img src="assets/${a.icon}" alt=""><span class="n">${a.name}</span><span class="muted">수입 ${Math.round((a.mult ?? 1) * 100)}% · 대기 ${aiOwned(a.id) - aiUsed(a.id)}명</span>`;
     row.onclick = () => {
       slot.ai = a.id; delete workers[slot.id]; slot.sleep = false; slot.awake = awakeTime();
       if (a.id === 'claude_x' && !slot.model) slot.model = 'sonnet';
@@ -1613,7 +1613,7 @@ function renderHire() {
     }
     el.innerHTML = '<img src="assets/' + a.icon + '" alt="">' +
       '<div class="body"><div class="t">' + a.name + (showEvo ? ' <span class="evo-tag">진화</span>' : '') + '</div><div class="d">' + a.tag + '</div>' +
-      '<div class="st">' + (a.stat || ('속도 ' + a.cps + '타/초 · 실수 ' + Math.round(a.miss * 100) + '%')) + '</div>' + tok + '</div>' +
+      '<div class="st">' + (a.stat || ('속도 ' + a.cps + '타/초 · 실수 ' + Math.round(a.miss * 100) + '% · <b class="q">수입 ' + Math.round((a.mult ?? 1) * 100) + '%</b>')) + '</div>' + tok + '</div>' +
       sw + (own ? '<span class="own">보유 ' + own + ' (작업 ' + used + ')</span>' : '') +
       '<button class="btn buy" data-price="' + hp + '">' + (hp < a.price ? '<s class="muted">' + won(a.price) + '</s> ' : '') + won(hp) + '</button>';
     el.querySelectorAll('.form-sw button').forEach(b => b.onclick = () => {
@@ -1636,6 +1636,7 @@ function renderHire() {
     };
     list.appendChild(el);
   });
+  list.insertAdjacentHTML('afterbegin', '<div class="hire-note"><b>수입 %</b> = 같은 코드를 내가 직접 쳤을 때 받는 돈의 몇 %를 받는지 (작업 퀄리티)</div>');
   list.querySelectorAll('[data-price]').forEach(b => b.disabled = S.money < +b.dataset.price);
   if (hackRule('hand')) { list.querySelectorAll('.buy').forEach(b => { b.removeAttribute('data-price'); b.disabled = true; b.title = '해커톤 규칙: AI 고용 금지'; });
     list.insertAdjacentHTML('afterbegin', '<div class="rule-note"><i class="codicon codicon-shield"></i> 해커톤 규칙: AI 고용·사용 금지</div>'); }

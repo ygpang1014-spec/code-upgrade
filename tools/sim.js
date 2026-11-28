@@ -8,7 +8,7 @@ function run(seed, useAI, master) {
   let earned = 0; let t = 0, money = B.START_MONEY, lvl = 0, tier = 0; const stored = []; const first = { 0: 0 };
   const avgLen = 30, human = (len) => len / 3.5 + 1.5;
   const passed = new Set();
-  const income = (dt) => { for (const s of stored) if (s.ai != null) { const a = AIS[s.ai]; money += typeReward(s.lvl) * B.HAND_MULT * (master && passed.has(s.lvl) ? MASTER_MULT : 1) * (1 - a.miss) * a.cps / avgLen * dt; } };
+  const income = (dt) => { for (const s of stored) if (s.ai != null) { const a = AIS[s.ai]; money += typeReward(s.lvl) * B.HAND_MULT * (master && passed.has(s.lvl) ? MASTER_MULT : 1) * (1 - a.miss) * a.cps * a.mult / avgLen * dt; } };
   const work = () => { if (!stored.length) return false; const best = Math.max(...stored.map(s => s.lvl)); const dt = human(avgLen); t += dt; income(dt); money += typeReward(best) * B.HAND_MULT * (master && passed.has(best) ? MASTER_MULT : 1); return true; };
   let target = 0;
   while (t < 4 * 3600 && lvl < MAX) {
@@ -55,7 +55,7 @@ function runCompany(seed, U) {
   const TOPL = B.BASE_TOP, labCost = enhanceCost(TOPL) * B.LAB.costMult;
   let t = 0, money = 0, lvl = start, tier = 0, tix = 0, core = 0; const stored = []; const passed = new Set();
   const avgLen = 30, human = (len) => len / 3.5 + 1.5;
-  const income = (dt) => { for (const s of stored) if (s.ai != null) { const a = AIS[s.ai]; money += typeReward(s.lvl) * B.HAND_MULT * (passed.has(s.lvl) ? MASTER_MULT : 1) * (1 - a.miss) * a.cps * spd / avgLen * dt; } };
+  const income = (dt) => { for (const s of stored) if (s.ai != null) { const a = AIS[s.ai]; money += typeReward(s.lvl) * B.HAND_MULT * (passed.has(s.lvl) ? MASTER_MULT : 1) * (1 - a.miss) * a.cps * a.mult * spd / avgLen * dt; } };
   const work = () => { if (!stored.length) return false; const best = Math.max(...stored.map(s => s.lvl)); const dt = human(avgLen); t += dt; income(dt); money += typeReward(best) * B.HAND_MULT * hand * (passed.has(best) ? MASTER_MULT : 1); return true; };
   let target = start;
   while (t < 6 * 3600 && core < cap) {

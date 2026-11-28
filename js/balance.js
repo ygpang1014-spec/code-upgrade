@@ -61,17 +61,19 @@
   ];
 
   // 고용상점. cps = 초당 타자 수, miss = 코드를 망칠 확률
+  // mult = 작업 퀄리티(돈 배율): 같은 코드를 내가 직접 쳤을 때(기본) 받는 돈의 몇 배를 받는지
+  // 개성: 그록·코파일럿은 빠름, 딥시크·ChatGPT는 실수 적음, 클로드는 느린 대신 퀄리티 최고
   const AIS = [
-    { id: 'simsimi', name: '심심이',      icon: 'ai/simsimi.png',     price: 40,       cps: 1.2, miss: 0.45, tag: '대화는 잘함. 코딩은…' },
-    { id: 'human',   name: '사람',        icon: 'ai/human.svg',       price: 120,       cps: 2.0, miss: 0.15, tag: '동아리 후배. 피자 사주면 일함' },
-    { id: 'zeta',    name: '제타',        icon: 'ai/zeta.ico',        price: 350,      cps: 2.6, miss: 0.30, tag: '자꾸 롤플레이를 시작함' },
-    { id: 'llama',   name: '라마',        icon: 'ai/meta.svg',        price: 1000,      cps: 3.2, miss: 0.18, tag: '내 컴퓨터에서 돌아감. 팬 소리 주의' },
-    { id: 'grok',    name: '그록',        icon: 'ai/x.svg',           price: 6000,     cps: 4.5, miss: 0.22, tag: '빠른데 주석에 드립을 침' },
-    { id: 'deepseek',name: '딥시크',      icon: 'ai/deepseek.svg',    price: 15000,     cps: 5.5, miss: 0.12, tag: '가성비' },
-    { id: 'gemini',  name: '제미나이',    icon: 'ai/googlegemini.svg',price: 50000,    cps: 7,   miss: 0.10, tag: '구글 검색도 같이 해 줌' },
-    { id: 'gpt',     name: 'ChatGPT',     icon: 'ai/openai.svg',      price: 150000,    cps: 8.5, miss: 0.08, tag: '"좋은 질문이에요!"' },
-    { id: 'copilot', name: '코파일럿',    icon: 'ai/githubcopilot.svg',price: 500000,  cps: 10,  miss: 0.07, tag: 'Tab 키 누르는 맛' },
-    { id: 'claude',  name: '클로드',      icon: 'ai/claude.svg',      price: 1500000,   cps: 12,  miss: 0.04, tag: '말이 좀 김' },
+    { id: 'simsimi', name: '심심이',      icon: 'ai/simsimi.png',     price: 40,      cps: 1.2, miss: 0.45, mult: 0.4,  tag: '대화는 잘함. 코딩은…' },
+    { id: 'human',   name: '사람',        icon: 'ai/human.svg',       price: 120,     cps: 2.0, miss: 0.15, mult: 0.5,  tag: '동아리 후배. 피자 사주면 일함' },
+    { id: 'zeta',    name: '제타',        icon: 'ai/zeta.ico',        price: 350,     cps: 2.6, miss: 0.30, mult: 0.6,  tag: '자꾸 롤플레이를 시작함' },
+    { id: 'llama',   name: '라마',        icon: 'ai/meta.svg',        price: 1000,    cps: 3.2, miss: 0.18, mult: 0.7,  tag: '내 컴퓨터에서 돌아감. 팬 소리 주의' },
+    { id: 'grok',    name: '그록',        icon: 'ai/x.svg',           price: 6000,    cps: 5.0, miss: 0.25, mult: 0.75, tag: '빠른데 주석에 드립을 침' },
+    { id: 'deepseek',name: '딥시크',      icon: 'ai/deepseek.svg',    price: 15000,   cps: 4.5, miss: 0.06, mult: 0.8,  tag: '가성비. 실수가 거의 없음' },
+    { id: 'gemini',  name: '제미나이',    icon: 'ai/googlegemini.svg',price: 50000,   cps: 6,   miss: 0.10, mult: 1.05, tag: '구글 검색도 같이 해 줌' },
+    { id: 'gpt',     name: 'ChatGPT',     icon: 'ai/openai.svg',      price: 150000,  cps: 7,   miss: 0.06, mult: 1.25, tag: '"좋은 질문이에요!"' },
+    { id: 'copilot', name: '코파일럿',    icon: 'ai/githubcopilot.svg',price: 500000, cps: 11,  miss: 0.08, mult: 1.2,  tag: 'Tab 키 누르는 맛. 제일 빠름' },
+    { id: 'claude',  name: '클로드',      icon: 'ai/claude.svg',      price: 1500000, cps: 8,   miss: 0.03, mult: 1.8,  tag: '말이 좀 김. 대신 코드 퀄리티 최고' },
   ];
 
   // 확률 뚫기 이펙트가 나오는 성공 확률 (이하)

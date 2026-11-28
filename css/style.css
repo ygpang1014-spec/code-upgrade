@@ -898,3 +898,7 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 @keyframes glOff { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(70px, 90px) rotate(70deg); } }
 #exam.wearing .typein { border-color: #c586c0; box-shadow: 0 0 0 1px rgba(197,134,192,.35); }
 #exam.wearing .exam-run { background: rgba(197,134,192,.04); }
+
+/* 고용상점: 수입 % 설명 */
+.hire-note { padding: 8px 16px; font-size: 12px; color: var(--dim); border-bottom: 1px solid var(--line); }
+.hire-note b, .item .st b.q { color: #d7ba7d; font-weight: 600; }
