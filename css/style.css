@@ -902,3 +902,51 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 /* 고용상점: 수입 % 설명 */
 .hire-note { padding: 8px 16px; font-size: 12px; color: var(--dim); border-bottom: 1px solid var(--line); }
 .hire-note b, .item .st b.q { color: #d7ba7d; font-weight: 600; }
+
+/* ---------- v3.3: 해커톤 창 (VS Code 확장 탭 모양) ---------- */
+.dk-body:has(.hk-wrap) { overflow: hidden; }
+.hk-wrap { display: flex; height: 100%; min-height: 0; }
+.hk-side { width: 270px; flex: none; overflow: auto; background: var(--side); border-right: 1px solid #2b2b2b; padding-bottom: 10px; }
+.hk-sum { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 14px 8px; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .5px; }
+.hk-sum b { color: var(--bright); font-size: 12px; letter-spacing: 0; text-transform: none; }
+.hk-grp { display: flex; align-items: center; gap: 4px; padding: 6px 10px 4px; margin-top: 4px; font-size: 11px; font-weight: 700; color: #cccccc; border-top: 1px solid #2b2b2b; }
+.hk-grp .codicon { font-size: 14px; }
+.hk-grp .muted { font-weight: 400; }
+.hk-grp .n { margin-left: auto; font-weight: 400; color: var(--dim); background: #3a3a3a; border-radius: 9px; padding: 0 7px; }
+.hk-row { display: flex; align-items: center; gap: 10px; padding: 7px 12px 7px 14px; cursor: pointer; border: 1px solid transparent; }
+.hk-row:hover { background: #2a2d2e; }
+.hk-row.sel { background: #04395e; border-color: #007fd4; }
+.hk-row .tile { width: 32px; height: 32px; flex: none; }
+.hk-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hk-rt b { color: var(--bright); font-size: 13px; }
+.hk-rt span { font-size: 11.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hk-row.lock b { color: #7a7a7a; letter-spacing: 1px; }
+.hk-row .codicon { color: var(--dim); }
+.hk-row .codicon.ok { color: var(--green); }
+.hk-main { flex: 1; min-width: 0; overflow: auto; padding: 22px 26px 26px; background: var(--bg); }
+.hk-hero { display: flex; gap: 18px; align-items: flex-start; }
+.hk-hero .tile { width: 84px; height: 84px; flex: none; }
+.hk-hero .tile svg { width: 52px; height: 52px; }
+.hk-ht { min-width: 0; }
+.hk-name { font-size: 24px; font-weight: 700; color: var(--bright); }
+.hk-meta { font-size: 12.5px; color: var(--dim); margin: 2px 0 10px; }
+.hk-state { font-size: 13px; }
+.hk-state.ok { color: var(--green); }
+.hk-state.lock { color: var(--dim); }
+.hk-tabs { display: flex; gap: 18px; margin: 20px 0 0; border-bottom: 1px solid #2b2b2b; font-size: 12px; }
+.hk-tabs span { padding: 6px 0; color: var(--dim); }
+.hk-tabs span.on { color: var(--bright); border-bottom: 1px solid var(--bright); }
+.hk-tbl { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 13.5px; }
+.hk-tbl th { width: 86px; text-align: left; vertical-align: top; font-weight: 400; color: var(--dim); padding: 10px 0; white-space: nowrap; }
+.hk-tbl th .codicon { font-size: 14px; vertical-align: -2px; margin-right: 2px; }
+.hk-tbl td { padding: 10px 0; color: var(--bright); border-bottom: 1px solid #2b2b2b; }
+.hk-tbl tr:last-child td { border-bottom: 0; }
+.hk-tbl td.rule { color: #f48771; }
+.hk-tbl td.rew { color: #d7ba7d; }
+.hk-gain { margin-top: 6px; font-size: 12.5px; color: var(--text); }
+.hk-gain .codicon { color: var(--green); font-size: 13px; vertical-align: -2px; margin-right: 4px; }
+.hk-lockmsg { margin: 14px 0; }
+.hk-how { margin-top: 18px; padding: 12px 14px; border-left: 3px solid #3b8eea; background: var(--side); font-size: 12.5px; color: var(--text); }
+.hk-how b { color: var(--bright); }
+.hk-how ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.7; }
+@media (max-width: 700px) { .hk-wrap { flex-direction: column; height: auto; } .hk-side { width: auto; border-right: 0; border-bottom: 1px solid #2b2b2b; } .dk-body:has(.hk-wrap) { overflow: auto; } }

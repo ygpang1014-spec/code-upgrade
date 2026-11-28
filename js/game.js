@@ -377,11 +377,14 @@ function research() {
   }, 600);
 }
 function labTutorial() {
+  const free = S.dev.tix > 0;
   tipStart([
     { lock: true, view: 'forge', el: '#devRow', text: '최고 언어에 도착했어요! 여기 <b>개발권 사용</b> 버튼이 생겼어요.<br>개발권을 쓰면 연구소에서 <b>핵심기술</b>을 만들 수 있어요.' },
-    { lock: true, view: 'shop', el: '#devItem', text: '개발권은 <b>아이템 탭</b>에서 사요.<br>값은 돈이 아니라 <b>최고 언어 보관본 1개</b>예요.' },
     { lock: true, view: 'lab', el: '#labCard', text: '여기가 <b>연구소</b>예요. 돈을 내고 핵심기술에 도전해요.<br>성공 ' + B.LAB.p + '% · 실패하면 다시 도전 · 파괴 ' + B.LAB.d + '%면 개발권이 사라져요.<br><b>git 백업은 쓸 수 없어요.</b>' },
-    { lock: true, view: 'forge', el: '#btnStore', text: '그럼 지금 언어를 <b>보관</b>해서 개발권 값으로 써 볼까요?' },
+    { lock: true, view: 'shop', el: '#devItem', text: '개발권이 더 필요하면 <b>아이템 탭</b>에서 사요.<br>값은 돈이 아니라 <b>최고 언어 보관본 1개</b>예요.' },
+    free
+      ? { lock: true, view: 'forge', el: '#devRow', text: '이번엔 업적 <b>연구소 설립</b> 보상으로 <b>개발권 1장</b>을 받았어요.<br>바로 <b>개발권 사용</b>을 눌러 첫 연구를 해 봐요!' }
+      : { lock: true, view: 'forge', el: '#btnStore', text: '개발권을 사려면 최고 언어를 <b>보관</b>해 두면 돼요.' },
   ]);
 }
 
@@ -670,6 +673,7 @@ $('#dkTb').addEventListener('pointerup', () => { wdrag = null; });
 $('#dkWinBody').addEventListener('click', e => {
   const su = e.target.closest('[data-su]'); if (su) { buySeedUp(su.dataset.su, su); return; }
   const hk = e.target.closest('[data-hack]'); if (hk) askHack(hk.dataset.hack);
+  const hs = e.target.closest('[data-hksel]'); if (hs && hs.dataset.hksel !== hkSel) { hkSel = hs.dataset.hksel; play('click'); refreshDeskWin(); }
 });
 function coView(c) {
   const ai = (id) => aiById[id] ? '<img class="ai" src="assets/' + aiById[id].icon + '" alt="" title="' + aiById[id].name + '">' : '';
@@ -781,6 +785,7 @@ function achProg(id) {
 }
 // 업적 보상이 기능을 열면, 그 화면에 처음 갈 때 심심이가 알려 줌
 const ACH_TIPS = {
+  1: [{ view: 'pc', el: '#slots', text: '업적 <b>첫 출근</b> 보상으로 <b>사람</b> 1명이 출근했어요!<br>보관한 언어의 <b>AI 붙이기</b>를 누르면 대신 코드를 쳐서 돈을 벌어요.' }],
   9: [{ view: 'forge', el: '#forgeTabs', text: '업적 보상! 강화창이 <b>2개</b>가 됐어요.<br>위의 <b>build2.sh</b> 탭으로 번갈아 강화할 수 있어요.' },
       { view: 'forge', el: '#macroRow', text: '<b>자동 강화</b>도 열렸어요. 목표 언어를 고르고 시작하면 알아서 강화해요. 파괴돼도 계속해요.' },
       { view: 'hire', el: '#hireList .item:last-child', text: '고용상점에 <b>심심이(매운맛)</b>이 생겼어요. 일은 안 하고, 같은 컴퓨터의 다른 AI를 빠르게 독촉해요.' }],
@@ -793,6 +798,7 @@ function achCheck() {
     if (achHas(a.id) || !ACH_TEST[a.id]()) continue;
     S.meta.ach[a.id] = Date.now();
     if (a.id === 7) S.dev.tix++;
+    if (a.id === 1 && !hackRule('hand') && !S.ais.human) S.ais.human = 1;   // 첫 출근: 지금 회사에도 바로 1명
     if (ACH_TIPS[a.id]) tipLater(ACH_TIPS[a.id]);
     log('업적 달성: ' + a.name + (a.reward ? ' → ' + a.reward : ''), 'warn');
     achQ.push({ kind: 'ach', a });
@@ -892,20 +898,41 @@ function renderAchView() { const b = $('#achView'); b.innerHTML = achPageHTML();
 window.addEventListener('resize', () => { if (view === 'ach' && !$('#app').hidden) renderAchView(); if (deskWin && deskWin.k === 'ach' && !$('#dkWin').hidden) drawSnake($('#dkWinBody')); });
 
 // ---------- 해커톤 ----------
+let hkSel = null;
 function hackListHTML() {
   if (!achHas(9)) return '<div class="soon-box"><img src="' + DIMG('locked_3d') + '" alt=""><b>잠겨 있어요</b><br>회사를 처음 매각하면 열려요.</div>';
   const done = B.HACKS.filter(h => hackWon(h.id)).length;
-  let h = '<div class="grad"><div class="grad-top">' + tile('laptop', '#3b8eea', true) + '<div><div class="muted">해커톤</div><div class="title-big">' + done + ' / ' + B.HACKS.length + ' 클리어</div><div class="muted">규칙이 붙은 짧은 회사예요. <b>시드는 못 받지만</b> 클리어하면 영구 보상을 받아요.<br>시드 상점·업적 효과는 해커톤에서도 그대로 적용돼요.</div></div></div><div class="hk-grid">';
-  for (const k of B.HACKS) {
-    const open = hackOpen(k), won_ = hackWon(k.id);
-    h += '<div class="hk-card' + (won_ ? ' won' : open ? '' : ' lock') + '">' +
-      '<div class="hk-head">' + tile(k.icon, open ? k.color : '#6b6b6b') + '<b>' + (open ? k.name : '???') + '</b>' + (won_ ? '<span class="hk-st ok"><i class="codicon codicon-pass-filled"></i> 클리어</span>' : '') + '</div>' +
-      (open ? '<div class="hk-line rule"><span class="k">규칙</span>' + k.rule + '</div><div class="hk-line"><span class="k">목표</span>' + hackGoalText(k) + '</div>' +
-        '<div class="hk-line rew"><span class="k">보상</span>' + k.reward + (k.soon ? ' <span class="soon">' + (k.soon === true ? '준비 중' : k.soon + ' 준비 중') + '</span>' : '') + '</div>' +
-        (won_ ? '<div class="hk-foot muted">' + fmtTime(S.meta.hackDone[k.id].time) + ' 만에 클리어</div>' : '<button class="btn primary" data-hack="' + k.id + '"><i class="codicon codicon-debug-start"></i> 도전</button>')
-        : '<div class="hk-line muted"><i class="codicon codicon-lock"></i> 회사를 ' + k.need + '번 매각하면 열려요 (지금 ' + S.meta.sales + '번)</div>') + '</div>';
+  if (!hkSel || !HACK_BY[hkSel]) hkSel = (B.HACKS.find(h => hackOpen(h) && !hackWon(h.id)) || B.HACKS[0]).id;
+  // 왼쪽 목록: 열리는 매각 횟수마다 묶음
+  let L = '<div class="hk-side"><div class="hk-sum"><span>해커톤</span><b>' + done + ' / ' + B.HACKS.length + ' 클리어</b></div>';
+  for (const need of [...new Set(B.HACKS.map(h => h.need))]) {
+    const g = B.HACKS.filter(h => h.need === need), on = S.meta.sales >= need;
+    L += '<div class="hk-grp"><i class="codicon codicon-chevron-down"></i>매각 ' + need + '번' + (on ? '' : ' <span class="muted">· 잠김</span>') + '<span class="n">' + g.filter(h => hackWon(h.id)).length + '/' + g.length + '</span></div>';
+    for (const k of g) {
+      const open = hackOpen(k), won_ = hackWon(k.id);
+      L += '<div class="hk-row' + (k.id === hkSel ? ' sel' : '') + (open ? '' : ' lock') + '" data-hksel="' + k.id + '">' + tile(k.icon, open ? k.color : '#5a5a5a') +
+        '<div class="hk-rt"><b>' + (open ? k.name : '???') + '</b><span>' + (open ? k.rule : '매각 ' + k.need + '번이면 열려요') + '</span></div>' +
+        (won_ ? '<i class="codicon codicon-pass-filled ok"></i>' : open ? '' : '<i class="codicon codicon-lock"></i>') + '</div>';
+    }
   }
-  return h + '</div></div>';
+  L += '</div>';
+  // 오른쪽 자세히
+  const k = HACK_BY[hkSel], open = hackOpen(k), won_ = hackWon(k.id);
+  let D = '<div class="hk-main"><div class="hk-hero">' + tile(k.icon, open ? k.color : '#5a5a5a', true) + '<div class="hk-ht"><div class="hk-name">' + (open ? k.name : '???') + '</div>' +
+    '<div class="hk-meta">해커톤 · 매각 ' + k.need + '번이면 열림' + (k.limit ? ' · 제한 시간 ' + (k.limit / 60) + '분' : '') + '</div>';
+  if (!open) D += '<div class="hk-state lock"><i class="codicon codicon-lock"></i> 회사를 ' + k.need + '번 매각하면 열려요 (지금 ' + S.meta.sales + '번)</div></div></div>';
+  else if (won_) D += '<div class="hk-state ok"><i class="codicon codicon-pass-filled"></i> 클리어 · ' + fmtTime(S.meta.hackDone[k.id].time) + ' 걸림 · 보상 받는 중</div></div></div>';
+  else D += '<button class="btn primary" data-hack="' + k.id + '"><i class="codicon codicon-debug-start"></i> 도전하기</button></div></div>';
+  D += '<div class="hk-tabs"><span class="on">자세히</span></div>';
+  if (open) {
+    D += '<table class="hk-tbl">' +
+      '<tr><th><i class="codicon codicon-warning"></i> 규칙</th><td class="rule">' + k.rule + '</td></tr>' +
+      '<tr><th><i class="codicon codicon-target"></i> 목표</th><td>' + hackGoalText(k) + '</td></tr>' +
+      '<tr><th><i class="codicon codicon-gift"></i> 보상</th><td class="rew">' + k.reward + (k.soon ? ' <span class="soon">' + (k.soon === true ? '준비 중' : k.soon + ' 준비 중') + '</span>' : '') +
+        '<div class="hk-gain">' + (k.gain || []).map(g => '<div><i class="codicon codicon-add"></i>' + g + '</div>').join('') + '</div></td></tr></table>';
+  } else D += '<p class="muted hk-lockmsg">아직 어떤 해커톤인지 몰라요.</p>';
+  D += '<div class="hk-how"><b>해커톤은 이렇게 해요</b><ul><li>돈 0원, 01 실행파일부터 시작하는 임시 회사예요.</li><li>목표를 이루면 바로 클리어, 언제든 포기할 수 있어요.</li><li><b>시드는 못 받아요.</b> 시드 상점·업적 효과는 그대로 적용돼요.</li><li>클리어 보상은 영구예요. 한 번 클리어하면 다시 못 해요.</li></ul></div></div>';
+  return '<div class="hk-wrap">' + L + D + '</div>';
 }
 function askHack(id) {
   const k = HACK_BY[id]; if (!k || !hackOpen(k) || hackWon(id) || deskBusy) return;
@@ -1110,7 +1137,7 @@ function useSkip() {
   S.lvl = to; reach(to); play('buy'); retrigger($('#fIcon'), 'pop'); save(); renderAll();
 }
 function topReached() {
-  if (!LEGACY) { renderForge(); if (!S.meta.tips.lab) { S.meta.tips.lab = 1; save(); labTutorial(); } return; }
+  if (!LEGACY) { achCheck(); renderForge(); if (!S.meta.tips.lab) { S.meta.tips.lab = 1; save(); whenFxIdle(labTutorial); } return; }
   modal('졸업할 수 있어요', '<b>' + LV[S.lvl].name + '(+' + S.lvl + ')</b>에 도착했어요.<br>졸업하면 <b>학점</b>을 받고, 졸업을 거듭하면 다음 언어가 열려요.',
     [{ t: '나중에' }, { t: '졸업하러 가기', primary: true, fn: () => { gradPage = 'reborn'; show('grad'); } }]);
 }
@@ -2069,10 +2096,9 @@ const TUT = [
   { el: '.btns', text: '<b>보관</b>은 내 컴퓨터에 넣고 돈 벌기, <b>판매</b>는 바로 돈으로 바꾸기예요.<br>둘 다 하고 나면 01부터 다시 시작해요.' },
   { el: '#activity [data-view=exam]', text: '<b>시험</b>: 같은 언어 2개를 보관하면 볼 수 있어요.<br>합격하면 그 언어 수입 ×3, 스킵권도 살 수 있어요.' },
   { el: '#activity [data-view=hire]', text: '<b>고용상점</b>: AI를 고용해서 보관한 언어에 붙이면 알아서 돈을 벌어요.<br>저도 거기 있어요. 일은 좀 못하지만요.' },
-  { el: '#activity [data-view=pc]', give: 'human', text: '첫 선물로 <b>사람</b> 1명을 공짜로 드렸어요.<br><b>내 컴퓨터</b>에서 보관한 언어의 <b>AI 붙이기</b>를 눌러 보세요.' },
   { el: '#activity [data-view=shop]', text: '<b>아이템 상점</b>: 시험을 대신 쳐 주는 <b>AI 안경</b>, 스킵권, 보관함을 늘리는 <b>컴퓨터</b>가 있어요.' },
   { el: '#activity [data-view=ach]', text: '<b>업적</b>: 조건을 채우면 영구 보상을 받아요.<br>지금 적용 중인 효과도 여기서 한눈에 볼 수 있어요.' },
-  { el: null, text: '목표는 <b>최고 언어(+' + B.BASE_TOP + ')</b>까지 강화해서 <b>핵심기술</b>을 만들고, <b>회사를 매각</b>하는 거예요.<br>그럼 시작해 볼까요? 화이팅!' },
+  { el: null, text: '목표는 <b>최고 언어(+' + B.BASE_TOP + ')</b>까지 강화해서 <b>핵심기술</b>을 만들고, <b>회사를 매각</b>하는 거예요.<br>튜토리얼을 끝내면 첫 업적 보상으로 <b>사람 1명</b>이 출근해요. 화이팅!' },
 ];
 function tutShow() {
   if (tipQ) return;
@@ -2080,7 +2106,6 @@ function tutShow() {
   $('#tutRing').hidden = !on; $('#tutBubble').hidden = !on;
   if (!on) return;
   const st = TUT[S.tut];
-  if (st.give && !S.meta.gift) { S.meta.gift = 1; S.ais[st.give] = aiOwned(st.give) + 1; save(); play('buy'); renderAll(); }
   $('#tutText').innerHTML = st.text;
   $('#tutNext').hidden = !!st.wait;
   $('#tutNext').textContent = S.tut === TUT.length - 1 ? '시작하기' : '다음';
