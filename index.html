@@ -65,6 +65,7 @@
       <button data-view="ach" title="업적"><svg class="act-svg" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path id="achNavPath"/></svg><span>업적</span></button>
       <button data-view="desk" id="btnPeek" title="바탕화면 (보기만)" hidden><i class="codicon codicon-device-desktop"></i><span>바탕화면</span></button>
       <div class="spacer"></div>
+      <button data-view="sale" id="navSale" title="회사 매각" hidden><i class="codicon codicon-briefcase"></i><span>매각</span></button>
       <button data-view="settings" title="설정"><i class="codicon codicon-settings-gear"></i><span>설정</span></button>
     </nav>
 
@@ -90,14 +91,14 @@
           <div class="fpanel tl skip" id="skipRow" hidden>
             <div class="fp-head"><i class="codicon codicon-debug-step-over"></i> 스킵권</div>
             <div class="fp-body"><select id="skipSel"></select><button class="btn small" id="btnSkip">사용</button></div>
-            <div class="fp-note">고른 언어부터 시작해요</div>
+            <div class="fp-note">고른 언어부터 시작</div>
           </div>
           <div class="fpanel tr dev" id="devRow" hidden>
             <div class="fp-head"><i class="codicon codicon-beaker"></i> 개발권 <span class="fp-count" id="devCount"></span></div>
-            <div class="fp-body"><button class="btn small primary" id="btnDev2">사용</button><button class="btn small sellco" id="btnSellCo2" hidden>회사 매각</button><span class="fp-note" id="devNote"></span></div>
+            <div class="fp-body"><button class="btn small primary" id="btnDev2">사용</button><span class="fp-note" id="devNote"></span></div>
           </div>
           <div class="fpanel br macro" id="macroRow" hidden>
-            <div class="fp-head"><i class="codicon codicon-debug-rerun"></i> <span id="macroTitle">자동 강화</span><button class="fp-gear" id="macroGear" title="자동 강화 설정"><i class="codicon codicon-settings-gear"></i> 설정</button></div>
+            <div class="fp-head"><i class="codicon codicon-debug-rerun"></i> <span id="macroTitle">강화 매크로</span><button class="fp-gear" id="macroGear" title="강화 매크로 설정"><i class="codicon codicon-settings-gear"></i> 설정</button></div>
             <div class="fp-body"><select id="macroSel" title="목표"></select><button class="btn small" id="btnMacro">시작</button></div>
             <div class="mac-opts" id="macroOpts" hidden>
               <label><span>목표 도착하면</span><select data-mo="done"><option value="stop">멈춤</option><option value="store">보관하고 다시</option><option value="sell">판매하고 다시</option></select></label>
@@ -114,9 +115,9 @@
             <div class="fp-body col" id="copBody"></div>
           </div>
           <div class="btns">
-            <label class="backup" id="backupRow" title="파괴돼도 그대로 남아요"><input type="checkbox" id="backupChk"><i class="codicon codicon-git-commit"></i> git 백업 <b id="pBackup">0원</b></label>
+            <label class="backup" id="backupRow" title="파괴 방지"><input type="checkbox" id="backupChk"><i class="codicon codicon-git-commit"></i> git 백업 <b id="pBackup">0원</b></label>
             <button class="btn primary" id="btnEnhance"><i class="codicon codicon-play"></i> 강화 <kbd>Space</kbd></button>
-            <button class="btn" id="btnStore"><i class="codicon codicon-save"></i> 보관</button>
+            <button class="btn" id="btnStore"><i class="codicon codicon-save"></i> 보관 <kbd>S</kbd></button>
             <button class="btn" id="btnSell"><i class="codicon codicon-credit-card"></i> 판매</button>
           </div>
         </div>
@@ -129,7 +130,7 @@
 
     <!-- 연구소 -->
     <section class="view" id="view-lab">
-      <div class="tabs"><div class="tab on"><i class="codicon codicon-beaker"></i>research.sh</div></div>
+      <div class="tabs" id="labTabs"></div>
       <div class="forge">
         <div class="forge-card lab-card" id="labCard"><div class="stamp" id="labStamp"></div>
           <div class="lv-badge lab-badge" id="labCore">핵심기술 0 / 1</div>
@@ -146,11 +147,10 @@
             <div>올려 둔 개발권 <b id="labBench">없음</b></div>
             <div>가진 개발권 <b id="labTix">0장</b></div>
           </div>
-          <div class="lab-note"><i class="codicon codicon-circle-slash"></i> 연구소에서는 git 백업을 쓸 수 없어요 · 파괴되면 개발권이 사라져요</div>
+          <div class="lab-note"><i class="codicon codicon-circle-slash"></i> git 백업 불가 · 파괴 시 개발권 소멸</div>
           <div class="btns">
             <button class="btn" id="btnLabBack"><i class="codicon codicon-arrow-left"></i> 강화창</button>
             <button class="btn primary" id="btnResearch"><i class="codicon codicon-beaker"></i> 연구 <kbd>Space</kbd></button>
-            <button class="btn sellco" id="btnSellCo" hidden><i class="codicon codicon-briefcase"></i> 회사 매각</button>
           </div>
         </div>
       </div>
@@ -166,7 +166,7 @@
         </div>
         <div class="slots" id="slots"></div>
         <div class="editor" id="editor">
-          <div class="editor-empty">보관함에서 언어를 골라 <b>작업하기</b>를 누르면 여기서 코드를 칠 수 있어요.</div>
+          <div class="editor-empty">보관함 <b>작업하기</b> → 여기서 코드 입력</div>
         </div>
       </div>
     </section>
@@ -205,6 +205,12 @@
     <section class="view" id="view-ach">
       <div class="tabs"><div class="tab on"><i class="codicon codicon-star-full"></i>업적</div></div>
       <div class="list" id="achView"></div>
+    </section>
+
+    <!-- 회사 매각 -->
+    <section class="view" id="view-sale">
+      <div class="tabs"><div class="tab on"><i class="codicon codicon-briefcase"></i>회사 매각</div></div>
+      <div class="list" id="saleView"></div>
     </section>
 
     <!-- 설정 -->
@@ -267,7 +273,7 @@
 <div class="toast-wrap" id="toasts"></div>
 <div class="tut-block" id="tutBlock" hidden></div>
 <div class="tut-ring" id="tutRing" hidden></div>
-<div class="tut-bubble" id="tutBubble" hidden><img class="tut-face" src="assets/ai/simsimi.svg" alt="심심이"><div class="tut-main"><div class="tut-text" id="tutText"></div><div class="tut-btns"><button class="btn small" id="tutSkip">튜토리얼 건너뛰기</button><button class="btn small primary" id="tutNext">다음</button></div></div></div>
+<div class="tut-bubble" id="tutBubble" hidden><img class="tut-face" id="tutFace" src="assets/ai/simsimi.svg" alt="심심이"><div class="tut-main"><div class="tut-text" id="tutText"></div><div class="tut-btns"><button class="btn small" id="tutSkip">튜토리얼 건너뛰기</button><button class="btn small primary" id="tutNext">다음</button></div></div></div>
 
 <script src="js/cloud.js"></script>
 <script src="js/balance.js"></script>

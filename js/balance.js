@@ -101,45 +101,45 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   const CORE_CAP = [1, 2, 4, 8, 16];
   // ---------- 시드 상점 (회사를 바꿔도 남는 영구 강화). vals[레벨], costs[레벨 → 다음] ----------
   const SEED_UP = [
-    { id: 'cap',   name: '핵심기술 한도', icon: 'processor',  color: '#4fc1ff', vals: CORE_CAP,            costs: [1, 2, 8, 32], fmt: v => v + '개', rec: true, desc: '회사 하나에서 만들 수 있는 핵심기술 수' },
-    { id: 'ratio', name: '시드 비율',     icon: 'two-coins',  color: '#8fd16a', vals: SEED_RATIO,          costs: [2, 10, 50],   fmt: v => '×' + v, desc: '매각할 때 받는 시드 = 핵심기술² × 이 값' },
-    { id: 'hand',  name: '손 수입',       icon: 'keyboard',   color: '#ce9178', vals: [1, 2, 4, 8, 16],    costs: [1, 4, 16, 64], fmt: v => '×' + v, desc: '내 컴퓨터에서 직접 코드를 칠 때 버는 돈' },
-    { id: 'aispd', name: 'AI 속도',       icon: 'copilot',    color: '#c586c0', vals: [1, 1.5, 2.25, 3.4, 5], costs: [2, 6, 24, 80], fmt: v => '×' + v, desc: '보관함에 붙인 AI가 코드를 치는 속도' },
+    { id: 'cap',   name: '핵심기술 한도', icon: 'processor',  color: '#4fc1ff', vals: CORE_CAP,            costs: [1, 2, 8, 32], fmt: v => v + '개', rec: true, desc: '회사당 핵심기술 최대 수' },
+    { id: 'ratio', name: '시드 비율',     icon: 'two-coins',  color: '#8fd16a', vals: SEED_RATIO,          costs: [2, 10, 50],   fmt: v => '×' + v, desc: '시드 = 핵심기술² × 비율' },
+    { id: 'hand',  name: '손 수입',       icon: 'keyboard',   color: '#ce9178', vals: [1, 2, 4, 8, 16],    costs: [1, 4, 16, 64], fmt: v => '×' + v, desc: '직접 작업 수입' },
+    { id: 'aispd', name: 'AI 속도',       icon: 'copilot',    color: '#c586c0', vals: [1, 1.5, 2.25, 3.4, 5], costs: [2, 6, 24, 80], fmt: v => '×' + v, desc: 'AI 타자 속도' },
     { id: 'hire',  name: 'AI 고용비 할인', icon: 'tag',       color: '#e5c07b', vals: [0, 25, 45, 60],     costs: [1, 5, 20],    fmt: v => v ? '-' + v + '%' : '없음', desc: '고용상점 AI 가격' },
-    { id: 'start', name: '시작 언어',     icon: 'debug-step-over', color: '#3b8eea', vals: [0, 2, 4, 6],  costs: [3, 12, 50],   fmt: v => v ? '+' + v + '부터' : '01부터', desc: '새 회사를 이 단계에서 시작' },
+    { id: 'start', name: '시작 언어',     icon: 'debug-step-over', color: '#3b8eea', vals: [0, 2, 4, 6],  costs: [3, 12, 50],   fmt: v => v ? '+' + v + '부터' : '01부터', desc: '새 회사 시작 단계' },
   ];
   // ---------- 업적 (순서대로 보임: 마지막으로 달성한 것 다음 1개까지 이름 공개) ----------
   const ACH = [
-    { id: 1,  name: '첫 출근',          cond: '튜토리얼 끝내기',               reward: '사람 1명 (회사를 시작할 때마다)', gain: ['지금 사람 1명이 출근했어요', '새 회사를 시작할 때마다 사람 1명이 공짜로 출근해요'] },
+    { id: 1,  name: '첫 출근',          cond: '튜토리얼 끝내기',               reward: '시작 시 사람 +1', gain: ['지금 사람 +1', '시작 시 사람 +1'] },
     { id: 2,  name: '블록에서 텍스트로', cond: '파이썬 도달',                   reward: '' },
-    { id: 3,  name: '자격증',           cond: '처음으로 숙달 시험 합격',        reward: '시험 시간 +20%', gain: ['모든 시험의 제한 시간 +20%'] },
-    { id: 4,  name: '팀 빌딩',          cond: '한 회사에서 AI 3명 고용',        reward: 'AI 속도 +10%', gain: ['보관함에 붙인 모든 AI의 타자 속도 +10%'] },
-    { id: 5,  name: 'git이 살렸다',      cond: 'git 백업으로 파괴 막기',         reward: '강화 성공 확률 +2%p', gain: ['모든 단계 강화 성공 확률 +2%p'] },
+    { id: 3,  name: '자격증',           cond: '처음으로 숙달 시험 합격',        reward: '시험 시간 +20%', gain: ['시험 시간 +20%'] },
+    { id: 4,  name: '팀 빌딩',          cond: '한 회사에서 AI 3명 고용',        reward: 'AI 속도 +10%', gain: ['AI 속도 +10%'] },
+    { id: 5,  name: 'git이 살렸다',      cond: 'git 백업으로 파괴 막기',         reward: '강화 성공 +2%p', gain: ['강화 성공 +2%p'] },
     { id: 6,  name: '중급 개발자',       cond: 'Go 도달',                       reward: '' },
-    { id: 7,  name: '연구소 설립',       cond: '처음으로 최고 언어 도달',        reward: '개발권 1장', gain: ['개발권 1장을 바로 받았어요'] },
+    { id: 7,  name: '연구소 설립',       cond: '처음으로 최고 언어 도달',        reward: '개발권 1장', gain: ['개발권 +1'] },
     { id: 8,  name: '첫 핵심기술',       cond: '핵심기술 처음 만들기',           reward: '' },
-    { id: 9,  name: '첫 매각',          cond: '회사 처음 매각',                 reward: '자동 강화 · 시작 직원 사람 → 라마 · 해커톤 · 배경 화면',
-      gain: ['자동 강화 패널이 생겨요', '새 회사를 시작할 때 사람 대신 라마가 출근해요', '바탕화면의 해커톤이 열려요', '새 배경 화면: 별이 빛나는 밤'] },
-    { id: 18, name: '알아서 해 줘',      cond: '자동 강화로 목표까지 도달',      reward: '아이템 가격 -20%', gain: ['아이템 상점의 AI 안경·스킵권·컴퓨터 가격 -20%'] },
-    { id: 10, name: '연쇄 창업가',       cond: '회사 2번 매각',                  reward: '강화창 2개 · 연립 · 구매 예약', gain: ['강화창이 2개가 돼요 (build2.sh 탭)', '내 컴퓨터: 같은 언어 2개를 한 칸으로 합치는 연립 (AI 2명 붙이기)', '구매 예약: 상점에서 마우스를 올리고 R 키를 누르면 돈이 모일 때 자동으로 사 줘요'] },
-    { id: 11, name: '기술 부자',         cond: '핵심기술 4개로 매각',            reward: '새 언어 +17', gain: ['최고 언어가 +17로 늘어요 (개발권·연구소도 +17 기준)'] },
+    { id: 9,  name: '첫 매각',          cond: '회사 처음 매각',                 reward: '강화 매크로 · 시작 직원 라마 · 해커톤 · 배경 화면',
+      gain: ['강화 매크로', '시작 직원: 사람 → 라마', '해커톤', '배경 화면: 별이 빛나는 밤'] },
+    { id: 18, name: '알아서 해 줘',      cond: '강화 매크로로 목표 도달',        reward: '아이템 가격 -20%', gain: ['아이템 가격 -20%'] },
+    { id: 10, name: '연쇄 창업가',       cond: '회사 2번 매각',                  reward: '강화창 2개 · 연립 · 구매 예약', gain: ['강화창 +1 (build2.sh)', '연립: 같은 언어 2개 → 1칸 · AI 2명', '구매 예약 (R)'] },
+    { id: 11, name: '기술 부자',         cond: '핵심기술 4개로 매각',            reward: '새 언어 +17', gain: ['최고 언어 +17'] },
     { id: 12, name: '스피드런',          cond: '회사를 10분 안에 매각',          reward: '자동 고용', gain: ['자동 고용'], soon: true },
-    { id: 13, name: '연구원',           cond: '연구 10번 성공',                 reward: '연구 성공 확률 +5%p', gain: ['연구소 성공 확률 +5%p'] },
-    { id: 14, name: '기술 괴물',         cond: '핵심기술 8개로 매각',            reward: '새 언어 +18', gain: ['최고 언어가 +18로 늘어요'] },
-    { id: 15, name: '해커',             cond: '해커톤 3개 클리어',              reward: '보관함 +2칸', gain: ['모든 컴퓨터의 보관함 +2칸'] },
-    { id: 16, name: '기술 제국',         cond: '핵심기술 12개로 매각',           reward: '새 언어 +19', gain: ['최고 언어가 +19로 늘어요'] },
-    { id: 17, name: '말로 코딩',         cond: '핵심기술 16개로 매각',           reward: '새 언어 +20', gain: ['최고 언어가 +20으로 늘어요 (마지막 언어)'] },
+    { id: 13, name: '연구원',           cond: '연구 10번 성공',                 reward: '연구 성공 +5%p', gain: ['연구 성공 +5%p'] },
+    { id: 14, name: '기술 괴물',         cond: '핵심기술 8개로 매각',            reward: '새 언어 +18', gain: ['최고 언어 +18'] },
+    { id: 15, name: '해커',             cond: '해커톤 3개 클리어',              reward: '보관함 +2칸', gain: ['보관함 +2칸'] },
+    { id: 16, name: '기술 제국',         cond: '핵심기술 12개로 매각',           reward: '새 언어 +19', gain: ['최고 언어 +19'] },
+    { id: 17, name: '말로 코딩',         cond: '핵심기술 16개로 매각',           reward: '새 언어 +20', gain: ['최고 언어 +20 (마지막)'] },
   ];
   // ---------- 해커톤: 규칙이 붙은 임시 회사. 시드 없음, 클리어하면 영구 보상. need = 매각 횟수 ----------
   const HACKS = [
-    { id: 'hand',     name: '손코딩 대회',   need: 1, icon: 'keyboard',       color: '#ce9178', rule: 'AI 고용·사용 금지',                  goal: { lvl: 12 },  reward: '손 수입 ×1.5', gain: ['직접 코드를 칠 때 버는 돈 ×1.5'] },
-    { id: 'potato',   name: '동아리방 똥컴', need: 1, icon: 'vm',             color: '#3b8eea', rule: '보관함 3칸 고정 (컴퓨터 못 바꿈)',     goal: { lvl: 12 },  reward: '보관함 +1칸 · 자동 판매', gain: ['모든 컴퓨터의 보관함 +1칸', '자동 판매'], soon: '자동 판매' },
-    { id: 'nobackup', name: '백업 없는 밤',  need: 1, icon: 'git-commit',     color: '#f48771', rule: 'git 백업 금지',                      goal: { lvl: 14 },  reward: '파괴될 때 30%는 한 단계만 내려감', gain: ['파괴될 때 30% 확률로 01이 아니라 한 단계 아래로'] },
-    { id: 'timer12',  name: '12시간 해커톤', need: 3, icon: 'watch',          color: '#dcdcaa', rule: '제한 시간 12분', limit: 720,          goal: { top: true }, reward: '자동 강화 목표 예약', gain: ['자동 강화 목표 예약'], soon: true },
-    { id: 'server',   name: '서버 다운',     need: 3, icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 (사람 1명 지급, AI만 일함)', goal: { lvl: 14 }, reward: '꺼져 있을 때 AI 수입 100%', gain: ['게임을 꺼 둔 동안 AI 수입 50% → 100%'] },
-    { id: 'bugbomb',  name: '버그 폭탄',     need: 3, icon: 'bug',            color: '#f14c4c', rule: '파괴 확률 ×2',                       goal: { top: true }, reward: '파괴 확률 -20%', gain: ['모든 단계 파괴 확률 -20%'] },
+    { id: 'hand',     name: '손코딩 대회',   need: 1, icon: 'keyboard',       color: '#ce9178', rule: 'AI 고용·사용 금지',                  goal: { lvl: 12 },  reward: '손 수입 ×1.5', gain: ['손 수입 ×1.5'] },
+    { id: 'potato',   name: '동아리방 똥컴', need: 1, icon: 'vm',             color: '#3b8eea', rule: '보관함 3칸 고정 (컴퓨터 못 바꿈)',     goal: { lvl: 12 },  reward: '보관함 +1칸 · 자동 판매', gain: ['보관함 +1칸', '자동 판매'], soon: '자동 판매' },
+    { id: 'nobackup', name: '백업 없는 밤',  need: 1, icon: 'git-commit',     color: '#f48771', rule: 'git 백업 금지',                      goal: { lvl: 14 },  reward: '파괴 시 30% 한 단계만 하락', gain: ['파괴 시 30% 한 단계만 하락'] },
+    { id: 'timer12',  name: '12시간 해커톤', need: 3, icon: 'watch',          color: '#dcdcaa', rule: '제한 시간 12분', limit: 720,          goal: { top: true }, reward: '강화 매크로 목표 예약', gain: ['강화 매크로 목표 예약'], soon: true },
+    { id: 'server',   name: '서버 다운',     need: 3, icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 · 사람 1명 지급', goal: { lvl: 14 }, reward: '꺼져 있을 때 AI 수입 100%', gain: ['꺼져 있을 때 AI 수입 50% → 100%'] },
+    { id: 'bugbomb',  name: '버그 폭탄',     need: 3, icon: 'bug',            color: '#f14c4c', rule: '파괴 확률 ×2',                       goal: { top: true }, reward: '파괴 확률 -20%', gain: ['파괴 확률 -20%'] },
     { id: 'nocheat',  name: '컨닝 금지',     need: 5, icon: 'eye-closed',     color: '#c586c0', rule: 'AI 안경 금지 · 시험 시간 -30%',       goal: { pass: 5 },  reward: '자동 시험', gain: ['자동 시험'], soon: true },
-    { id: 'race',     name: '기술 경쟁',     need: 5, icon: 'beaker',         color: '#4fc1ff', rule: '연구 성공 확률 절반 (핵심기술 한도 최소 2)', goal: { core: 2 }, reward: '연구 성공 확률 +5%p', gain: ['연구소 성공 확률 +5%p'] },
+    { id: 'race',     name: '기술 경쟁',     need: 5, icon: 'beaker',         color: '#4fc1ff', rule: '연구 성공 확률 절반 (핵심기술 한도 최소 2)', goal: { core: 2 }, reward: '연구 성공 +5%p', gain: ['연구 성공 +5%p'] },
   ];
   const LANG_ACH = [11, 14, 16, 17];   // 이 업적마다 최고 언어 +1
 
@@ -171,7 +171,7 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'item',  name: '아이템',  icon: 'package', color: '#4ec9b0' },
   ];
   const TECH = [
-    { id: 'macro',       lane: 'forge', r: 0, c: 0, span: true, name: '자동 강화',  icon: 'debug-rerun',      cost: 3,  need: [],                         desc: '목표까지 알아서 강화' },
+    { id: 'macro',       lane: 'forge', r: 0, c: 0, span: true, name: '강화 매크로',  icon: 'debug-rerun',      cost: 3,  need: [],                         desc: '목표까지 알아서 강화' },
     { id: 'forge2',      lane: 'forge', r: 1, c: 0, name: '강화창 +1',  icon: 'split-horizontal', cost: 6,  need: ['macro'],                  desc: '두 언어를 따로 강화' },
     { id: 'synth',       lane: 'forge', r: 1, c: 1, name: '언어 합성',  icon: 'merge',            cost: 5,  need: ['macro'],                  desc: '같은 언어 3개 → 다음 단계 1개' },
     { id: 'evo_simsimi', lane: 'ai',    r: 0, c: 0, name: '심심이 진화', icon: 'flame',           cost: 2,  need: [],                         desc: '심심이(매운맛)' },

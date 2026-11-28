@@ -1036,3 +1036,23 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 
 /* ---------- v3.9: 자동 강화 1·2 ---------- */
 .tab .tab-mac { font-size: 12px; color: #e8a33d; margin-left: 4px; }
+
+/* ---------- v3.10: 심심이 말풍선 밖 · 보관 연출 · S 구입 · 매각 탭 ---------- */
+.tut-bubble { width: min(340px, calc(100vw - 32px)); overflow: visible; }
+.tut-bubble .tut-face { position: absolute; width: 88px; height: 88px; left: -100px; bottom: -8px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); animation: tutBob 2.4s ease-in-out infinite; }
+.tut-bubble::before { content: ''; position: absolute; left: -9px; bottom: 22px; border: 8px solid transparent; border-right-color: #ffd700; border-left: 0; }
+.tut-bubble.face-r .tut-face { left: auto; right: -100px; transform: scaleX(-1); }
+.tut-bubble.face-r::before { left: auto; right: -9px; border-right-color: transparent; border-left: 8px solid #ffd700; border-right: 0; }
+.tut-bubble.face-t .tut-face { left: 4px; bottom: auto; top: -70px; width: 64px; height: 64px; }
+.tut-bubble.face-t::before { left: 30px; bottom: auto; top: -9px; border: 8px solid transparent; border-bottom-color: #ffd700; border-top: 0; }
+@keyframes tutBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+.tut-text { line-height: 1.7; }
+.fly-ic { position: fixed; z-index: 90; pointer-events: none; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,.55)); }
+@keyframes gotPulse { 0% { color: var(--bright); transform: scale(1); } 40% { color: #23d18b; transform: scale(1.25); } 100% { transform: scale(1); } }
+.activity button.got { animation: gotPulse .45s ease; }
+.buy-key { font-size: 11.5px; color: var(--accent2, #4fc1ff); white-space: nowrap; opacity: 0; transition: opacity .12s; display: flex; align-items: center; gap: 4px; }
+.item:hover > .buy-key { opacity: 1; }
+.buy-key kbd { font: 10.5px var(--mono); border: 1px solid #555; border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; color: var(--bright); background: #2d2d2d; }
+.sale-grid { margin-bottom: 16px; }
+.sale-cols { margin-bottom: 18px; }
+#view-sale .big-btn { width: 100%; }
