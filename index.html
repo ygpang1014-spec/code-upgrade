@@ -101,6 +101,7 @@
             <div class="fp-body"><select id="macroSel" title="목표"></select><button class="btn small" id="btnMacro">시작</button></div>
             <div class="mac-opts" id="macroOpts" hidden>
               <label><span>목표 도착하면</span><select data-mo="done"><option value="stop">멈춤</option><option value="store">보관하고 다시</option><option value="sell">판매하고 다시</option></select></label>
+              <label class="sub"><span>몇 개 보관하면 다음 언어로</span><select data-mo="up"><option value="0">안 바꿈</option><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="5">5개</option><option value="10">10개</option></select></label>
               <label><span>파괴되면</span><select data-mo="boom"><option value="go">계속</option><option value="stop">멈춤</option></select></label>
               <label><span>돈이 부족하면</span><select data-mo="money"><option value="stop">멈춤</option><option value="wait">모일 때까지 기다림</option></select></label>
               <label><span>git 백업</span><select data-mo="bk"><option value="chk">체크한 대로</option><option value="on">파괴 확률 있으면 항상</option><option value="off">안 씀</option></select></label>
@@ -238,6 +239,7 @@
     <span class="sb-item" id="sbMoney">0원</span>
     <span class="sb-item" id="sbTotal">총자산 0원</span>
     <span class="sb-item" id="sbCore" hidden></span>
+    <span class="sb-item sb-resv" id="sbResv" hidden title="구매 예약 (누르면 취소)"></span>
     <span class="spacer"></span>
     <span class="sb-item" id="sbAi"><i class="codicon codicon-copilot"></i> AI 0명 작업 중</span>
     <span class="sb-item" id="sbSlots"><i class="codicon codicon-database"></i> 0/3</span>

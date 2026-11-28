@@ -46,7 +46,7 @@ function load() {
   S.meta = Object.assign({ coN: 1, seeds: 0, sales: 0, cos: [], ach: {}, seedUp: {}, deskPos: {}, wall: 'simsimi', hacks: 0, hackDone: {} }, S.meta);
   S.items = Object.assign({ glasses: 0, camera: 0, skip: {} }, S.items);
   if (!Array.isArray(S.cop)) S.cop = [false, false];
-  S.meta.mac = Object.assign({ done: 'stop', boom: 'go', money: 'stop', bk: 'chk', open: false }, S.meta.mac);
+  S.meta.mac = Object.assign({ done: 'stop', up: 0, boom: 'go', money: 'stop', bk: 'chk', open: false, target: 0 }, S.meta.mac);
   if (!LEGACY && S.ais.simsimi_hot) { S.ais.simsimi = (S.ais.simsimi || 0) + S.ais.simsimi_hot; delete S.ais.simsimi_hot; S.slots.forEach(s => { if (s.ai === 'simsimi_hot') s.ai = 'simsimi'; }); }
 }
 
@@ -278,12 +278,14 @@ function renderForge() {
   // 자동 강화 매크로
   $('#macroRow').hidden = !hasTech('macro') || atTop;
   if (hasTech('macro') && !atTop) {
-    const sel = $('#macroSel'); const key = S.lvl + '|' + S.best.lvl;
+    // 목표 목록은 언어가 바뀌어도 그대로 (고른 목표 유지)
+    const sel = $('#macroSel'); const key = S.best.lvl + '|' + TOP();
     if (sel.dataset.k !== key) {
-      const cur = +sel.value; let h = '';
-      for (let i = S.lvl + 1; i <= TOP(); i++) h += `<option value="${i}">${i <= S.best.lvl ? LV[i].name : '???'} (+${i})</option>`;
-      sel.innerHTML = h; sel.value = cur > S.lvl ? cur : S.lvl + 1; sel.dataset.k = key;
+      const cur = +sel.value || S.meta.mac.target || S.lvl + 1; let h = '';
+      for (let i = 1; i <= TOP(); i++) h += `<option value="${i}">${i <= S.best.lvl ? LV[i].name : '???'} (+${i})</option>`;
+      sel.innerHTML = h; sel.value = Math.min(cur, TOP()); sel.dataset.k = key;
     }
+    if (macro && +sel.value !== macro.target) sel.value = macro.target;
     sel.disabled = !!macro;
     setHTML($('#btnMacro'), macro ? '<i class="codicon codicon-debug-stop"></i> 멈춤' : '<i class="codicon codicon-debug-rerun"></i> 시작');
     $('#btnMacro').classList.toggle('danger', !!macro);
@@ -774,7 +776,7 @@ function effectList() {
   multi('symbol-misc', '#e5c07b', '최고 언어', B.LANG_ACH.map((id, k) => achHas(id) && [1, A(id), '+' + (B.BASE_TOP + k + 1)]), v => '+' + (B.BASE_TOP + v.length));
   // 기능
   if (achHas(9)) { row('debug-rerun', '#e8a33d', '자동 강화', '열림', src(A(9))); row('device-desktop', '#3b6fb6', '해커톤', '열림', src(A(9))); }
-  if (achHas(10)) { row('split-horizontal', '#3b8eea', '강화창 2개', '열림', src(A(10))); row('combine', '#c586c0', '연립 (한 칸에 AI 2명)', '열림', src(A(10))); }
+  if (achHas(10)) { row('split-horizontal', '#3b8eea', '강화창 2개', '열림', src(A(10))); row('combine', '#c586c0', '연립 (한 칸에 AI 2명)', '열림', src(A(10))); row('bookmark', '#e5c07b', '구매 예약', '열림', src(A(10))); }
   if (achHas(12)) row('person-add', '#777', '자동 고용', '준비 중', src(A(12)), true);
   if (hackWon('potato')) row('credit-card', '#777', '자동 판매', '준비 중', src(H('potato')), true);
   if (hackWon('timer12')) row('debug-rerun', '#777', '자동 강화 목표 예약', '준비 중', src(H('timer12')), true);
@@ -830,7 +832,8 @@ const ACH_TIPS = {
       { view: 'pc', el: '#slots', text: '업적 보상! 이제 새 회사를 시작하면 사람 대신 <b>라마</b>가 출근해요.<br>보관한 언어에 <b>AI 붙이기</b>로 바로 일을 시켜 보세요.' }],
   18: [{ view: 'shop', el: '#shopList', text: '업적 보상! 아이템 상점의 <b>AI 안경 · 스킵권 · 컴퓨터</b>가 <b>20%</b> 싸졌어요.' }],
   10: [{ view: 'forge', el: '#forgeTabs', text: '업적 보상! 강화창이 <b>2개</b>가 됐어요.<br>위의 <b>build2.sh</b> 탭으로 번갈아 강화할 수 있어요.' },
-       { view: 'pc', el: '#slots', text: '업적 보상! 같은 언어가 2개 있으면 <b>연립</b> 버튼이 생겨요.<br>한 칸으로 합쳐서 <b>AI를 2명</b> 붙일 수 있어요. 보관함 칸이 하나 남아요.' }],
+       { view: 'pc', el: '#slots', text: '업적 보상! 같은 언어가 2개 있으면 <b>연립</b> 버튼이 생겨요.<br>한 칸으로 합쳐서 <b>AI를 2명</b> 붙일 수 있어요. 보관함 칸이 하나 남아요.' },
+       { view: 'shop', el: '#shopList', text: '<b>구매 예약</b>이 열렸어요! 사고 싶은 것에 마우스를 올리고 <b>R 키</b>를 누르면 예약돼요.<br>돈이 모이면 자동으로 사 줘요. 자동 강화도 그동안 돈을 안 써요. (고용상점도 돼요)' }],
 };
 const achQ = [];
 function achCheck() {
@@ -865,7 +868,6 @@ function fxNext() {
   play('success'); setTimeout(() => play('coin', 1.25), 250);
   setTimeout(() => { if (fxEl === el) sparks(el.querySelector('.fx-trophy'), 36, ['#ffd700', '#e5c07b', '#fff', '#23d18b']); }, 700);
   el.onclick = fxEnd;
-  fxTimer = setTimeout(fxEnd, 3600 + gain.length * 500);
 }
 function fxEnd() {
   const el = fxEl; if (!el || el.classList.contains('out')) return;
@@ -1065,24 +1067,68 @@ function copTick(now, dt) {
   }
 }
 // --- 매크로 ---
-let macro = null; // { target, next, wait, st: 이번 기록 }
+let macro = null; // { target, next, wait, hold, cnt, st: 이번 기록 }
+// ----- 구매 예약: 하나만. 돈이 모이면 자동으로 삼 (자동 강화는 그동안 돈을 안 씀) -----
+const resvOn = () => !LEGACY && achHas(10);
+function resvInfo(r) {
+  if (!r) return null;
+  if (r.k === 'ai') { const a = aiById[r.id]; return a && { name: a.name + ' 고용', price: hirePrice(a), ok: !hackRule('hand'), buy: () => { S.ais[a.id] = aiOwned(a.id) + 1; } }; }
+  if (r.k === 'glasses') { const p = Math.round(B.GLASSES.price(S.runBest) * itemDisc()); return { name: 'AI 안경 1개', price: p, ok: true, buy: () => { S.items.glasses++; } }; }
+  if (r.k === 'skip') return { name: LV[r.i].name + ' 스킵권', price: skipP(r.i), ok: isPassed(r.i), buy: () => { S.items.skip[r.i] = (S.items.skip[r.i] || 0) + 1; } };
+  if (r.k === 'pc') { const t = SLOTS_TIERS[r.tier]; return t && { name: t.name, price: Math.round(t.price * itemDisc()), ok: r.tier === S.tier + 1 && !hackRule('potato'), buy: () => { S.tier = r.tier; } }; }
+  return null;
+}
+const resvSame = (a, b) => !!a && !!b && a.k === b.k && a.id === b.id && a.i === b.i && a.tier === b.tier;
+function resvToggle(r) {
+  if (resvSame(S.resv, r)) { S.resv = null; toast('구매 예약 취소'); }
+  else { S.resv = r; const f = resvInfo(r); toast('구매 예약: ' + f.name + ' · ' + won(f.price) + ' 모이면 자동으로 사요'); log('구매 예약: ' + f.name + ' (' + won(f.price) + ')', 'p'); }
+  play('click'); save(); renderAll();
+}
+function resvTick() {
+  const f = resvInfo(S.resv); if (!S.resv) return;
+  if (!f || !f.ok) { toast('구매 예약을 취소했어요 (지금은 살 수 없어요)', true); S.resv = null; save(); renderAll(); return; }
+  if (S.money < f.price || busy) return;
+  S.money -= f.price; f.buy(); S.resv = null;
+  play('buy'); log('구매 예약 완료: ' + f.name + '  -' + won(f.price), 'ok'); toast('예약한 ' + f.name + ' 구매 완료!');
+  save(); renderAll();
+}
+// 상점 줄: 마우스를 올리고 R 키 → 구매 예약 (한 번 더 누르면 취소)
+function resvMark(row, r) {
+  row.dataset.resv = JSON.stringify(r);
+  const old = row.querySelector('.resv-tag'); if (old) old.remove();
+  const t = document.createElement('span'); const on = resvSame(S.resv, r);
+  t.className = 'resv-tag' + (on ? ' on' : '');
+  t.innerHTML = on ? '<i class="codicon codicon-bookmark"></i> 예약됨 <kbd>R</kbd> 취소' : '<kbd>R</kbd> 구매 예약';
+  const body = row.querySelector(':scope > .body'); if (body) body.after(t); else row.appendChild(t);
+}
+document.addEventListener('keydown', e => {
+  if (e.code !== 'KeyR' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !resvOn()) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || !$('#modal').hidden || !$('#lobby').hidden || S.desk || peek) return;
+  const row = [...document.querySelectorAll('[data-resv]')].find(el => el.matches(':hover')); if (!row) return;
+  e.preventDefault(); resvToggle(JSON.parse(row.dataset.resv));
+});
 const MAC_TXT = { done: { stop: '멈춤', store: '보관하고 다시', sell: '판매하고 다시' }, boom: { go: '계속', stop: '멈춤' }, money: { stop: '멈춤', wait: '기다림' }, bk: { chk: '체크한 대로', on: '항상', off: '안 씀' } };
 function renderMacroOpts() {
   const M = S.meta.mac;
   $('#macroOpts').hidden = !M.open; $('#macroGear').classList.toggle('on', !!M.open);
-  document.querySelectorAll('#macroOpts [data-mo]').forEach(s => { if (s.value !== M[s.dataset.mo]) s.value = M[s.dataset.mo]; });
+  document.querySelectorAll('#macroOpts [data-mo]').forEach(s => { if (s.value !== String(M[s.dataset.mo])) s.value = M[s.dataset.mo]; });
+  $('#macroOpts .sub').hidden = M.done !== 'store';
   const st = macro && macro.st;
   setHTML($('#macroNote'), st
-    ? '<b>' + (macro.wait ? '<i class="codicon codicon-loading codicon-modifier-spin"></i> 돈 모이는 중' : '<i class="codicon codicon-sync codicon-modifier-spin"></i> 강화 중') + '</b> · 시도 ' + st.tries + ' · 성공 ' + st.ok + ' · 파괴 ' + st.boom +
+    ? '<b>' + (macro.hold ? '<i class="codicon codicon-bookmark"></i> 구매 예약 먼저 · 돈 모으는 중' : macro.wait ? '<i class="codicon codicon-loading codicon-modifier-spin"></i> 돈 모이는 중' : '<i class="codicon codicon-sync codicon-modifier-spin"></i> 강화 중') + '</b>' +
+      (M.done === 'store' && M.up ? ' · 목표 ' + lvName(macro.target) + ' 보관 ' + macro.cnt + '/' + M.up : '') + '<br>시도 ' + st.tries + ' · 성공 ' + st.ok + ' · 파괴 ' + st.boom +
       (st.stored ? ' · 보관 ' + st.stored : '') + (st.sold ? ' · 판매 ' + st.sold : '') + '<br>쓴 돈 ' + won(st.spent) + (st.got ? ' · 판매로 번 돈 ' + won(st.got) : '')
-    : '도착하면 <b>' + MAC_TXT.done[M.done] + '</b> · 파괴되면 <b>' + MAC_TXT.boom[M.boom] + '</b> · 돈 부족 <b>' + MAC_TXT.money[M.money] + '</b>');
+    : '도착하면 <b>' + MAC_TXT.done[M.done] + (M.done === 'store' && M.up ? ' (' + M.up + '개마다 다음 언어)' : '') + '</b> · 파괴되면 <b>' + MAC_TXT.boom[M.boom] + '</b> · 돈 부족 <b>' + MAC_TXT.money[M.money] + '</b>');
 }
+$('#sbResv').onclick = () => { if (S.resv) { S.resv = null; toast('구매 예약 취소'); play('click'); save(); renderAll(); } };
 $('#macroGear').onclick = () => { S.meta.mac.open = !S.meta.mac.open; play('click'); save(); renderMacroOpts(); };
-$('#macroOpts').addEventListener('change', e => { const s = e.target.closest('[data-mo]'); if (!s) return; S.meta.mac[s.dataset.mo] = s.value; s.blur(); play('click'); save(); renderForge(); });
+$('#macroOpts').addEventListener('change', e => { const s = e.target.closest('[data-mo]'); if (!s) return; S.meta.mac[s.dataset.mo] = s.dataset.mo === 'up' ? +s.value : s.value; s.blur(); play('click'); save(); renderForge(); });
 function macroStart() {
   if (macro) { macroStop('직접 멈췄어요'); return; }
-  const target = +$('#macroSel').value; if (!(target > S.lvl)) return;
-  macro = { target, next: 0, wait: false, st: { tries: 0, ok: 0, boom: 0, stored: 0, sold: 0, spent: 0, got: 0 } }; play('click');
+  const target = +$('#macroSel').value;
+  if (!(target > S.lvl)) { toast('목표는 지금 언어(+' + S.lvl + ')보다 높아야 해요', true); return; }
+  S.meta.mac.target = target;
+  macro = { target, next: 0, wait: false, cnt: 0, st: { tries: 0, ok: 0, boom: 0, stored: 0, sold: 0, spent: 0, got: 0 } }; play('click');
   log(`자동 강화 시작 → 목표 ${target <= S.best.lvl ? LV[target].name : '???'}(+${target})`, 'p');
   renderForge();
 }
@@ -1100,13 +1146,21 @@ function macroTick(now) {
     const nm = LV[S.lvl].name + '(+' + S.lvl + ')';
     if (M.done === 'store') {
       if (S.slots.length >= slotsMax()) { macroStop('보관함이 꽉 차서 멈췄어요 (' + nm + ' 도착)'); return; }
-      storeCurrent(); macro.st.stored++; macro.next = now + 500; renderForge(); return;
+      storeCurrent(); macro.st.stored++; macro.cnt++;
+      if (M.up && macro.cnt >= M.up && macro.target < TOP()) {
+        macro.target++; macro.cnt = 0; S.meta.mac.target = macro.target;
+        log('자동 강화: ' + nm + ' ' + M.up + '개 보관 → 목표를 ' + lvName(macro.target) + '(으)로 올렸어요', 'p');
+      }
+      macro.next = now + 500; renderForge(); return;
     }
     if (M.done === 'sell' && S.lvl > 0) {
       const p = sellOf(S.lvl); sellCurrent(); macro.st.sold++; macro.st.got += p; macro.next = now + 500; renderForge(); return;
     }
     macroStop('목표 ' + nm + ' 도착'); return;
   }
+  // 구매 예약이 있으면 그것부터: 살 때까지 강화에 돈을 안 씀
+  if (S.resv) { resvTick(); if (S.resv) { if (!macro.hold) { macro.hold = true; renderForge(); } macro.next = now + 400; return; } }
+  if (macro.hold) { macro.hold = false; renderForge(); }
   if (M.bk !== 'chk') $('#backupChk').checked = M.bk === 'on' && LV[S.lvl].d > 0 && !hackRule('nobackup');
   const useB = $('#backupChk').checked && LV[S.lvl].d > 0 && !hackRule('nobackup');
   if (S.money < costOf(S.lvl) + (useB ? backupOf(S.lvl) : 0)) {
@@ -1531,6 +1585,7 @@ function tick() {
   }
   copTick(now, dt);
   updateAiLines();
+  if (S.resv && !macro) resvTick();
   macroTick(now);
   examTick();
   renderStatus();
@@ -1764,6 +1819,7 @@ function renderHire() {
       toast(a.name + (a.forge ? ' 고용 완료 · 강화창에서 장착' : ' 고용 완료 · 내 컴퓨터에서 붙이기'));
       save(); renderAll();
     };
+    if (resvOn() && !hackRule('hand') && !a.forge) resvMark(el, { k: 'ai', id: a.id });
     list.appendChild(el);
   });
   list.insertAdjacentHTML('afterbegin', '<div class="hire-note"><b>수입 %</b> = 같은 코드를 내가 직접 쳤을 때 받는 돈의 몇 %를 받는지 (작업 퀄리티)</div>');
@@ -1798,6 +1854,7 @@ function renderShop() {
     btn.onclick = () => { if (S.money < gp * n) return; S.money -= gp * n; S.items.glasses += n; play('buy'); toast('AI 안경 ' + n + '개 (보유 ' + S.items.glasses + '개)'); save(); renderAll(); };
     g.appendChild(btn);
   }
+  if (resvOn()) resvMark(g, { k: 'glasses' });
   list.appendChild(g);
   // 초소형 카메라 (예전 테크트리 해금, LEGACY 꺼지면 안 보임)
   const cam = document.createElement('div');
@@ -1832,6 +1889,7 @@ function renderShop() {
     sel.onchange = upd; upd();
     btn.onclick = () => { const i = +sel.value, p = skipP(i); if (S.money < p) return; S.money -= p; S.items.skip[i] = (S.items.skip[i] || 0) + 1; play('buy'); toast(LV[i].name + ' 스킵권 구입 · 강화창에서 사용'); save(); renderAll(); };
     sk.appendChild(btn);
+    if (resvOn()) { resvMark(sk, { k: 'skip', i: +sel.value }); sel.addEventListener('change', () => resvMark(sk, { k: 'skip', i: +sel.value })); }
   }
   list.appendChild(sk);
   // 개발권: 값 = 최고 언어 보관본 1개
@@ -1859,6 +1917,7 @@ function renderShop() {
       if (i === cur + 1 && !hackRule('potato')) { btn.dataset.price = tp; btn.onclick = () => { if (S.money < tp) return; S.money -= tp; buy(i, t); play('buy'); save(); renderAll(); }; }
       else { btn.disabled = true; btn.title = hackRule('potato') ? '해커톤 규칙: 컴퓨터 못 바꿈' : '앞 단계부터 사야 해요'; }
       el.appendChild(btn);
+      if (resvOn() && arr === SLOTS_TIERS && i === cur + 1 && !hackRule('potato')) resvMark(el, { k: 'pc', tier: i });
     }
     list.appendChild(el);
   });
@@ -2089,6 +2148,8 @@ function renderStatus() {
   if (tot > S.best.total) S.best.total = tot;
   setHTML($('#sbMoney'), won(S.money));
   $('#sbTotal').textContent = '총자산 ' + won(tot);
+  { const f = resvInfo(S.resv), sr = $('#sbResv'); sr.hidden = !f;
+    if (f) setHTML(sr, '<i class="codicon codicon-bookmark"></i> 예약 ' + f.name + ' · ' + Math.min(100, Math.floor(S.money / f.price * 100)) + '%'); }
   const sc = $('#sbCore'); sc.hidden = !devOpen();
   if (!sc.hidden) setHTML(sc, giSvg('processor') + ' 핵심기술 ' + S.dev.core + ' / ' + coreCap() + (S.dev.bench ? ' · 연구 중' : '') + (S.dev.tix ? ' · 개발권 ' + S.dev.tix + '장' : ''));
   const working = S.slots.filter(s => s.ai).length;
