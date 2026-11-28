@@ -46,6 +46,7 @@ function load() {
   S.meta = Object.assign({ coN: 1, seeds: 0, sales: 0, cos: [], ach: {}, seedUp: {}, deskPos: {}, wall: 'simsimi', hacks: 0, hackDone: {} }, S.meta);
   S.items = Object.assign({ glasses: 0, camera: 0, skip: {} }, S.items);
   if (!Array.isArray(S.cop)) S.cop = [false, false];
+  S.meta.mac = Object.assign({ done: 'stop', boom: 'go', money: 'stop', bk: 'chk', open: false }, S.meta.mac);
   if (!LEGACY && S.ais.simsimi_hot) { S.ais.simsimi = (S.ais.simsimi || 0) + S.ais.simsimi_hot; delete S.ais.simsimi_hot; S.slots.forEach(s => { if (s.ai === 'simsimi_hot') s.ai = 'simsimi'; }); }
 }
 
@@ -280,6 +281,7 @@ function renderForge() {
     sel.disabled = !!macro;
     setHTML($('#btnMacro'), macro ? '<i class="codicon codicon-debug-stop"></i> 멈춤' : '<i class="codicon codicon-debug-rerun"></i> 시작');
     $('#btnMacro').classList.toggle('danger', !!macro);
+    renderMacroOpts();
   }
   renderForgeTabs();
 }
@@ -810,7 +812,7 @@ function achProg(id) {
 const ACH_TIPS = {
   1: [{ view: 'pc', el: '#slots', text: '업적 <b>첫 출근</b> 보상으로 <b>사람</b> 1명이 출근했어요!<br>보관한 언어의 <b>AI 붙이기</b>를 누르면 대신 코드를 쳐서 돈을 벌어요.' }],
   9: [{ view: 'forge', el: '#forgeTabs', text: '업적 보상! 강화창이 <b>2개</b>가 됐어요.<br>위의 <b>build2.sh</b> 탭으로 번갈아 강화할 수 있어요.' },
-      { view: 'forge', el: '#macroRow', text: '<b>자동 강화</b>도 열렸어요. 목표 언어를 고르고 시작하면 알아서 강화해요. 파괴돼도 계속해요.' },
+      { view: 'forge', el: '#macroRow', text: '<b>자동 강화</b>도 열렸어요. 목표 언어를 고르고 시작하면 알아서 강화해요.<br><b>설정</b>에서 파괴·돈 부족일 때 멈출지, 목표에 도착하면 <b>보관·판매하고 다시</b> 할지 정할 수 있어요.' },
       { view: 'pc', el: '#slots', text: '업적 보상! 이제 새 회사를 시작하면 사람 대신 <b>라마</b>가 출근해요.<br>보관한 언어에 <b>AI 붙이기</b>로 바로 일을 시켜 보세요.' }],
   10: [{ view: 'pc', el: '#slots', text: '업적 보상! 같은 언어가 <b>3개</b> 모이면 보관함에 <b>3개 합성</b> 버튼이 생겨요.<br>성공하면 다음 단계 1개가 돼요.' }],
 };
@@ -1047,27 +1049,58 @@ function copTick(now, dt) {
   }
 }
 // --- 매크로 ---
-let macro = null; // { target, next }
+let macro = null; // { target, next, wait, st: 이번 기록 }
+const MAC_TXT = { done: { stop: '멈춤', store: '보관하고 다시', sell: '판매하고 다시' }, boom: { go: '계속', stop: '멈춤' }, money: { stop: '멈춤', wait: '기다림' }, bk: { chk: '체크한 대로', on: '항상', off: '안 씀' } };
+function renderMacroOpts() {
+  const M = S.meta.mac;
+  $('#macroOpts').hidden = !M.open; $('#macroGear').classList.toggle('on', !!M.open);
+  document.querySelectorAll('#macroOpts [data-mo]').forEach(s => { if (s.value !== M[s.dataset.mo]) s.value = M[s.dataset.mo]; });
+  const st = macro && macro.st;
+  setHTML($('#macroNote'), st
+    ? '<b>' + (macro.wait ? '<i class="codicon codicon-loading codicon-modifier-spin"></i> 돈 모이는 중' : '<i class="codicon codicon-sync codicon-modifier-spin"></i> 강화 중') + '</b> · 시도 ' + st.tries + ' · 성공 ' + st.ok + ' · 파괴 ' + st.boom +
+      (st.stored ? ' · 보관 ' + st.stored : '') + (st.sold ? ' · 판매 ' + st.sold : '') + '<br>쓴 돈 ' + won(st.spent) + (st.got ? ' · 판매로 번 돈 ' + won(st.got) : '')
+    : '도착하면 <b>' + MAC_TXT.done[M.done] + '</b> · 파괴되면 <b>' + MAC_TXT.boom[M.boom] + '</b> · 돈 부족 <b>' + MAC_TXT.money[M.money] + '</b>');
+}
+$('#macroGear').onclick = () => { S.meta.mac.open = !S.meta.mac.open; play('click'); save(); renderMacroOpts(); };
+$('#macroOpts').addEventListener('change', e => { const s = e.target.closest('[data-mo]'); if (!s) return; S.meta.mac[s.dataset.mo] = s.value; s.blur(); play('click'); save(); renderForge(); });
 function macroStart() {
   if (macro) { macroStop('직접 멈췄어요'); return; }
   const target = +$('#macroSel').value; if (!(target > S.lvl)) return;
-  macro = { target, next: 0 }; play('click');
+  macro = { target, next: 0, wait: false, st: { tries: 0, ok: 0, boom: 0, stored: 0, sold: 0, spent: 0, got: 0 } }; play('click');
   log(`자동 강화 시작 → 목표 ${target <= S.best.lvl ? LV[target].name : '???'}(+${target})`, 'p');
   renderForge();
 }
 function macroStop(msg) {
   if (!macro) return;
-  macro = null;
-  if (msg) { log('자동 강화 끝: ' + msg, 'dim'); toast('자동 강화: ' + msg); }
+  const st = macro.st; macro = null;
+  if (msg) { log('자동 강화 끝: ' + msg + ' (시도 ' + st.tries + ' · 성공 ' + st.ok + ' · 파괴 ' + st.boom + (st.stored ? ' · 보관 ' + st.stored : '') + (st.sold ? ' · 판매 ' + st.sold : '') + ')', 'dim'); toast('자동 강화: ' + msg); }
   renderForge();
 }
 function macroTick(now) {
   if (!macro || busy || now < macro.next || exam) return;
-  if (S.lvl >= macro.target) { macroStop(`목표 ${LV[macro.target].name}(+${macro.target}) 도착`); return; }
+  const M = S.meta.mac;
+  if (S.lvl >= macro.target) {
+    const nm = LV[S.lvl].name + '(+' + S.lvl + ')';
+    if (M.done === 'store') {
+      if (S.slots.length >= slotsMax()) { macroStop('보관함이 꽉 차서 멈췄어요 (' + nm + ' 도착)'); return; }
+      storeCurrent(); macro.st.stored++; macro.next = now + 500; renderForge(); return;
+    }
+    if (M.done === 'sell' && S.lvl > 0) {
+      const p = sellOf(S.lvl); sellCurrent(); macro.st.sold++; macro.st.got += p; macro.next = now + 500; renderForge(); return;
+    }
+    macroStop('목표 ' + nm + ' 도착'); return;
+  }
+  if (M.bk !== 'chk') $('#backupChk').checked = M.bk === 'on' && LV[S.lvl].d > 0 && !hackRule('nobackup');
   const useB = $('#backupChk').checked && LV[S.lvl].d > 0 && !hackRule('nobackup');
-  if (S.money < costOf(S.lvl) + (useB ? backupOf(S.lvl) : 0)) { macroStop('돈이 부족해서 멈췄어요'); return; }
+  if (S.money < costOf(S.lvl) + (useB ? backupOf(S.lvl) : 0)) {
+    if (M.money === 'wait') { if (!macro.wait) { macro.wait = true; renderForge(); } macro.next = now + 400; return; }
+    macroStop('돈이 부족해서 멈췄어요'); return;
+  }
+  if (macro.wait) macro.wait = false;
   macro.next = now + 250;
+  const before = S.money;
   enhance();
+  if (macro && busy) { macro.st.tries++; macro.st.spent += before - S.money; }
 }
 
 function enhance() {
@@ -1085,7 +1118,7 @@ function enhance() {
     const r = Math.random() * 100, P = pOf(S.lvl), D = dOf(S.lvl);
     const card = $('#forgeCard'), icon = $('#fIcon');
     if (r < P) {
-      S.lvl++; S.pity = 0;
+      S.lvl++; S.pity = 0; if (macro) macro.st.ok++;
       const isNew = reach(S.lvl);
       log(`Build succeeded. ${L.name} → ${LV[S.lvl].name} (+${S.lvl})`, 'ok');
       play('success'); retrigger(icon, 'pop'); retrigger(card, 'ok-flash');
@@ -1102,6 +1135,7 @@ function enhance() {
         play('fail'); retrigger(card, 'shake');
       } else {
         const fallTo = hackWon('nobackup') && S.lvl > 1 && Math.random() < 0.3 ? S.lvl - 1 : 0;
+        if (macro) { macro.st.boom++; if (S.meta.mac.boom === 'stop') macroStop(L.name + '(+' + S.lvl + ')이(가) 파괴돼서 멈췄어요'); }
         log(`${L.name}(+${S.lvl})이(가) 날아갔습니다. ` + (fallTo ? `운 좋게 ${LV[fallTo].name}(+${fallTo})까지만 내려갑니다. (백업 없는 밤 보상)` : '01 실행파일부터 다시 시작합니다.'), 'bad');
         play('boom'); play('boom2');
         retrigger(card, 'shake'); retrigger(card, 'boom-flash');
