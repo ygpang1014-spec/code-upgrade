@@ -119,7 +119,7 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 7,  name: '연구소 설립',       cond: '처음으로 최고 언어 도달',        reward: '개발권 1장', gain: ['개발권 1장을 바로 받았어요'] },
     { id: 8,  name: '첫 핵심기술',       cond: '핵심기술 처음 만들기',           reward: '' },
     { id: 9,  name: '첫 매각',          cond: '회사 처음 매각',                 reward: '강화창 2개 · 자동 강화 · 심심이(매운맛) · 해커톤 · 배경 화면',
-      gain: ['강화창이 2개가 돼요 (build2.sh 탭)', '자동 강화 패널이 생겨요', '고용상점에 심심이(매운맛)이 생겨요', '바탕화면의 해커톤이 열려요', '새 배경 화면: 별이 빛나는 밤'] },
+      gain: ['강화창이 2개가 돼요 (build2.sh 탭)', '자동 강화 패널이 생겨요', '고용상점 심심이에 진화형 심심이(매운맛)이 생겨요', '바탕화면의 해커톤이 열려요', '새 배경 화면: 별이 빛나는 밤'] },
     { id: 10, name: '연쇄 창업가',       cond: '회사 2번 매각',                  reward: '언어 합성', gain: ['내 컴퓨터: 같은 언어 3개 → 다음 단계 1개 (3개 합성)'] },
     { id: 11, name: '기술 부자',         cond: '핵심기술 4개로 매각',            reward: '새 언어 +17', gain: ['최고 언어가 +17로 늘어요 (개발권·연구소도 +17 기준)'] },
     { id: 12, name: '스피드런',          cond: '회사를 10분 안에 매각',          reward: '자동 고용', gain: ['자동 고용'], soon: true },
@@ -187,9 +187,9 @@ const SEED_RATIO = [1, 1.5, 2, 3];
 
   // 진화 AI (테크트리로 해금). 가격은 모두 클로드급
   const EVOS = [
-    { id: 'simsimi_hot', base: 'simsimi', unlock: 'evo_simsimi', name: '심심이(매운맛)', icon: 'ai/simsimi.png', price: 1200000,
-      cps: 0, miss: 0, boost: 0.3, tag: '"야 아직도 안 끝났어?" 코딩은 안 하고 같은 컴퓨터 AI들을 독촉함',
-      stat: '자기는 일 안 함 · 같은 컴퓨터의 다른 AI 속도 +30%씩' },
+    { id: 'simsimi_hot', base: 'simsimi', unlock: 'evo_simsimi', name: '심심이(매운맛)', icon: 'ai/simsimi.png', price: 30000,
+      cps: 0, miss: 0, boost: 0.3, tag: '"야 아직도 안 끝났어?" 코딩은 안 하고 양옆 AI를 독촉함',
+      stat: '자기는 일 안 함 · 보관함 양옆 칸 AI 속도 +30%' },
     { id: 'programmer', base: 'human', unlock: 'evo_human', name: '프로그래머', icon: 'ai/human.svg', price: 1500000,
       cps: 4, miss: 0.05, masterCps: 16, masterMiss: 0.01, masterMult: 2, awake: [60, 120],
       tag: '숙달된 언어에서는 괴물. 대신 가끔 야근 피로로 졸아요',

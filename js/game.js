@@ -138,7 +138,8 @@ function aiPerf(slot) {
   let cps = a.cps, miss = a.miss, mult = a.mult ?? 1, tok = 0;
   if (a.id === 'programmer' && isPassed(slot.lvl)) { cps = a.masterCps; miss = a.masterMiss; mult = a.masterMult; }
   if (a.id === 'claude_x') { const m = CM[slot.model] || CM.sonnet; cps = m.cps; miss = m.miss; mult = m.mult; tok = m.tok; }
-  const hot = a.id === 'simsimi_hot' ? 0 : S.slots.filter(x => x.ai === 'simsimi_hot').length;
+  const si = S.slots.indexOf(slot);
+  const hot = a.id === 'simsimi_hot' || si < 0 ? 0 : [si - 1, si + 1].filter(j => S.slots[j] && S.slots[j].ai === 'simsimi_hot' && !S.slots[j].sleep).length;
   cps *= seedVal('aispd') * (achHas(4) ? 1.1 : 1) * (1 + 0.1 * up('aispd')) * (1 + aiById.simsimi_hot.boost * hot) * (1 + lib('react'));
   miss *= 1 - lib('tensorflow');
   return { a, cps, miss, mult, tok };
@@ -198,7 +199,7 @@ function sparks(el, n = 18, colors = ['#ffd700', '#23d18b', '#3b8eea', '#f14c4c'
 
 // ---------- 화면 전환 ----------
 let view = 'forge';
-document.querySelectorAll('#activity button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
+document.querySelectorAll('#activity button').forEach(b => b.addEventListener('click', () => b.dataset.view === 'desk' ? openPeek() : show(b.dataset.view)));
 function show(v) {
   // 다른 화면으로 가면 떠 있던 안내는 그 화면에 다시 갈 때 보여 줌
   if (tipQ) { const st = tipQ.steps[tipQ.i]; if (st && st.view && st.view !== v) { const rest = tipQ.steps.slice(tipQ.i); tipQ = null; tipStep(); tipLater(rest); } }
@@ -476,7 +477,24 @@ function toDesktop(key, title, after) {
     }, 560);
   }, 1500);
 }
-function showDesk() { renderDesk(); $('#app').hidden = true; $('#desk').hidden = false; $('#hackBar').hidden = true; }
+// 회사를 하는 중에 바탕화면 구경 (두 번째 회사부터). 보기만 하고 아무것도 못 바꿈
+let peek = false;
+const peekBar = document.createElement('div'); peekBar.className = 'peek-bar'; peekBar.hidden = true; $('#desk').prepend(peekBar);
+function openPeek() {
+  if (S.desk || deskBusy || busy) return;
+  peek = true; macroStop(); play('click');
+  peekBar.innerHTML = '<i class="codicon codicon-eye"></i><span><b>보기 전용</b> · 지금 ' + (S.hack ? '해커톤 · ' + HK().name : coName(S.meta.coN)) + ' 진행 중이라 바탕화면은 구경만 할 수 있어요</span><button class="btn primary small" data-peek="back"><i class="codicon codicon-arrow-left"></i> 회사로 돌아가기</button>';
+  peekBar.hidden = false; $('#desk').classList.add('peek');
+  renderDesk(); $('#app').hidden = true; $('#desk').hidden = false; $('#hackBar').hidden = true;
+}
+function closePeek() {
+  if (!peek) return;
+  peek = false; closeDeskWin(); peekBar.hidden = true; $('#desk').classList.remove('peek');
+  $('#desk').hidden = true; $('#app').hidden = false; renderHackBar(); renderAll(); play('click');
+}
+peekBar.addEventListener('click', e => { if (e.target.closest('[data-peek]')) closePeek(); });
+const peekNo = (what) => { toast('보기 전용이라 ' + what + '를 할 수 없어요. 회사를 매각한 뒤에 해 보세요', true); };
+function showDesk() { peek = false; peekBar.hidden = true; $('#desk').classList.remove('peek'); renderDesk(); $('#app').hidden = true; $('#desk').hidden = false; $('#hackBar').hidden = true; }
 // 새 판 시작 (회사 / 해커톤 공통): 아이콘(key)에서 창이 커지며 열림
 function startRun(key, hack) {
   if (deskBusy) return;
@@ -558,7 +576,7 @@ function deskSelect(k) { deskSel = k; document.querySelectorAll('.dk-ic').forEac
 function deskOpen(k) {
   if (deskBusy) return;
   if (k.startsWith('co')) { const c = S.meta.cos.find(x => 'co' + x.n === k); if (c) openDeskWin(k, coName(c.n) + ' — 읽기 전용', DIMG('file_folder_3d'), coView(c)); return; }
-  if (k === 'new') { askNewCo(); return; }
+  if (k === 'new') { if (peek) { peekNo('새 회사 차리기'); return; } askNewCo(); return; }
   if (k === 'seed') openDeskWin('seed', '시드 상점', DIMG('seedling_3d'), seedShopHTML());
   else if (k === 'ach') { openDeskWin('ach', '업적', DIMG('trophy_3d'), achPageHTML()); drawSnake($('#dkWinBody')); }
   else if (k === 'hack') openDeskWin('hack', '해커톤', DIMG('laptop_3d'), hackListHTML());
@@ -568,6 +586,7 @@ let drag = null;
 $('#dkIcons').addEventListener('pointerdown', e => {
   const ic = e.target.closest('.dk-ic'); if (!ic || deskBusy || e.button !== 0) return;
   deskSelect(ic.dataset.k); hideMenu();
+  if (peek) { if (e.pointerType !== 'mouse') deskOpen(ic.dataset.k); return; }   // 보기 전용: 아이콘 못 옮김
   drag = { ic, k: ic.dataset.k, x: e.clientX, y: e.clientY, l: ic.offsetLeft, t: ic.offsetTop, moved: false, touch: e.pointerType !== 'mouse' };
   ic.setPointerCapture(e.pointerId);
 });
@@ -597,7 +616,7 @@ $('#dkArea').addEventListener('pointerdown', e => { if (e.target.id === 'dkArea'
 function hideMenu() { $('#dkMenu').hidden = true; }
 $('#dkArea').addEventListener('contextmenu', e => {
   if (e.target.closest('.dk-win')) return;
-  e.preventDefault(); if (deskBusy) return;
+  e.preventDefault(); if (deskBusy || peek) return;
   const m = $('#dkMenu'), cur = (WALLS.find(w => w.id === S.meta.wall && wallOpen(w)) || WALLS[0]).id;
   m.innerHTML = '<button data-m="sort"><i class="codicon codicon-layout"></i>아이콘 자동 정렬</button><button data-m="refresh"><i class="codicon codicon-refresh"></i>새로 고침</button><hr><div class="mh">배경 화면</div>' +
     WALLS.map(w => '<button data-m="wall:' + w.id + '"' + (wallOpen(w) ? '' : ' disabled') + '><i class="codicon codicon-' + (wallOpen(w) ? (cur === w.id ? 'check' : 'blank') : 'lock') + '"></i>' + w.name + (wallOpen(w) ? '' : ' <span class="muted">업적 보상</span>') + '</button>').join('');
@@ -623,7 +642,7 @@ function renderTaskbar() {
 }
 $('#tkApps').addEventListener('click', e => {
   const b = e.target.closest('[data-tk]'); if (!b || deskBusy) return; const k = b.dataset.tk;
-  if (k === 'lobby') { save(); openLobby(); return; }
+  if (k === 'lobby') { if (peek) closePeek(); save(); openLobby(); return; }
   if (deskWin && deskWin.k === k) { deskWin.min = !deskWin.min; $('#dkWin').hidden = deskWin.min; play('click'); renderTaskbar(); return; }
   deskOpen(k);
 });
@@ -708,6 +727,7 @@ function seedShopHTML() {
   return h + '</div></div>';
 }
 function buySeedUp(id, btn) {
+  if (peek) { peekNo('시드 상점 구매'); return; }
   const u = SEED_BY[id], n = seedLv(id), c = u.costs[n];
   if (c == null || S.meta.seeds < c) return;
   S.meta.seeds -= c; S.meta.seedUp[id] = n + 1; play('buy'); sparks(btn, 20, ['#8fd16a', '#ffd700', '#fff']);
@@ -788,7 +808,7 @@ const ACH_TIPS = {
   1: [{ view: 'pc', el: '#slots', text: '업적 <b>첫 출근</b> 보상으로 <b>사람</b> 1명이 출근했어요!<br>보관한 언어의 <b>AI 붙이기</b>를 누르면 대신 코드를 쳐서 돈을 벌어요.' }],
   9: [{ view: 'forge', el: '#forgeTabs', text: '업적 보상! 강화창이 <b>2개</b>가 됐어요.<br>위의 <b>build2.sh</b> 탭으로 번갈아 강화할 수 있어요.' },
       { view: 'forge', el: '#macroRow', text: '<b>자동 강화</b>도 열렸어요. 목표 언어를 고르고 시작하면 알아서 강화해요. 파괴돼도 계속해요.' },
-      { view: 'hire', el: '#hireList .item:last-child', text: '고용상점에 <b>심심이(매운맛)</b>이 생겼어요. 일은 안 하고, 같은 컴퓨터의 다른 AI를 빠르게 독촉해요.' }],
+      { view: 'hire', el: '[data-evo="simsimi"] .form-sw', text: '심심이에 <b>진화형</b>이 생겼어요. <b>심심이(매운맛)</b>은 일은 안 하고,<br>보관함 <b>양옆 칸</b> AI를 독촉해서 속도를 +30% 올려요.' }],
   10: [{ view: 'pc', el: '#slots', text: '업적 보상! 같은 언어가 <b>3개</b> 모이면 보관함에 <b>3개 합성</b> 버튼이 생겨요.<br>성공하면 다음 단계 1개가 돼요.' }],
 };
 const achQ = [];
@@ -935,6 +955,7 @@ function hackListHTML() {
   return '<div class="hk-wrap">' + L + D + '</div>';
 }
 function askHack(id) {
+  if (peek) { peekNo('해커톤 도전'); return; }
   const k = HACK_BY[id]; if (!k || !hackOpen(k) || hackWon(id) || deskBusy) return;
   modal('해커톤: ' + k.name,
     '<div class="hk-line rule"><span class="k">규칙</span>' + k.rule + '</div><div class="hk-line"><span class="k">목표</span>' + hackGoalText(k) + '</div><div class="hk-line rew"><span class="k">보상</span>' + k.reward + '</div>' +
@@ -1158,7 +1179,8 @@ $('#copRow').addEventListener('click', e => { const b = e.target.closest('[data-
 $('#btnMacro').onclick = macroStart;
 $('#backupChk').onchange = (e) => { play('click'); e.target.blur(); renderForge(); };
 document.addEventListener('keydown', e => {
-  if (S.desk) return;
+  if (peek && e.key === 'Escape' && $('#dkWin').hidden) { closePeek(); return; }
+  if (S.desk || peek) return;
   if (view === 'forge' && e.code === 'Space' && !e.repeat && $('#modal').hidden && $('#lobby').hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); enhance(); }
   else if (view === 'lab' && e.code === 'Space' && !e.repeat && $('#modal').hidden && $('#lobby').hidden && !tipQ) { e.preventDefault(); research(); }
 });
@@ -1285,7 +1307,7 @@ function renderPC() {
   updateAiLines();
 }
 function chipText(s, ai) {
-  if (ai.id === 'simsimi_hot') return `독촉 중 <span class="muted">· 다른 AI +${Math.round(ai.boost * 100)}%</span>`;
+  if (ai.id === 'simsimi_hot') return `독촉 중 <span class="muted">· 양옆 AI +${Math.round(ai.boost * 100)}%</span>`;
   if (s.sleep) return '<span class="zz">졸고 있음</span>';
   return `작업 중 <span class="muted">· ${won(aiRate(s))}/초</span>`;
 }
@@ -1622,15 +1644,15 @@ $('#achNavPath').setAttribute('d', GI['trophy-cup']);
 const hireForm = {}; // 기본 AI id → true면 진화형을 보여 줌
 function renderHire() {
   const list = $('#hireList'); list.innerHTML = '';
-  AIS.concat(!LEGACY && achHas(9) ? [aiById.simsimi_hot] : []).forEach(base => {
-    const evo = LEGACY ? EVOS.find(e => e.base === base.id) : null;
-    const unlocked = !!evo && hasTech(evo.unlock);
+  AIS.forEach(base => {
+    const evo = LEGACY || base.id === 'simsimi' ? EVOS.find(e => e.base === base.id) : null;
+    const unlocked = !!evo && (LEGACY ? hasTech(evo.unlock) : achHas(9));
     const showEvo = unlocked && hireForm[base.id];
     const a = showEvo ? evo : base, hp = hirePrice(a);
     const el = document.createElement('div'); el.className = 'item hire' + (showEvo ? ' evo' : '');
     if (evo) el.dataset.evo = base.id;
     const own = aiOwned(a.id), used = aiUsed(a.id);
-    const sw = evo && LEGACY ? '<div class="form-sw"><button data-f="0" class="' + (showEvo ? '' : 'on') + '">기본형</button><button data-f="1" class="' + (showEvo ? 'on' : '') + (unlocked ? '' : ' locked') + '">' + (unlocked ? giSvg('dna1') : '<i class="codicon codicon-lock"></i>') + ' 진화형</button></div>' : '';
+    const sw = evo ? '<div class="form-sw"><button data-f="0" class="' + (showEvo ? '' : 'on') + '">기본형</button><button data-f="1" class="' + (showEvo ? 'on' : '') + (unlocked ? '' : ' locked') + '">' + (unlocked ? giSvg('dna1') : '<i class="codicon codicon-lock"></i>') + ' 진화형</button></div>' : '';
     let tok = '';
     if (showEvo && a.id === 'claude_x') {
       const tp = B.tokenPackPrice(S.runBest);
@@ -1644,7 +1666,7 @@ function renderHire() {
       sw + (own ? '<span class="own">보유 ' + own + ' (작업 ' + used + ')</span>' : '') +
       '<button class="btn buy" data-price="' + hp + '">' + (hp < a.price ? '<s class="muted">' + won(a.price) + '</s> ' : '') + won(hp) + '</button>';
     el.querySelectorAll('.form-sw button').forEach(b => b.onclick = () => {
-      if (b.dataset.f === '1' && !unlocked) { toast('졸업 › 테크트리에서 ' + evo.name + '을(를) 열 수 있어요'); return; }
+      if (b.dataset.f === '1' && !unlocked) { toast(LEGACY ? '졸업 › 테크트리에서 ' + evo.name + '을(를) 열 수 있어요' : '업적 "첫 매각"(회사 처음 매각)으로 ' + evo.name + '이 열려요'); return; }
       hireForm[base.id] = b.dataset.f === '1'; play('click'); renderHire();
     });
     el.querySelectorAll('[data-tok]').forEach(b => b.onclick = () => {
@@ -2066,6 +2088,7 @@ $('#btnShowCode').onclick = () => { if (myCode) showCode(); else cloudCreate(); 
 
 function renderAll() {
   renderForge(); renderStatus();
+  $('#btnPeek').hidden = S.desk || S.meta.sales < 1;
   if (view === 'pc') renderPC();
   if (view === 'hire') renderHire();
   if (view === 'shop') renderShop();
@@ -2316,26 +2339,18 @@ function renderLobby() {
       '<span class="nm">' + (known ? l.name : '???') + '</span>' + (isPassed(i) ? '<i class="codicon codicon-pass-filled ok" title="숙달"></i>' : '') + '</div>';
   }).join('');
 }
-// 로비 아이콘: 실제 로고를 칸마다 하나씩, 칸 안에서 위치·크기·기울기만 조금씩 다르게
-const LIB_COLOR = { numpy: '#4dabcf', lodash: '#3492ff', pandas: '#e70488', python: '#3776ab', babel: '#f9dc3e', react: '#61dafb', jquery: '#1c8fd8',
-  express: '#cccccc', docker: '#2496ed', selenium: '#43b02a', tensorflow: '#ff6f00', redux: '#764abc', npm: '#cb3837' };
+// 로비 오른쪽: 지금 강화 중인 언어 (강화창 축소판) + 강화 순서 칸
 function renderField() {
-  let seed = 20261127; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const items = [];
-  LV.forEach((l, i) => { if (i <= S.best.lvl) items.push({ img: 'assets/' + l.icon, name: l.name }); });
-  AIS.forEach(a => items.push({ img: 'assets/' + a.icon, name: a.name }));
-  B.LIBS.forEach(l => items.push({ si: l.icon, name: l.name }));
-  for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
-  const rows = 3, cols = Math.ceil(items.length / rows);
-  $('#lbField').innerHTML = items.map((it, k) => {
-    const r = k % rows, c = Math.floor(k / rows);
-    const size = 26 + Math.round(rnd() * 30);
-    const x = (c + 0.15 + rnd() * 0.7) / cols * 100, y = (r + 0.15 + rnd() * 0.7) / rows * 100;
-    const rot = Math.round(rnd() * 28 - 14), op = (0.45 + (size - 26) / 30 * 0.55).toFixed(2);
-    const st = 'left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%;--s:' + size + 'px;--r:' + rot + 'deg;opacity:' + op;
-    return '<span class="lb-ic" style="' + st + (it.si ? ';color:' + LIB_COLOR[it.si] : '') + '" title="' + it.name + '">' +
-      (it.si ? siSvg(it.si) : '<img src="' + it.img + '" alt="">') + '</span>';
-  }).join('');
+  const fresh = !hadSave && S.best.lvl === 0 && S.money === 0;
+  const L = LV[S.lvl], bl = S.best.lvl;
+  const head = S.desk ? '바탕화면' : S.hack ? '해커톤 · ' + HK().name : coName(S.meta.coN);
+  const body = S.desk
+    ? '<img class="lc-ic" src="' + DIMG('file_folder_3d') + '" alt=""><div class="lc-lv">매각 ' + S.meta.sales + '번</div><div class="lc-nm">바탕화면</div><div class="lc-sub">새 회사를 차리거나 해커톤에 도전해요</div>'
+    : '<div class="lc-lv">+' + S.lvl + '</div><img class="lc-ic" src="assets/' + L.icon + '" alt=""><div class="lc-nm">' + L.name + '</div>' +
+      '<div class="lc-sub">' + (fresh ? '첫 강화를 시작해 보세요' : '최고 기록 ' + LV[bl].name + ' +' + bl) + '</div>';
+  const cells = LV.map((l, i) => '<i class="' + (i > TOP() ? 'lk' : i <= bl ? 'on' : '') + (i === S.lvl && !S.desk ? ' cur' : '') + '" title="' + (i <= bl ? l.name : '???') + ' +' + i + '"></i>').join('');
+  $('#lbCard').innerHTML = '<div class="lc-tabs"><span class="on"><img src="assets/lang/console.svg" alt="">build.sh</span><span class="co">' + head + '</span></div>' +
+    '<div class="lc-body">' + body + '</div><div class="lc-track"><div class="lc-tt"><span>강화 순서</span><b>' + (bl + 1) + ' / ' + LV.length + '</b></div><div class="lc-cells">' + cells + '</div></div>';
 }
 function openLobby() { if (!$('#dkWin').hidden) closeDeskWin(); renderLobby(); renderField(); $('#lobby').hidden = false; $('#tutRing').hidden = true; $('#tutBubble').hidden = true; }
 let started = false;

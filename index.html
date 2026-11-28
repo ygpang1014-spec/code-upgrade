@@ -16,16 +16,21 @@
   <div class="tabs lb-tabs"><div class="tab on"><img src="assets/lang/exe.svg" alt="">시작</div></div>
   <div class="lb-main">
     <div class="lb-hero">
-      <h1 class="lb-title">언어 강화하기</h1>
-      <div class="lb-field" id="lbField" aria-hidden="true"></div>
+      <div class="lb-hl">
+        <h1 class="lb-title">언어 강화하기</h1>
+        <p class="lb-sub">검 대신 코딩 언어를 강화하세요.<br>01 실행파일에서 시작해 어디까지 갈 수 있을까요?</p>
+        <div class="lb-cta">
+          <button class="btn primary big" id="lbPlay"><i class="codicon codicon-debug-start"></i><span id="lbPlayText">이어하기</span></button>
+          <button class="btn big" id="lbNew"><i class="codicon codicon-new-file"></i><span>새로 시작</span></button>
+        </div>
+      </div>
+      <div class="lb-card" id="lbCard"></div>
     </div>
     <div class="lb-cols">
       <div class="lb-col">
         <h2>시작</h2>
         <div class="lb-links">
-          <button id="lbPlay"><i class="codicon codicon-debug-start"></i><span id="lbPlayText">이어하기</span></button>
           <button id="lbCode" hidden><i class="codicon codicon-key"></i><span>코드로 이어하기</span></button>
-          <button id="lbNew"><i class="codicon codicon-new-file"></i><span>새로 시작</span></button>
           <button id="lbTut"><i class="codicon codicon-mortar-board"></i><span>튜토리얼 보기</span></button>
           <button id="lbSet"><i class="codicon codicon-settings-gear"></i><span>설정</span></button>
           <button id="lbDel" class="del"><i class="codicon codicon-trash"></i><span>기록 삭제</span></button>
@@ -58,6 +63,7 @@
       <button data-view="grad" title="졸업"><i class="codicon codicon-rocket"></i><span>졸업</span></button>
       <button data-view="lib" title="라이브러리"><i class="codicon codicon-library"></i><span>라이브러리</span></button>
       <button data-view="ach" title="업적"><svg class="act-svg" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path id="achNavPath"/></svg><span>업적</span></button>
+      <button data-view="desk" id="btnPeek" title="바탕화면 (보기만)" hidden><i class="codicon codicon-device-desktop"></i><span>바탕화면</span></button>
       <div class="spacer"></div>
       <button data-view="settings" title="설정"><i class="codicon codicon-settings-gear"></i><span>설정</span></button>
     </nav>
