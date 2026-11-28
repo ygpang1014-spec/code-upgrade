@@ -612,7 +612,7 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 .btn.sellco:hover:not(:disabled) { background: #3a2f12; }
 
 /* ---------- v3: 창이 작아지는 연출 ---------- */
-#app.win { position: fixed; inset: 0; z-index: 20; border: 1px solid #454545; box-shadow: 0 12px 40px rgba(0,0,0,.55); overflow: hidden; transform-origin: 50% 50%; }
+#app.win { position: fixed; inset: 0; z-index: 20; background: var(--bg); border: 1px solid #454545; box-shadow: 0 12px 40px rgba(0,0,0,.55); overflow: hidden; transform-origin: 50% 50%; }
 #app.win.shrink { transition: transform 1.2s cubic-bezier(.4,0,.2,1), border-radius 1.2s; transform: scale(.6); border-radius: 8px; }
 #app.win.fly { transition: transform .55s cubic-bezier(.5,0,.75,0), opacity .55s; opacity: 0; }
 #app.win.grow { transition: transform .7s cubic-bezier(.2,.8,.3,1), opacity .35s; }

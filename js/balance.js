@@ -106,7 +106,7 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'hand',  name: '손 수입',       icon: 'keyboard',   color: '#ce9178', vals: [1, 2, 4, 8, 16],    costs: [1, 4, 16, 64], fmt: v => '×' + v, desc: '직접 작업 수입' },
     { id: 'aispd', name: 'AI 속도',       icon: 'copilot',    color: '#c586c0', vals: [1, 1.5, 2.25, 3.4, 5], costs: [2, 6, 24, 80], fmt: v => '×' + v, desc: 'AI 타자 속도' },
     { id: 'hire',  name: 'AI 고용비 할인', icon: 'tag',       color: '#e5c07b', vals: [0, 25, 45, 60],     costs: [1, 5, 20],    fmt: v => v ? '-' + v + '%' : '없음', desc: '고용상점 AI 가격' },
-    { id: 'start', name: '시작 언어',     icon: 'debug-step-over', color: '#3b8eea', vals: [0, 2, 4, 6],  costs: [3, 12, 50],   fmt: v => v ? '+' + v + '부터' : '01부터', desc: '새 회사 시작 단계' },
+    { id: 'start', name: '시작 언어',     icon: 'debug-step-over', color: '#3b8eea', vals: [0, 2, 4, 6],  costs: [3, 12, 50],   fmt: v => v ? '+' + v + '부터' : '실행파일부터', desc: '새 회사 시작 단계' },
   ];
   // ---------- 업적 (순서대로 보임: 마지막으로 달성한 것 다음 1개까지 이름 공개) ----------
   const ACH = [

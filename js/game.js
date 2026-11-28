@@ -474,18 +474,24 @@ function toDesktop(key, title, after) {
   const ic = document.querySelector('.dk-ic[data-k="' + key + '"]'); if (ic) ic.style.visibility = 'hidden';
   app.classList.add('win'); void app.offsetWidth;
   play('store');
-  app.classList.add('shrink');
-  setTimeout(() => {
-    const a = app.getBoundingClientRect(), t = ic ? ic.querySelector('img').getBoundingClientRect() : { left: 40, top: 40, width: 48, height: 48 };
-    const dx = (t.left + t.width / 2) - (a.left + a.width / 2), dy = (t.top + t.height / 2) - (a.top + a.height / 2);
-    app.classList.add('fly'); app.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.03)';
-    setTimeout(() => {
-      app.hidden = true; app.classList.remove('win', 'shrink', 'fly'); app.style.transform = '';
+  const t = ic ? ic.querySelector('img').getBoundingClientRect() : { left: 40, top: 40, width: 48, height: 48 };
+  const dx = (t.left + t.width / 2) - innerWidth / 2, dy = (t.top + t.height / 2) - innerHeight / 2;
+  const end = Math.max(t.width / innerWidth, 0.03);
+  const a1 = app.animate([{ transform: 'scale(1)', borderRadius: '0px' }, { transform: 'scale(.62)', borderRadius: '10px' }],
+    { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+  a1.onfinish = () => setTimeout(() => {
+    const a2 = app.animate([
+      { transform: 'translate(0,0) scale(.62)', opacity: 1, borderRadius: '10px' },
+      { transform: `translate(${dx * .55}px, ${dy * .55}px) scale(.22)`, opacity: 1, borderRadius: '16px', offset: .6 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${end})`, opacity: .2, borderRadius: '40px' }],
+      { duration: 620, easing: 'cubic-bezier(.55,0,.3,1)', fill: 'forwards' });
+    a2.onfinish = () => {
+      app.hidden = true; app.classList.remove('win'); a1.cancel(); a2.cancel();
       if (ic) { ic.style.visibility = ''; retrigger(ic, 'land'); deskSelect(key); }
       play('drop'); deskBusy = false;
       achCheck(); after && after();
-    }, 560);
-  }, 1500);
+    };
+  }, 250);
 }
 // 회사를 하는 중에 바탕화면 구경 (두 번째 회사부터). 보기만 하고 아무것도 못 바꿈
 let peek = false;
@@ -552,7 +558,7 @@ const DESK_APPS = [
   { k: 'hack', name: '해커톤', img: 'laptop_3d', lock: () => !achHas(9) },
 ];
 const WALLS = [
-  { id: 'simsimi', name: '심심이', light: true },
+  { id: 'simsimi', name: '심심이', file: 'wall0.jpg' },
   { id: 'lake', name: '호수와 설산', file: 'wall1.jpg' },
   { id: 'stars', name: '별이 빛나는 밤', file: 'wall2.jpg', need: 9 },
 ];
@@ -577,7 +583,7 @@ function renderDesk() {
   const W = WALLS.find(w => w.id === S.meta.wall && wallOpen(w)) || WALLS[0];
   const d = $('#desk');
   d.style.backgroundImage = W.file ? 'url("assets/desk/' + W.file + '")' : '';
-  d.classList.toggle('light', !!W.light); $('#dkWall').hidden = W.id !== 'simsimi';
+  d.classList.toggle('light', !!W.light); $('#dkWall').hidden = true;
   const items = deskItems(), pos = deskLayout(items);
   $('#dkIcons').innerHTML = items.map(it => '<div class="dk-ic' + (it.lock ? ' locked' : '') + (deskSel === it.k ? ' sel' : '') + '" tabindex="0" data-k="' + it.k + '" style="left:' + (PAD + pos[it.k][0] * CELL_W) + 'px;top:' + (PAD + pos[it.k][1] * CELL_H) + 'px"' + (it.tip ? ' title="' + it.tip + '"' : '') + '>' +
     '<span class="pic"><img src="' + it.img + '" alt="" draggable="false">' + (it.lock ? '<img class="ov" src="' + DIMG('locked_3d') + '" alt="">' : '') + '</span><span class="nm">' + it.name + '</span></div>').join('');
@@ -972,7 +978,7 @@ function hackListHTML() {
       '<tr><th><i class="codicon codicon-gift"></i> 보상</th><td class="rew">' + k.reward + (k.soon ? ' <span class="soon">' + (k.soon === true ? '준비 중' : k.soon + ' 준비 중') + '</span>' : '') +
         '<div class="hk-gain">' + (k.gain || []).map(g => '<div><i class="codicon codicon-add"></i>' + g + '</div>').join('') + '</div></td></tr></table>';
   } else D += '<p class="muted hk-lockmsg">잠김</p>';
-  D += '<div class="hk-how"><b>해커톤</b><ul><li>돈 0원 · 01부터 시작하는 임시 회사</li><li>목표 달성 시 클리어 · 언제든 포기 가능</li><li><b>시드 없음</b> · 시드 상점·업적 효과 적용</li><li>영구 보상 · 클리어는 1번만</li></ul></div></div>';
+  D += '<div class="hk-how"><b>해커톤</b><ul><li>돈 0원 · 실행파일부터 시작하는 임시 회사</li><li>목표 달성 시 클리어 · 언제든 포기 가능</li><li><b>시드 없음</b> · 시드 상점·업적 효과 적용</li><li>영구 보상 · 클리어는 1번만</li></ul></div></div>';
   return '<div class="hk-wrap">' + L + D + '</div>';
 }
 function askHack(id) {
@@ -980,7 +986,7 @@ function askHack(id) {
   const k = HACK_BY[id]; if (!k || !hackOpen(k) || hackWon(id) || deskBusy) return;
   modal('해커톤: ' + k.name,
     '<div class="hk-line rule"><span class="k">규칙</span>' + k.rule + '</div><div class="hk-line"><span class="k">목표</span>' + hackGoalText(k) + '</div><div class="hk-line rew"><span class="k">보상</span>' + k.reward + '</div>' +
-    '<p class="muted" style="margin:12px 0 0">돈 0원 · 01부터 시작하는 임시 회사<br><b>시드 없음</b> · 시드 상점·업적 효과 적용</p>',
+    '<p class="muted" style="margin:12px 0 0">돈 0원 · 실행파일부터 시작하는 임시 회사<br><b>시드 없음</b> · 시드 상점·업적 효과 적용</p>',
     [{ t: '취소' }, { t: '도전', primary: true, fn: () => startRun('hack', k) }]);
 }
 function renderHackBar() {
@@ -1251,7 +1257,7 @@ function bgEnhance(w, useB, m) {
     else {
       const fallTo = hackWon('nobackup') && l > 1 && Math.random() < 0.3 ? l - 1 : 0;
       setWl(w, fallTo); m.st.boom++;
-      log(wTag(w) + L.name + '(+' + l + ')이(가) 날아갔습니다. ' + (fallTo ? LV[fallTo].name + '(+' + fallTo + ')까지만 내려갑니다.' : '01 실행파일부터 다시.'), 'bad');
+      log(wTag(w) + L.name + '(+' + l + ')이(가) 날아갔습니다. ' + (fallTo ? LV[fallTo].name + '(+' + fallTo + ')까지만 내려갑니다.' : '실행파일부터 다시.'), 'bad');
       if (MS(w).boom === 'stop') macroStop(L.name + '(+' + l + ') 파괴', w);
     }
   }
@@ -1309,7 +1315,7 @@ function enhance() {
       } else {
         const fallTo = hackWon('nobackup') && S.lvl > 1 && Math.random() < 0.3 ? S.lvl - 1 : 0;
         if (macros[S.fw]) { macros[S.fw].st.boom++; if (MS(S.fw).boom === 'stop') macroStop(L.name + '(+' + S.lvl + ') 파괴', S.fw); }
-        log(`${L.name}(+${S.lvl})이(가) 날아갔습니다. ` + (fallTo ? `운 좋게 ${LV[fallTo].name}(+${fallTo})까지만 내려갑니다. (백업 없는 밤 보상)` : '01 실행파일부터 다시 시작합니다.'), 'bad');
+        log(`${L.name}(+${S.lvl})이(가) 날아갔습니다. ` + (fallTo ? `운 좋게 ${LV[fallTo].name}(+${fallTo})까지만 내려갑니다. (백업 없는 밤 보상)` : '실행파일부터 다시 시작합니다.'), 'bad');
         play('boom'); play('boom2');
         retrigger(card, 'shake'); retrigger(card, 'boom-flash');
         icon.classList.add('dead');
@@ -1896,7 +1902,7 @@ function glassesFx(state, msg) {
 const SKIP_TIP = [
   { text: '첫 합격 축하해요!<br>이제 <b>스킵권</b>을 살 수 있어요.', go: true },
   { view: 'shop', el: '#skipItem', text: '숙달한 언어를 고르고 <b>사기</b>.' },
-  { view: 'forge', el: '#fIcon', text: '스킵권이 있으면 강화창에 <b>스킵권</b> 칸이 생겨요.<br>01 대신 그 언어부터 시작!' },
+  { view: 'forge', el: '#fIcon', text: '스킵권이 있으면 강화창에 <b>스킵권</b> 칸이 생겨요.<br>실행파일 대신 그 언어부터 시작!' },
 ];
 function examEnd(pass, why) {
   if (!exam) return;
@@ -2384,7 +2390,7 @@ function renderAll() {
   if (view === 'shop') renderShop();
   if (view === 'settings') renderSettings();
   if (view === 'lab') renderLab();
-  $('#navSale').hidden = !saleOpen(); saleDot(); if (view === 'sale') { if (saleOpen()) renderSale(); else show('forge'); }
+  $('#navSale').hidden = !saleOpen(); saleDot(); if (view === 'sale') { if (saleOpen()) renderSale(); else if (!S.desk) show('forge'); }
   if (view === 'grad') renderGrad();
   if (view === 'lib') renderLib();
   if (view === 'settings') { renderDev(); renderCodeInfo(); }
@@ -2404,10 +2410,10 @@ const TUT = [
   { el: '#slots .slot [data-act=work]', text: '<b>작업하기</b>를 눌러요.', wait: 'work' },
   { el: '#editor', text: '위 코드를 <b>똑같이</b> 치면 돈이 들어와요.<br>강화비만큼 모아 봐요!', wait: 'money', cond: () => S.money >= costOf(0), above: true },
   { el: '#activity [data-view=forge]', text: '돈이 모였어요! <b>강화</b>하러 가요.', wait: 'view:forge' },
-  { el: '.odds', text: '<b>파괴</b>되면 01부터 다시예요.<br>두근두근하죠?' },
+  { el: '.odds', text: '<b>파괴</b>되면 실행파일부터 다시예요.<br>두근두근하죠?' },
   { el: '#btnEnhance', text: '<b>강화</b>를 눌러요. (Space)', wait: 'enhance' },
   { el: '#backupRow', text: '파괴가 무서우면 <b>git 백업</b>.<br>돈이 더 들지만 파괴돼도 안전해요.' },
-  { el: '.btns', text: '<b>보관</b>은 내 컴퓨터로, <b>판매</b>는 바로 돈으로.<br>둘 다 01부터 다시 시작해요.' },
+  { el: '.btns', text: '<b>보관</b>은 내 컴퓨터로, <b>판매</b>는 바로 돈으로.<br>둘 다 실행파일부터 다시 시작해요.' },
   { el: '#activity [data-view=exam]', text: '<b>시험</b>: 같은 언어 2개로 응시.<br>합격하면 그 언어 수입 ×3!' },
   { el: '#activity [data-view=hire]', text: '<b>고용</b>: AI가 대신 코드를 쳐요.<br>저도 거기 있어요. 일은 좀 못하지만요.' },
   { el: '#activity [data-view=shop]', text: '<b>아이템</b>: AI 안경, 스킵권, 컴퓨터.' },
@@ -2632,14 +2638,6 @@ function renderLobby() {
     '<div class="lb-row"><i class="codicon codicon-pass"></i><span>숙달한 언어</span><b>' + Object.keys(S.passed).length + '개</b></div>' +
     (cloudOn ? '<div class="lb-row"><i class="codicon codicon-key"></i><span>저장 코드</span><span class="code-info"></span></div>' : '');
   renderCodeInfo();
-  const seen = S.best.lvl;
-  $('#lbCount').textContent = (seen + 1) + ' / ' + LV.length;
-  $('#lbLadder').innerHTML = LV.map((l, i) => {
-    const known = i <= seen, locked = i > TOP();
-    return '<div class="lb-step' + (known ? '' : ' unknown') + (i === S.lvl && !fresh ? ' cur' : '') + '"><span class="n">+' + i + '</span>' +
-      (known ? '<img src="assets/' + l.icon + '" alt="">' : '<i class="codicon codicon-' + (locked ? 'lock' : 'question') + '"></i>') +
-      '<span class="nm">' + (known ? l.name : '???') + '</span>' + (isPassed(i) ? '<i class="codicon codicon-pass-filled ok" title="숙달"></i>' : '') + '</div>';
-  }).join('');
 }
 // 로비 오른쪽: 지금 강화 중인 언어 (강화창 축소판) + 강화 순서 칸
 function renderField() {
@@ -2650,9 +2648,8 @@ function renderField() {
     ? '<img class="lc-ic" src="' + DIMG('file_folder_3d') + '" alt=""><div class="lc-lv">매각 ' + S.meta.sales + '번</div><div class="lc-nm">바탕화면</div><div class="lc-sub">새 회사 · 해커톤</div>'
     : '<div class="lc-lv">+' + S.lvl + '</div><img class="lc-ic" src="assets/' + L.icon + '" alt=""><div class="lc-nm">' + L.name + '</div>' +
       '<div class="lc-sub">' + (fresh ? '기록 없음' : '최고 기록 ' + LV[bl].name + ' +' + bl) + '</div>';
-  const cells = LV.map((l, i) => '<i class="' + (i > TOP() ? 'lk' : i <= bl ? 'on' : '') + (i === S.lvl && !S.desk ? ' cur' : '') + '" title="' + (i <= bl ? l.name : '???') + ' +' + i + '"></i>').join('');
   $('#lbCard').innerHTML = '<div class="lc-tabs"><span class="on"><img src="assets/lang/console.svg" alt="">build.sh</span><span class="co">' + head + '</span></div>' +
-    '<div class="lc-body">' + body + '</div><div class="lc-track"><div class="lc-tt"><span>강화 순서</span><b>' + (bl + 1) + ' / ' + LV.length + '</b></div><div class="lc-cells">' + cells + '</div></div>';
+    '<div class="lc-body">' + body + '</div>';
 }
 function openLobby() { if (!$('#dkWin').hidden) closeDeskWin(); renderLobby(); renderField(); $('#lobby').hidden = false; $('#tutRing').hidden = true; $('#tutBubble').hidden = true; }
 let started = false;
