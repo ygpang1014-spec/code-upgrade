@@ -1030,30 +1030,23 @@ const DESK_TUT = [
 // ---------- 회사 매각 탭 ----------
 const SALE_TUT = [
   { lock: true, view: 'lab', el: '#navSale', text: '핵심기술을 만들었어요!<br>이제 <b>매각</b> 탭에서 회사를 팔 수 있어요.' },
-  { lock: true, view: 'sale', el: '#saleCalc', text: '팔면 <b>시드</b>를 받아요.<br>핵심기술이 많을수록 훨씬 많이!<br>1개 → 1, 2개 → 4, 4개 → 16' },
-  { lock: true, view: 'sale', el: '#saleCols', text: '돈·AI·보관함은 처음부터지만<br>시드로 산 강화는 계속 남아요.<br>한도까지 모으고 파는 게 이득이에요.' },
+  { lock: true, view: 'sale', el: '#saleCalc', text: '팔면 <b>시드</b>를 받아요.<br>핵심기술이 많을수록 훨씬 많이!' },
 ];
 const saleOpen = () => devOpen() && !S.hack && !S.desk;
 function renderSale() {
   const box = $('#saleView'); if (!box) return;
-  const core = S.dev.core, cap = coreCap(), seed = seedFor(core), capSeed = seedFor(cap), r = seedRatio();
-  const chips = (a, keep) => '<div class="chips">' + a.map(x => '<span class="chip' + (keep ? ' keep' : '') + '">' + x + '</span>').join('') + '</div>';
-  const can = core >= 1 && !busy && !labBusy;
-  const h = '<div class="grad"><div class="grad-top">' + tile('briefcase', '#e5c07b', true) + '<div><div class="muted">회사 매각</div><div class="title-big">' + coName(S.meta.coN) + '</div>' +
-    '<div class="muted">핵심기술 ' + core + ' / ' + cap + ' · ' + fmtTime(S.coT) + ' 운영</div></div>' +
-    '<span class="spacer"></span><div class="credit-box"><div class="muted">받을 시드</div><div class="credit huge seed">' + seed + '</div></div></div>' +
-    '<div class="co-grid sale-grid" id="saleCalc">' +
-    '<div><span class="k">시드 계산</span><b>핵심기술² × ' + r + '</b></div>' +
-    '<div><span class="k">지금</span><b>' + core + '² × ' + r + ' = ' + seed + '</b></div>' +
-    '<div><span class="k">한도(' + cap + '개)까지</span><b>' + (core < cap ? '시드 ' + capSeed : '한도 도달') + '</b></div>' +
-    '<div><span class="k">시드 사용처</span><b>바탕화면 시드 상점</b></div>' +
-    '<div><span class="k">매각 후 회사</span><b>바탕화면 폴더 (읽기 전용)</b></div>' +
-    '<div><span class="k">다음</span><b>새 회사 · 해커톤</b></div></div>' +
-    '<div class="rb-cols sale-cols" id="saleCols"><div><div class="muted">초기화</div>' + chips(['돈', '보관함', 'AI', '컴퓨터', '아이템', '숙달', '핵심기술', '개발권']) + '</div>' +
-    '<div><div class="muted">유지</div>' + chips(['도감', '시드', '시드 상점', '업적', '해커톤 보상'], true) + '</div></div>' +
-    '<button class="btn primary big-btn" id="btnSaleGo"' + (can ? '' : ' disabled') + '><i class="codicon codicon-briefcase"></i> ' +
-    (core < 1 ? '핵심기술 1개 이상 필요' : '매각 · 시드 ' + seed) + '</button></div>';
-  setHTML(box, h);
+  const core = S.dev.core, cap = coreCap(), seed = seedFor(core), r = seedRatio();
+  const say = core < 1 ? '핵심기술을 먼저 만들어요.<br>연구소에서 연구!'
+    : core >= cap ? '핵심기술을 최대까지 모았어요!<br>더 해도 얻을 게 없으니 <b>지금 팔아도 돼요.</b>'
+    : '핵심기술을 ' + (cap - core) + '개 더 만들 수 있어요.<br>다 모으면 시드 <b>' + seedFor(cap) + '</b>개!';
+  setHTML(box, '<div class="sale-wrap">' +
+    '<div class="sale-main" id="saleCalc"><div class="sale-k">회사 매각 시 받는 시드</div>' +
+    '<div class="sale-f">(보유 핵심기술 수)² × (시드 배수)</div>' +
+    '<div class="sale-n">' + core + '² × ' + r + ' = <b>' + seed + '</b></div></div>' +
+    '<div class="sale-cap">최대 보유 핵심기술 <b>' + cap + '개</b> <span class="muted">· 지금 ' + core + '개</span></div>' +
+    '<div class="sale-say"><img src="assets/ai/simsimi.svg" alt="심심이"><div class="sale-bub">' + say + '</div></div>' +
+    '<button class="btn primary big-btn" id="btnSaleGo"' + (core >= 1 && !busy && !labBusy ? '' : ' disabled') + '><i class="codicon codicon-briefcase"></i> ' +
+    (core < 1 ? '핵심기술 1개 이상 필요' : coName(S.meta.coN) + ' 매각 · 시드 ' + seed) + '</button></div>');
 }
 $('#saleView').addEventListener('click', e => { if (e.target.closest('#btnSaleGo')) askSellCo(); });
 

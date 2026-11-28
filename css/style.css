@@ -1056,3 +1056,18 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 .sale-grid { margin-bottom: 16px; }
 .sale-cols { margin-bottom: 18px; }
 #view-sale .big-btn { width: 100%; }
+
+/* ---------- v3.12: 매각 탭 간단하게 ---------- */
+.sale-wrap { max-width: 640px; margin: 24px auto; display: flex; flex-direction: column; gap: 18px; }
+.sale-main { background: var(--side); border: 1px solid var(--line2); border-radius: 8px; padding: 22px 24px; text-align: center; }
+.sale-k { color: var(--dim); font-size: 13px; }
+.sale-f { color: var(--text); font-size: 17px; margin-top: 10px; }
+.sale-n { font-size: 34px; font-weight: 700; color: var(--bright); margin-top: 8px; }
+.sale-n b { color: #8fd16a; }
+.sale-cap { text-align: center; font-size: 16px; }
+.sale-cap b { color: #4fc1ff; }
+.sale-say { display: flex; align-items: center; gap: 14px; }
+.sale-say img { width: 72px; height: 72px; flex: none; }
+.sale-bub { position: relative; flex: 1; background: #252526; border: 1px solid #ffd700; padding: 12px 14px; line-height: 1.7; }
+.sale-bub b { color: #ffd700; font-weight: 600; }
+.sale-bub::before { content: ''; position: absolute; left: -9px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-right-color: #ffd700; border-left: 0; }
