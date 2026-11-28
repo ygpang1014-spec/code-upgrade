@@ -558,7 +558,7 @@ const DESK_APPS = [
   { k: 'hack', name: '해커톤', img: 'laptop_3d', lock: () => !achHas(9) },
 ];
 const WALLS = [
-  { id: 'simsimi', name: '심심이', file: 'wall0.jpg' },
+  { id: 'simsimi', name: '파란 꽃', file: 'wall0.jpg' },
   { id: 'lake', name: '호수와 설산', file: 'wall1.jpg' },
   { id: 'stars', name: '별이 빛나는 밤', file: 'wall2.jpg', need: 9 },
 ];
@@ -854,7 +854,7 @@ function achCheck() {
   if (achQ.length) { save(); fxNext(); renderAll(); if (view === 'ach') renderAchView(); if (!$('#desk').hidden) { renderDesk(); refreshDeskWin(); } }
 }
 // --- 업적 / 해커톤 달성 연출 (졸업 연출처럼, 누르면 넘어감) ---
-let fxEl = null, fxTimer = 0;
+let fxEl = null, fxTimer = 0, fxLock = 0;
 function fxNext() {
   if (fxEl || !achQ.length) return;
   // 시험 중이거나 로비가 떠 있으면 끝난 뒤에 보여 줌
@@ -868,13 +868,13 @@ function fxNext() {
     '<div class="fx-cond"><i class="codicon codicon-pass"></i> ' + (isHack ? a.rule + ' · ' + hackGoalText(a) : a.cond) + '</div>' +
     '<div class="fx-gain"><div class="fx-gh">' + (isHack ? '영구 보상' : '얻은 것') + '</div>' + (gain.length ? '' : '<div class="fx-g" style="animation-delay:.9s;opacity:.7">보상 없음</div>') + gain.map((g, i) => '<div class="fx-g" style="animation-delay:' + (0.9 + i * 0.18) + 's"><i class="codicon codicon-add"></i> ' + g + (a.soon && (g.includes('준비') || a.soon === true || g.includes(a.soon)) ? ' <span class="soon">준비 중</span>' : '') + '</div>').join('') + '</div></div>' +
     '<div class="fx-skip">클릭 / Space로 넘기기' + (achQ.length ? ' · 남은 알림 ' + achQ.length + '개' : '') + '</div>';
-  document.body.appendChild(el);
+  document.body.appendChild(el); fxLock = Date.now() + 900 + gain.length * 180 + 350;   // 글씨가 다 나올 때까지 못 넘김 (연타 방지)
   play('success'); setTimeout(() => play('coin', 1.25), 250);
   setTimeout(() => { if (fxEl === el) sparks(el.querySelector('.fx-trophy'), 36, ['#ffd700', '#e5c07b', '#fff', '#23d18b']); }, 700);
   el.onclick = fxEnd;
 }
 function fxEnd() {
-  const el = fxEl; if (!el || el.classList.contains('out')) return;
+  const el = fxEl; if (!el || el.classList.contains('out') || Date.now() < fxLock) return;
   clearTimeout(fxTimer); el.classList.add('out');
   setTimeout(() => { el.remove(); fxEl = null; fxNext(); }, 300);
 }
