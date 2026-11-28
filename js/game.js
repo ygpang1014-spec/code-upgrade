@@ -42,6 +42,7 @@ function load() {
   if (S.meta.techSpent == null) S.meta.techSpent = B.TECH.filter(t => S.meta.tech[t.id]).reduce((a, t) => a + t.cost, 0);
   if (S.tier >= SLOTS_TIERS.length) S.tier = SLOTS_TIERS.length - 1;
   S.dev = Object.assign({ tix: 0, bench: false, core: 0 }, S.dev);
+  if (S.dev.bench) { S.dev.tix++; S.dev.bench = false; }   // 예전 '올려 둔 개발권' → 개발권 1장 (이제 개발권 1장 = 연구 탭 1개)
   S.meta.stat = Object.assign({ researchOk: 0 }, S.meta.stat);
   S.meta = Object.assign({ coN: 1, seeds: 0, sales: 0, cos: [], ach: {}, seedUp: {}, deskPos: {}, wall: 'simsimi', hacks: 0, hackDone: {} }, S.meta);
   S.items = Object.assign({ glasses: 0, camera: 0, skip: {} }, S.items);
@@ -300,16 +301,18 @@ function renderForge() {
   renderForgeTabs();
 }
 function renderForgeTabs() {
-  const two = hasTech('forge2'), lab = (S.dev.tix > 0 || S.dev.bench || S.dev.core > 0 || view === 'lab') && !S.desk, inLab = view === 'lab';
-  const key = two + '|' + lab + '|' + inLab + '|' + S.fw + '|' + S.lvl + '|' + S.lvl2 + '|' + !!macros[0] + !!macros[1] + '|' + S.dev.core + S.dev.bench + coreCap();
+  const two = hasTech('forge2'), inLab = view === 'lab';
+  labI = Math.max(0, Math.min(labI, S.dev.tix - 1));
+  const nLab = S.desk ? 0 : Math.max(S.dev.tix, inLab ? 1 : 0);
+  const key = two + '|' + nLab + '|' + labI + '|' + inLab + '|' + S.fw + '|' + S.lvl + '|' + S.lvl2 + '|' + !!macros[0] + !!macros[1];
   const lv = S.fw === 0 ? [S.lvl, S.lvl2] : [S.lvl2, S.lvl];
   const builds = (two ? [0, 1] : [0]).map(i => `<div class="tab${!inLab && S.fw === i ? ' on' : ' off'}" data-fw="${i}"><img src="assets/${two ? LV[lv[i]].icon : 'lang/console.svg'}" alt="">build${i ? 2 : ''}.sh${two ? ` <span class="muted">+${lv[i]}</span>` : ''}${macros[i] ? '<i class="codicon codicon-sync codicon-modifier-spin tab-mac" title="강화 매크로 ' + (i + 1) + ' 실행 중"></i>' : ''}</div>`).join('');
-  const html = builds + (lab ? `<div class="tab${inLab ? ' on' : ' off'}" data-lab="1"><i class="codicon codicon-beaker"></i>research.sh <span class="muted">${S.dev.core}/${coreCap()}</span>${S.dev.bench ? '<i class="codicon codicon-circle-filled tab-mac" title="개발권 올림"></i>' : ''}</div>` : '');
+  const html = builds + Array.from({ length: nLab }, (_, i) => `<div class="tab${inLab && labI === i ? ' on' : ' off'}" data-lab="${i}"><i class="codicon codicon-beaker"></i>research${i ? i + 1 : ''}.sh</div>`).join('');
   for (const el of [$('#forgeTabs'), $('#labTabs')]) { if (el.dataset.k === key) continue; el.dataset.k = key; el.innerHTML = html; }
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('#forgeTabs .tab, #labTabs .tab'); if (!t || t.classList.contains('on')) return;
-  if (t.dataset.lab) { if (!busy) show('lab'); return; }
+  if (t.dataset.lab != null) { if (busy || labBusy) return; labI = +t.dataset.lab; if (view === 'lab') { play('click'); renderAll(); } else show('lab'); return; }
   if (t.dataset.fw == null || labBusy) return;
   const i = +t.dataset.fw; if (view === 'lab') show('forge'); if (i !== S.fw) switchForge(i);
 });
@@ -341,7 +344,7 @@ function useDev() {
 }
 
 // --- 연구소 ---
-let labBusy = false;
+let labBusy = false, labI = 0;   // labI = 지금 보고 있는 연구 탭 (개발권 1장 = 탭 1개)
 function renderLab() {
   const T = TOP(), L = LV[T];
   $('#labCore').textContent = '핵심기술 ' + S.dev.core + ' / ' + coreCap();
@@ -349,27 +352,19 @@ function renderLab() {
   const p = labP(), d = labD();
   $('#lS').textContent = pct(p); $('#lF').textContent = pct(Math.max(0, 100 - p - d)); $('#lD').textContent = pct(d);
   $('#labCost').textContent = won(labCost());
-  $('#labBench').textContent = S.dev.bench ? '1장' : '없음';
-  $('#labTix').textContent = S.dev.tix + '장';
   const full = S.dev.core >= coreCap();
   const btn = $('#btnResearch');
   let label = '<i class="codicon codicon-beaker"></i> 연구 <kbd>Space</kbd>', dis = labBusy || S.money < labCost();
-  if (!S.dev.bench) {
-    if (full) { label = '핵심기술 한도 도달'; dis = true; }
-    else if (S.dev.tix > 0) { /* 누르면 개발권 1장 쓰고 바로 연구 */ }
-    else { label = '개발권 없음'; dis = true; }
-  }
+  if (full) { label = '핵심기술 한도 도달'; dis = true; }
+  else if (S.dev.tix < 1) { label = '개발권 없음'; dis = true; }
   setHTML(btn, label); btn.disabled = dis;
-  $('#labIcon').classList.toggle('idle', !S.dev.bench);
+  $('#labIcon').classList.toggle('idle', S.dev.tix < 1);
 }
 function research() {
   if (labBusy || view !== 'lab') return;
-  if (!S.dev.bench) {
-    if (S.dev.tix < 1 || S.dev.core >= coreCap()) return;
-  }
+  if (S.dev.tix < 1 || S.dev.core >= coreCap()) return;
   const cost = labCost();
   if (S.money < cost) { toast('연구비 부족', true); return; }
-  if (!S.dev.bench) { S.dev.tix--; S.dev.bench = true; }
   tutEvent('research');
   S.money -= cost; labBusy = true; play('build');
   const card = $('#labCard'), icon = $('#labIcon');
@@ -378,7 +373,7 @@ function research() {
     labBusy = false; icon.classList.remove('working');
     const r = Math.random() * 100, p = labP(), d = labD();
     if (r < p) {
-      S.dev.core++; S.dev.bench = false; S.meta.stat.researchOk++;
+      S.dev.core++; S.dev.tix--; S.meta.stat.researchOk++;
       log('연구 성공! 핵심기술 ' + S.dev.core + '개 (한도 ' + coreCap() + ')', 'ok');
       play('success'); setTimeout(() => play('coin', 1.3), 150);
       const st = $('#labStamp'); st.textContent = '핵심기술 획득!'; retrigger(st, 'show');
@@ -386,7 +381,7 @@ function research() {
       if (S.dev.core >= coreCap()) toast('핵심기술 한도 도달');
       if (!S.meta.tips.sell) { S.meta.tips.sell = 1; setTimeout(() => { renderAll(); whenFxIdle(() => tipStart(SALE_TUT)); }, 900); }
     } else if (r < p + d) {
-      S.dev.bench = false;
+      S.dev.tix--;
       log('연구 실패: 서버 폭발 → 개발권 소멸', 'bad');
       play('boom'); retrigger(card, 'shake'); retrigger(card, 'boom-flash');
     } else {
@@ -1971,7 +1966,7 @@ function buyDev() {
   if (!s) return;
   removeSlot(s.id); S.dev.tix++;
   play('buy'); log('개발권 구입 (' + LV[T].name + ' 보관본 1개)', 'ok'); toast('개발권 +1 (보유 ' + S.dev.tix + '장)');
-  save(); tutEvent('buydev'); if (view !== 'lab') show('lab');
+  labI = S.dev.tix - 1; save(); tutEvent('buydev'); if (view !== 'lab') show('lab'); else renderAll();
 }
 let shopSkipSel = null;
 function renderShop() {
@@ -2287,7 +2282,7 @@ function renderStatus() {
   { const f = resvInfo(S.resv), sr = $('#sbResv'); sr.hidden = !f;
     if (f) setHTML(sr, '<i class="codicon codicon-bookmark"></i> 예약 ' + f.name + ' · ' + Math.min(100, Math.floor(S.money / f.price * 100)) + '%'); }
   const sc = $('#sbCore'); sc.hidden = !devOpen();
-  if (!sc.hidden) setHTML(sc, giSvg('processor') + ' 핵심기술 ' + S.dev.core + ' / ' + coreCap() + (S.dev.bench ? ' · 연구 중' : '') + (S.dev.tix ? ' · 개발권 ' + S.dev.tix + '장' : ''));
+  if (!sc.hidden) setHTML(sc, giSvg('processor') + ' 핵심기술 ' + S.dev.core + ' / ' + coreCap() + (S.dev.tix ? ' · 개발권 ' + S.dev.tix + '장' : ''));
   const working = S.slots.filter(s => s.ai).length;
   setHTML($('#sbAi'), `<i class="codicon codicon-copilot"></i> AI ${working}명 작업 중`);
   setHTML($('#sbSlots'), `<i class="codicon codicon-database"></i> ${S.slots.length}/${slotsMax()}`);
