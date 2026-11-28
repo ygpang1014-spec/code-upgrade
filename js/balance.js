@@ -116,7 +116,7 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 4,  name: '팀 빌딩',          cond: '한 회사에서 AI 3명 고용',        reward: 'AI 속도 +10%', gain: ['AI 속도 +10%'] },
     { id: 5,  name: 'git이 살렸다',      cond: 'git 백업으로 파괴 막기',         reward: '강화 성공 +2%p', gain: ['강화 성공 +2%p'] },
     { id: 6,  name: '중급 개발자',       cond: 'Go 도달',                       reward: '' },
-    { id: 7,  name: '연구소 설립',       cond: '처음으로 최고 언어 도달',        reward: '개발권 1장', gain: ['개발권 +1'] },
+    { id: 7,  name: '연구소 설립',       cond: '처음으로 최고 언어 도달',        reward: '' },
     { id: 8,  name: '첫 핵심기술',       cond: '핵심기술 처음 만들기',           reward: '' },
     { id: 9,  name: '첫 매각',          cond: '회사 처음 매각',                 reward: '강화 매크로 · 시작 직원 라마 · 해커톤 · 배경 화면',
       gain: ['강화 매크로', '시작 직원: 사람 → 라마', '해커톤', '배경 화면: 별이 빛나는 밤'] },
