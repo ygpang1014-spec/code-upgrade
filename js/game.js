@@ -1027,21 +1027,32 @@ const SALE_TUT = [
   { lock: true, view: 'lab', el: '#navSale', text: '핵심기술을 만들었어요!<br>이제 <b>매각</b> 탭에서 회사를 팔 수 있어요.' },
   { lock: true, view: 'sale', el: '#saleCalc', text: '팔면 <b>시드</b>를 받아요.<br>핵심기술이 많을수록 훨씬 많이!' },
 ];
+function saleDot() {
+  const b = $('#navSale'); let d = b.querySelector('.dot'); const core = S.dev.core, full = core >= 1 && core >= coreCap();
+  if (!core) { if (d) d.remove(); b.classList.remove('ready'); return; }
+  if (!d) { d = document.createElement('span'); d.className = 'dot'; b.appendChild(d); }
+  d.textContent = core; b.classList.toggle('ready', full);
+}
 const saleOpen = () => devOpen() && !S.hack && !S.desk;
 function renderSale() {
   const box = $('#saleView'); if (!box) return;
-  const core = S.dev.core, cap = coreCap(), seed = seedFor(core), r = seedRatio();
+  const core = S.dev.core, cap = coreCap(), seed = seedFor(core), r = seedRatio(), full = core >= cap;
   const say = core < 1 ? '핵심기술을 먼저 만들어요.<br>연구소에서 연구!'
-    : core >= cap ? '핵심기술을 최대까지 모았어요!<br>더 해도 얻을 게 없으니 <b>지금 팔아도 돼요.</b>'
+    : full ? '핵심기술을 최대까지 모았어요!<br>더 해도 얻을 게 없으니 <b>지금 팔아도 돼요.</b>'
     : '핵심기술을 ' + (cap - core) + '개 더 만들 수 있어요.<br>다 모으면 시드 <b>' + seedFor(cap) + '</b>개!';
-  setHTML(box, '<div class="sale-wrap">' +
+  const can = core >= 1 && !busy && !labBusy;
+  setHTML(box, '<div class="grad sale-page"><div class="grad-top">' + tile('briefcase', '#e5c07b', true) +
+    '<div><div class="muted">회사 매각</div><div class="title-big">' + coName(S.meta.coN) + '</div><div class="muted">' + fmtTime(S.coT) + ' 운영</div></div>' +
+    '<span class="spacer"></span><div class="credit-box"><div class="muted">받을 시드</div><div class="credit huge seed">' + seed + '</div></div></div>' +
+    '<div class="sale-wrap">' +
+    '<div class="rb-prog sale-prog"><div class="muted">보유 핵심기술</div><div class="bar"><div style="width:' + Math.min(100, core / cap * 100) + '%"></div></div><div><b>' + core + '</b> / ' + cap + '개' + (full ? ' <span class="sale-full">최대</span>' : '') + '</div></div>' +
     '<div class="sale-main" id="saleCalc"><div class="sale-k">회사 매각 시 받는 시드</div>' +
     '<div class="sale-f">(보유 핵심기술 수)² × (시드 배수)</div>' +
     '<div class="sale-n">' + core + '² × ' + r + ' = <b>' + seed + '</b></div></div>' +
-    '<div class="sale-cap">최대 보유 핵심기술 <b>' + cap + '개</b> <span class="muted">· 지금 ' + core + '개</span></div>' +
     '<div class="sale-say"><img src="assets/ai/simsimi.svg" alt="심심이"><div class="sale-bub">' + say + '</div></div>' +
-    '<button class="btn primary big-btn" id="btnSaleGo"' + (core >= 1 && !busy && !labBusy ? '' : ' disabled') + '><i class="codicon codicon-briefcase"></i> ' +
-    (core < 1 ? '핵심기술 1개 이상 필요' : coName(S.meta.coN) + ' 매각 · 시드 ' + seed) + '</button></div>');
+    '<button class="hub-btn sale-go' + (full && can ? ' ready' : '') + '" id="btnSaleGo"' + (can ? '' : ' disabled') + '>' + tile('briefcase', '#8fd16a', true) +
+    '<div class="sg-t"><b>' + (core < 1 ? '핵심기술 1개 이상 필요' : coName(S.meta.coN) + ' 매각') + '</b><span>' + (core < 1 ? '연구소에서 핵심기술 만들기' : '시드 ' + seed + '개 받기') + '</span></div>' +
+    (full && can ? '<em>매각 추천</em>' : '') + '</button></div></div>');
 }
 $('#saleView').addEventListener('click', e => { if (e.target.closest('#btnSaleGo')) askSellCo(); });
 
@@ -1396,6 +1407,11 @@ document.addEventListener('keydown', e => {
   if (S.desk || peek) return;
   const free = !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && $('#modal').hidden && $('#lobby').hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if (view === 'forge' && e.code === 'KeyS' && free) { e.preventDefault(); const tutOn = S.tut >= 0 && S.tut < TUT.length && !tipQ; if (!$('#btnStore').disabled && (!tutOn || TUT[S.tut].wait === 'store')) storeCurrent(); return; }
+  if (view === 'pc' && (e.code === 'KeyW' || e.code === 'KeyA') && free) {
+    const slot = [...document.querySelectorAll('#slots .slot[data-id]')].find(el => el.matches(':hover')); if (!slot) return;
+    const b = e.code === 'KeyW' ? slot.querySelector('[data-act=work]') : slot.querySelector('[data-act=ai]') || slot.querySelector('[data-act=ai2]');
+    if (b && !b.disabled) { e.preventDefault(); b.click(); } return;
+  }
   if ((view === 'shop' || view === 'hire') && e.code === 'KeyS' && free) {
     const row = [...document.querySelectorAll('#shopList .item, #hireList .item')].find(el => el.matches(':hover'));
     const b = row && row.querySelector(':scope > button.btn:not([disabled])');
@@ -1505,9 +1521,9 @@ function renderPC() {
       <div class="meta"><span class="master">${isPassed(s.lvl) ? '<i class="codicon codicon-workspace-trusted"></i> 숙달된 언어' : ''}</span><span>1개당 ${won(handReward(s.lvl))}</span></div>
       ${seatHTML(s, s.sub ? 1 : 0)}${s.sub ? seatHTML(s.sub, 2) : ''}
       <div class="acts">
-        <button class="btn small" data-act="work"${hackRule('server') ? ' disabled title="해커톤 규칙: 직접 작업 금지"' : ''}><i class="codicon codicon-edit"></i> 작업하기</button>
-        ${ai ? '<button class="btn small" data-act="unai">AI 빼기' + (s.sub ? ' 1' : '') + '</button>' : '<button class="btn small" data-act="ai"><i class="codicon codicon-copilot"></i> AI 붙이기' + (s.sub ? ' 1' : '') + '</button>'}
-        ${s.sub ? (aiById[s.sub.ai] ? '<button class="btn small" data-act="unai2">AI 빼기 2</button>' : '<button class="btn small" data-act="ai2"><i class="codicon codicon-copilot"></i> AI 붙이기 2</button>') : ''}
+        <button class="btn small" data-act="work"${hackRule('server') ? ' disabled title="해커톤 규칙: 직접 작업 금지"' : ''}><i class="codicon codicon-edit"></i> 작업하기<kbd class="hk">W</kbd></button>
+        ${ai ? '<button class="btn small" data-act="unai">AI 빼기' + (s.sub ? ' 1' : '') + '</button>' : '<button class="btn small" data-act="ai"><i class="codicon codicon-copilot"></i> AI 붙이기' + (s.sub ? ' 1' : '') + '<kbd class="hk">A</kbd></button>'}
+        ${s.sub ? (aiById[s.sub.ai] ? '<button class="btn small" data-act="unai2">AI 빼기 2</button>' : '<button class="btn small" data-act="ai2"><i class="codicon codicon-copilot"></i> AI 붙이기 2' + (ai ? '<kbd class="hk">A</kbd>' : '') + '</button>') : ''}
         ${s.lvl === 0 ? '<button class="btn small" data-act="sell" title="01 실행파일 판매 불가">버리기</button>' : `<button class="btn small" data-act="sell">${won(sellOf(s.lvl) * (s.sub ? 2 : 1))}에 판매</button>`}
         ${canUnion(s) ? '<button class="btn small" data-act="union" title="같은 언어 2개를 한 칸으로 · AI 2명"><i class="codicon codicon-combine"></i> 연립</button>' : ''}
         ${s.sub ? '<button class="btn small" data-act="split" title="다시 2칸으로 나누기"><i class="codicon codicon-split-horizontal"></i> 분리</button>' : ''}
@@ -2368,7 +2384,7 @@ function renderAll() {
   if (view === 'shop') renderShop();
   if (view === 'settings') renderSettings();
   if (view === 'lab') renderLab();
-  $('#navSale').hidden = !saleOpen(); if (view === 'sale') { if (saleOpen()) renderSale(); else show('forge'); }
+  $('#navSale').hidden = !saleOpen(); saleDot(); if (view === 'sale') { if (saleOpen()) renderSale(); else show('forge'); }
   if (view === 'grad') renderGrad();
   if (view === 'lib') renderLib();
   if (view === 'settings') { renderDev(); renderCodeInfo(); }

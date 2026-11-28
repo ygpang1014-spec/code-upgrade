@@ -1074,3 +1074,24 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 
 #forgeTabs, #labTabs { overflow-x: auto; scrollbar-width: thin; }
 #forgeTabs .tab, #labTabs .tab { flex: none; }
+
+/* ---------- v3.14: 매각 탭 꾸밈 · W/A 키 ---------- */
+.sale-page .grad-top .tile svg, .sale-page .grad-top .tile .codicon { color: #e5c07b; }
+.sale-page .sale-wrap { margin-top: 4px; }
+.sale-prog .bar div { background: linear-gradient(90deg, #4fc1ff, #8fd16a); }
+.sale-full { font-size: 11px; color: #1f1f1f; background: #8fd16a; border-radius: 9px; padding: 1px 7px; margin-left: 4px; vertical-align: 2px; }
+.hub-btn.sale-go { flex-direction: row; justify-content: center; gap: 14px; padding: 18px; text-align: left; }
+.hub-btn.sale-go > b { font-size: 18px; }
+.hub-btn.sale-go:disabled { opacity: .5; cursor: default; }
+.hub-btn.sale-go:disabled:hover { border-color: var(--line2); background: var(--side); }
+.hub-btn.sale-go.ready { border-color: #8fd16a; box-shadow: 0 0 0 1px #8fd16a, 0 0 24px rgba(143, 209, 106, .25); }
+.hub-btn.sale-go.ready em { background: #8fd16a; color: #1f1f1f; }
+#navSale .dot { background: #e5c07b; color: #1f1f1f; top: 4px; right: 6px; bottom: auto; }
+#navSale.ready { color: #8fd16a; }
+#navSale.ready .dot { background: #8fd16a; animation: saleGlow 1.6s ease-in-out infinite; }
+@keyframes saleGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(143,209,106,.6); } 50% { box-shadow: 0 0 0 5px rgba(143,209,106,0); } }
+.slot kbd.hk { display: none; }
+.slot:hover kbd.hk { display: inline; }
+.sg-t { display: flex; flex-direction: column; gap: 2px; }
+.sg-t b { font-size: 18px; color: var(--bright); }
+.sg-t span { color: var(--dim); }
