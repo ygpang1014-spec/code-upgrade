@@ -97,13 +97,14 @@
             <div class="fp-body"><button class="btn small primary" id="btnDev2">사용</button><button class="btn small sellco" id="btnSellCo2" hidden>회사 매각</button><span class="fp-note" id="devNote"></span></div>
           </div>
           <div class="fpanel br macro" id="macroRow" hidden>
-            <div class="fp-head"><i class="codicon codicon-debug-rerun"></i> 자동 강화<button class="fp-gear" id="macroGear" title="자동 강화 설정"><i class="codicon codicon-settings-gear"></i> 설정</button></div>
+            <div class="fp-head"><i class="codicon codicon-debug-rerun"></i> <span id="macroTitle">자동 강화</span><button class="fp-gear" id="macroGear" title="자동 강화 설정"><i class="codicon codicon-settings-gear"></i> 설정</button></div>
             <div class="fp-body"><select id="macroSel" title="목표"></select><button class="btn small" id="btnMacro">시작</button></div>
             <div class="mac-opts" id="macroOpts" hidden>
               <label><span>목표 도착하면</span><select data-mo="done"><option value="stop">멈춤</option><option value="store">보관하고 다시</option><option value="sell">판매하고 다시</option></select></label>
               <label class="sub"><span>몇 개 보관하면 다음 언어로</span><select data-mo="up"><option value="0">안 바꿈</option><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="5">5개</option><option value="10">10개</option></select></label>
               <label><span>파괴되면</span><select data-mo="boom"><option value="go">계속</option><option value="stop">멈춤</option></select></label>
               <label><span>돈이 부족하면</span><select data-mo="money"><option value="stop">멈춤</option><option value="wait">모일 때까지 기다림</option></select></label>
+              <label><span>스킵권</span><select data-mo="skip"><option value="off">안 씀</option><option value="on">있으면 써서 건너뛰기</option></select></label>
               <label><span>git 백업</span><select data-mo="bk"><option value="chk">체크한 대로</option><option value="on">파괴 확률 있으면 항상</option><option value="off">안 씀</option></select></label>
             </div>
             <div class="fp-note" id="macroNote"></div>

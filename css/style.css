@@ -1033,3 +1033,6 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 .sb-resv[hidden] { display: none !important; }
 .mac-opts label.sub { padding-left: 10px; color: var(--dim); }
 .mac-opts label[hidden] { display: none; }
+
+/* ---------- v3.9: 자동 강화 1·2 ---------- */
+.tab .tab-mac { font-size: 12px; color: #e8a33d; margin-left: 4px; }

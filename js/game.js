@@ -46,7 +46,10 @@ function load() {
   S.meta = Object.assign({ coN: 1, seeds: 0, sales: 0, cos: [], ach: {}, seedUp: {}, deskPos: {}, wall: 'simsimi', hacks: 0, hackDone: {} }, S.meta);
   S.items = Object.assign({ glasses: 0, camera: 0, skip: {} }, S.items);
   if (!Array.isArray(S.cop)) S.cop = [false, false];
-  S.meta.mac = Object.assign({ done: 'stop', up: 0, boom: 'go', money: 'stop', bk: 'chk', open: false, target: 0 }, S.meta.mac);
+  // 자동 강화 설정: 강화창마다 따로 (macs[0] = build.sh, macs[1] = build2.sh)
+  const md = { done: 'stop', up: 0, boom: 'go', money: 'stop', bk: 'chk', skip: 'off', target: 0 };
+  if (!Array.isArray(S.meta.macs)) { const o = S.meta.mac || {}; S.meta.macs = [Object.assign({}, md, o), Object.assign({}, md, o)]; S.meta.macOpen = !!o.open; delete S.meta.mac; }
+  S.meta.macs = [0, 1].map(i => Object.assign({}, md, S.meta.macs[i]));
   if (!LEGACY && S.ais.simsimi_hot) { S.ais.simsimi = (S.ais.simsimi || 0) + S.ais.simsimi_hot; delete S.ais.simsimi_hot; S.slots.forEach(s => { if (s.ai === 'simsimi_hot') s.ai = 'simsimi'; }); }
 }
 
@@ -76,6 +79,8 @@ function play(n, rate = 1) {
 // ---------- 계산 ----------
 const isPassed = (lvl) => !!S.passed[LV[lvl].id];
 const countSame = (lvl) => S.slots.filter(s => s.lvl === lvl && !s.sub).length;
+// 시험료로 낼 수 있는 보관본 수 (연립 칸은 2개로 셈)
+const examHave = (lvl) => S.slots.filter(s => s.lvl === lvl).reduce((a, s) => a + (s.sub ? 2 : 1), 0);
 // 보관함 자리: 연립 칸은 AI 자리가 2개 (s.sub = 두 번째 자리)
 const seats = () => { const r = []; for (const s of S.slots) { r.push(s); if (s.sub) r.push(s.sub); } return r; };
 // 업적 번호는 지도 순서대로 (id와 다를 수 있음)
@@ -279,12 +284,13 @@ function renderForge() {
   $('#macroRow').hidden = !hasTech('macro') || atTop;
   if (hasTech('macro') && !atTop) {
     // 목표 목록은 언어가 바뀌어도 그대로 (고른 목표 유지)
-    const sel = $('#macroSel'); const key = S.best.lvl + '|' + TOP();
+    const sel = $('#macroSel'); const key = S.best.lvl + '|' + TOP() + '|' + S.fw;
     if (sel.dataset.k !== key) {
-      const cur = +sel.value || S.meta.mac.target || S.lvl + 1; let h = '';
+      const cur = MS(S.fw).target || S.lvl + 1; let h = '';
       for (let i = 1; i <= TOP(); i++) h += `<option value="${i}">${i <= S.best.lvl ? LV[i].name : '???'} (+${i})</option>`;
       sel.innerHTML = h; sel.value = Math.min(cur, TOP()); sel.dataset.k = key;
     }
+    const macro = macros[S.fw];
     if (macro && +sel.value !== macro.target) sel.value = macro.target;
     sel.disabled = !!macro;
     setHTML($('#btnMacro'), macro ? '<i class="codicon codicon-debug-stop"></i> 멈춤' : '<i class="codicon codicon-debug-rerun"></i> 시작');
@@ -295,17 +301,16 @@ function renderForge() {
 }
 function renderForgeTabs() {
   const el = $('#forgeTabs'); const two = hasTech('forge2');
-  const key = two + '|' + S.fw + '|' + S.lvl + '|' + S.lvl2;
+  const key = two + '|' + S.fw + '|' + S.lvl + '|' + S.lvl2 + '|' + !!macros[0] + !!macros[1];
   if (el.dataset.k === key) return; el.dataset.k = key;
   if (!two) { el.innerHTML = '<div class="tab on"><img src="assets/lang/console.svg" alt="">build.sh</div>'; return; }
   const lv = S.fw === 0 ? [S.lvl, S.lvl2] : [S.lvl2, S.lvl];
-  el.innerHTML = [0, 1].map(i => `<div class="tab${S.fw === i ? ' on' : ' off'}" data-fw="${i}"><img src="assets/${LV[lv[i]].icon}" alt="">build${i ? 2 : ''}.sh <span class="muted">+${lv[i]}</span></div>`).join('');
+  el.innerHTML = [0, 1].map(i => `<div class="tab${S.fw === i ? ' on' : ' off'}" data-fw="${i}"><img src="assets/${LV[lv[i]].icon}" alt="">build${i ? 2 : ''}.sh <span class="muted">+${lv[i]}</span>${macros[i] ? '<i class="codicon codicon-sync codicon-modifier-spin tab-mac" title="자동 강화 ' + (i + 1) + ' 도는 중"></i>' : ''}</div>`).join('');
   el.querySelectorAll('[data-fw]').forEach(t => t.onclick = () => switchForge(+t.dataset.fw));
 }
 function switchForge(i) {
   if (busy || i === S.fw) return;
-  macroStop();
-  [S.lvl, S.lvl2] = [S.lvl2, S.lvl]; S.fw = i;
+  [S.lvl, S.lvl2] = [S.lvl2, S.lvl]; S.fw = i;   // 자동 강화는 창마다 따로라서 탭을 바꿔도 계속 돎
   play('click'); save(); renderAll();
 }
 // --- 개발권 (강화창 오른쪽 위) ---
@@ -517,7 +522,7 @@ function startRun(key, hack) {
   const st = seedVal('start'); if (st) { S.lvl = Math.min(st, TOP() - 1); reach(S.lvl); }
   if (!hackRule('hand')) { if (achHas(9)) S.ais.llama = 1; else if (achHas(1)) S.ais.human = 1; }
   if (hackRule('server')) S.ais.human = Math.max(1, S.ais.human || 0);
-  editing = null; exam = null; macro = null; for (const k in workers) delete workers[k];
+  editing = null; exam = null; macros[0] = macros[1] = null; for (const k in workers) delete workers[k];
   closeDeskWin(); save();
   term.innerHTML = ''; intro();
   if (hack) { log('해커톤 시작: ' + hack.name, 'warn'); log('규칙: ' + hack.rule + ' · 목표: ' + hackGoalText(hack), 'warn'); log('해커톤에서는 시드를 받을 수 없어요. 시드 상점·업적 효과는 그대로예요.', 'dim'); }
@@ -1067,7 +1072,14 @@ function copTick(now, dt) {
   }
 }
 // --- 매크로 ---
-let macro = null; // { target, next, wait, hold, cnt, st: 이번 기록 }
+// 자동 강화: 강화창마다 하나씩 (macros[0] = build.sh, macros[1] = build2.sh). 두 개가 동시에 돌아감
+const macros = [null, null]; // { target, next, wait, hold, cnt, st: 이번 기록 }
+const wl = (w) => w === S.fw ? S.lvl : S.lvl2;                  // 창 w의 지금 언어
+const setWl = (w, v) => { if (w === S.fw) S.lvl = v; else S.lvl2 = v; };
+const MS = (w) => S.meta.macs[w];
+const macName = (w) => hasTech('forge2') ? '자동 강화 ' + (w + 1) : '자동 강화';
+const wTag = (w) => hasTech('forge2') ? '[build' + (w ? '2' : '') + '.sh] ' : '';
+const anyMacro = () => macros.some(Boolean);
 // ----- 구매 예약: 하나만. 돈이 모이면 자동으로 삼 (자동 강화는 그동안 돈을 안 씀) -----
 const resvOn = () => !LEGACY && achHas(10);
 function resvInfo(r) {
@@ -1109,69 +1121,127 @@ document.addEventListener('keydown', e => {
 });
 const MAC_TXT = { done: { stop: '멈춤', store: '보관하고 다시', sell: '판매하고 다시' }, boom: { go: '계속', stop: '멈춤' }, money: { stop: '멈춤', wait: '기다림' }, bk: { chk: '체크한 대로', on: '항상', off: '안 씀' } };
 function renderMacroOpts() {
-  const M = S.meta.mac;
-  $('#macroOpts').hidden = !M.open; $('#macroGear').classList.toggle('on', !!M.open);
+  const M = MS(S.fw), macro = macros[S.fw];
+  $('#macroTitle').textContent = macName(S.fw);
+  $('#macroOpts').hidden = !S.meta.macOpen; $('#macroGear').classList.toggle('on', !!S.meta.macOpen);
   document.querySelectorAll('#macroOpts [data-mo]').forEach(s => { if (s.value !== String(M[s.dataset.mo])) s.value = M[s.dataset.mo]; });
   $('#macroOpts .sub').hidden = M.done !== 'store';
   const st = macro && macro.st;
   setHTML($('#macroNote'), st
     ? '<b>' + (macro.hold ? '<i class="codicon codicon-bookmark"></i> 구매 예약 먼저 · 돈 모으는 중' : macro.wait ? '<i class="codicon codicon-loading codicon-modifier-spin"></i> 돈 모이는 중' : '<i class="codicon codicon-sync codicon-modifier-spin"></i> 강화 중') + '</b>' +
       (M.done === 'store' && M.up ? ' · 목표 ' + lvName(macro.target) + ' 보관 ' + macro.cnt + '/' + M.up : '') + '<br>시도 ' + st.tries + ' · 성공 ' + st.ok + ' · 파괴 ' + st.boom +
-      (st.stored ? ' · 보관 ' + st.stored : '') + (st.sold ? ' · 판매 ' + st.sold : '') + '<br>쓴 돈 ' + won(st.spent) + (st.got ? ' · 판매로 번 돈 ' + won(st.got) : '')
-    : '도착하면 <b>' + MAC_TXT.done[M.done] + (M.done === 'store' && M.up ? ' (' + M.up + '개마다 다음 언어)' : '') + '</b> · 파괴되면 <b>' + MAC_TXT.boom[M.boom] + '</b> · 돈 부족 <b>' + MAC_TXT.money[M.money] + '</b>');
+      (st.stored ? ' · 보관 ' + st.stored : '') + (st.sold ? ' · 판매 ' + st.sold : '') + (st.skips ? ' · 스킵권 ' + st.skips : '') + '<br>쓴 돈 ' + won(st.spent) + (st.got ? ' · 판매로 번 돈 ' + won(st.got) : '')
+    : '도착하면 <b>' + MAC_TXT.done[M.done] + (M.done === 'store' && M.up ? ' (' + M.up + '개마다 다음 언어)' : '') + '</b> · 파괴되면 <b>' + MAC_TXT.boom[M.boom] + '</b> · 돈 부족 <b>' + MAC_TXT.money[M.money] + '</b>' + (M.skip === 'on' ? ' · 스킵권 <b>사용</b>' : ''));
 }
 $('#sbResv').onclick = () => { if (S.resv) { S.resv = null; toast('구매 예약 취소'); play('click'); save(); renderAll(); } };
-$('#macroGear').onclick = () => { S.meta.mac.open = !S.meta.mac.open; play('click'); save(); renderMacroOpts(); };
-$('#macroOpts').addEventListener('change', e => { const s = e.target.closest('[data-mo]'); if (!s) return; S.meta.mac[s.dataset.mo] = s.dataset.mo === 'up' ? +s.value : s.value; s.blur(); play('click'); save(); renderForge(); });
+$('#macroGear').onclick = () => { S.meta.macOpen = !S.meta.macOpen; play('click'); save(); renderMacroOpts(); };
+$('#macroSel').onchange = (e) => { MS(S.fw).target = +e.target.value; save(); };
+$('#macroOpts').addEventListener('change', e => { const s = e.target.closest('[data-mo]'); if (!s) return; MS(S.fw)[s.dataset.mo] = s.dataset.mo === 'up' ? +s.value : s.value; s.blur(); play('click'); save(); renderForge(); });
 function macroStart() {
-  if (macro) { macroStop('직접 멈췄어요'); return; }
+  const w = S.fw;
+  if (macros[w]) { macroStop('직접 멈췄어요', w); return; }
   const target = +$('#macroSel').value;
   if (!(target > S.lvl)) { toast('목표는 지금 언어(+' + S.lvl + ')보다 높아야 해요', true); return; }
-  S.meta.mac.target = target;
-  macro = { target, next: 0, wait: false, cnt: 0, st: { tries: 0, ok: 0, boom: 0, stored: 0, sold: 0, spent: 0, got: 0 } }; play('click');
-  log(`자동 강화 시작 → 목표 ${target <= S.best.lvl ? LV[target].name : '???'}(+${target})`, 'p');
+  MS(w).target = target;
+  macros[w] = { target, next: 0, wait: false, hold: false, cnt: 0, st: { tries: 0, ok: 0, boom: 0, stored: 0, sold: 0, skips: 0, spent: 0, got: 0 } }; play('click');
+  log(macName(w) + ' 시작 → 목표 ' + lvName(target), 'p');
   renderForge();
 }
-function macroStop(msg) {
-  if (!macro) return;
-  const st = macro.st; macro = null;
-  if (msg) { log('자동 강화 끝: ' + msg + ' (시도 ' + st.tries + ' · 성공 ' + st.ok + ' · 파괴 ' + st.boom + (st.stored ? ' · 보관 ' + st.stored : '') + (st.sold ? ' · 판매 ' + st.sold : '') + ')', 'dim'); toast('자동 강화: ' + msg); }
+// w 없이 부르면 둘 다 멈춤
+function macroStop(msg, w) {
+  if (w == null) { macroStop(msg, 0); macroStop(msg, 1); return; }
+  const m = macros[w]; if (!m) return;
+  const st = m.st; macros[w] = null;
+  if (msg) { log(macName(w) + ' 끝: ' + msg + ' (시도 ' + st.tries + ' · 성공 ' + st.ok + ' · 파괴 ' + st.boom + (st.stored ? ' · 보관 ' + st.stored : '') + (st.sold ? ' · 판매 ' + st.sold : '') + ')', 'dim'); toast(macName(w) + ': ' + msg); }
   renderForge();
 }
 function macroTick(now) {
-  if (!macro || busy || now < macro.next || exam) return;
-  const M = S.meta.mac;
-  if (S.lvl >= macro.target) {
+  macroTickW(0, now);
+  if (hasTech('forge2')) macroTickW(1, now);
+}
+// 창이 보이는 쪽이면 강화 애니메이션, 뒤쪽(다른 탭)이면 바로 결과만
+const backupFor = (w, l) => LV[l].d > 0 && !hackRule('nobackup') && (MS(w).bk === 'chk' ? $('#backupChk').checked : MS(w).bk === 'on');
+function bestSkip(l, target) {
+  for (let i = target - 1; i > l; i--) { if (i <= Math.min(freeSkip(), TOP())) return { i, free: true }; if (S.items.skip[i] > 0) return { i, free: false }; }
+  return null;
+}
+function macroTickW(w, now) {
+  const m = macros[w]; if (!m || now < m.next || exam) return;
+  const act = w === S.fw; if (act && busy) return;
+  const M = MS(w), l = wl(w);
+  if (l >= m.target) {
     S.meta.stat.macroGoal = 1;
-    const nm = LV[S.lvl].name + '(+' + S.lvl + ')';
+    const nm = LV[l].name + '(+' + l + ')';
     if (M.done === 'store') {
-      if (S.slots.length >= slotsMax()) { macroStop('보관함이 꽉 차서 멈췄어요 (' + nm + ' 도착)'); return; }
-      storeCurrent(); macro.st.stored++; macro.cnt++;
-      if (M.up && macro.cnt >= M.up && macro.target < TOP()) {
-        macro.target++; macro.cnt = 0; S.meta.mac.target = macro.target;
-        log('자동 강화: ' + nm + ' ' + M.up + '개 보관 → 목표를 ' + lvName(macro.target) + '(으)로 올렸어요', 'p');
+      if (S.slots.length >= slotsMax()) { macroStop('보관함이 꽉 차서 멈췄어요 (' + nm + ' 도착)', w); return; }
+      storeW(w); m.st.stored++; m.cnt++;
+      if (M.up && m.cnt >= M.up && m.target < TOP()) {
+        m.target++; m.cnt = 0; M.target = m.target;
+        log(macName(w) + ': ' + nm + ' ' + M.up + '개 보관 → 목표를 ' + lvName(m.target) + '(으)로 올렸어요', 'p');
       }
-      macro.next = now + 500; renderForge(); return;
+      m.next = now + 500; renderForge(); return;
     }
-    if (M.done === 'sell' && S.lvl > 0) {
-      const p = sellOf(S.lvl); sellCurrent(); macro.st.sold++; macro.st.got += p; macro.next = now + 500; renderForge(); return;
-    }
-    macroStop('목표 ' + nm + ' 도착'); return;
+    if (M.done === 'sell' && l > 0) { const p = sellOf(l); sellW(w); m.st.sold++; m.st.got += p; m.next = now + 500; renderForge(); return; }
+    macroStop('목표 ' + nm + ' 도착', w); return;
   }
   // 구매 예약이 있으면 그것부터: 살 때까지 강화에 돈을 안 씀
-  if (S.resv) { resvTick(); if (S.resv) { if (!macro.hold) { macro.hold = true; renderForge(); } macro.next = now + 400; return; } }
-  if (macro.hold) { macro.hold = false; renderForge(); }
-  if (M.bk !== 'chk') $('#backupChk').checked = M.bk === 'on' && LV[S.lvl].d > 0 && !hackRule('nobackup');
-  const useB = $('#backupChk').checked && LV[S.lvl].d > 0 && !hackRule('nobackup');
-  if (S.money < costOf(S.lvl) + (useB ? backupOf(S.lvl) : 0)) {
-    if (M.money === 'wait') { if (!macro.wait) { macro.wait = true; renderForge(); } macro.next = now + 400; return; }
-    macroStop('돈이 부족해서 멈췄어요'); return;
+  if (S.resv) { resvTick(); if (S.resv) { if (!m.hold) { m.hold = true; renderForge(); } m.next = now + 400; return; } }
+  if (m.hold) { m.hold = false; renderForge(); }
+  // 스킵권: 목표보다 낮은 단계 중 가장 높은 걸로 건너뜀
+  if (M.skip === 'on') { const sk = bestSkip(l, m.target); if (sk) { skipW(w, sk); m.st.skips++; m.next = now + 300; renderForge(); return; } }
+  const useB = backupFor(w, l);
+  if (act && M.bk !== 'chk') $('#backupChk').checked = useB;
+  if (S.money < costOf(l) + (useB ? backupOf(l) : 0)) {
+    if (M.money === 'wait') { if (!m.wait) { m.wait = true; renderForge(); } m.next = now + 400; return; }
+    macroStop('돈이 부족해서 멈췄어요', w); return;
   }
-  if (macro.wait) macro.wait = false;
-  macro.next = now + 250;
-  const before = S.money;
-  enhance();
-  if (macro && busy) { macro.st.tries++; macro.st.spent += before - S.money; }
+  if (m.wait) m.wait = false;
+  if (act) {
+    m.next = now + 250;
+    const before = S.money; enhance();
+    if (busy) { m.st.tries++; m.st.spent += before - S.money; }
+  } else { m.next = now + 600; bgEnhance(w, useB, m); }
+}
+// 뒤쪽 창 강화: 애니메이션 없이 결과만 (성공·파괴만 터미널에 적음)
+function bgEnhance(w, useB, m) {
+  const l = wl(w), L = LV[l], cost = costOf(l) + (useB ? backupOf(l) : 0);
+  S.money -= cost; S.stats.tries++; m.st.tries++; m.st.spent += cost;
+  const r = Math.random() * 100, P = pOf(l), D = dOf(l);
+  if (r < P) {
+    setWl(w, l + 1); m.st.ok++;
+    const isNew = reach(l + 1);
+    log(wTag(w) + 'Build succeeded. ' + L.name + ' → ' + LV[l + 1].name + ' (+' + (l + 1) + ')', 'ok');
+    if (isNew) log('새 언어 발견: ' + LV[l + 1].name + '  (시험 탭 도감에 추가됨)', 'warn');
+    if (l + 1 === TOP() && !S.sawTop) { S.sawTop = true; macroStop(); setTimeout(topReached, 600); }
+  } else if (r < P + D) {
+    S.stats.booms++;
+    if (useB) { log(wTag(w) + 'git reset --hard HEAD  →  백업 덕분에 ' + L.name + ' 무사함', 'warn'); S.meta.stat.saves = (S.meta.stat.saves || 0) + 1; }
+    else {
+      const fallTo = hackWon('nobackup') && l > 1 && Math.random() < 0.3 ? l - 1 : 0;
+      setWl(w, fallTo); m.st.boom++;
+      log(wTag(w) + L.name + '(+' + l + ')이(가) 날아갔습니다. ' + (fallTo ? LV[fallTo].name + '(+' + fallTo + ')까지만 내려갑니다.' : '01 실행파일부터 다시.'), 'bad');
+      if (MS(w).boom === 'stop') macroStop(L.name + '(+' + l + ')이(가) 파괴돼서 멈췄어요', w);
+    }
+  }
+  save();
+}
+function storeW(w) {
+  if (w === S.fw) { storeCurrent(); return; }
+  S.slots.push({ id: S.nextId++, lvl: S.lvl2, ai: null });
+  log(wTag(w) + 'cp ' + LV[S.lvl2].id + ' ~/내컴퓨터/  →  ' + LV[S.lvl2].name + '(+' + S.lvl2 + ') 보관 완료', 'ok');
+  S.lvl2 = 0; save(); renderAll();
+}
+function sellW(w) {
+  if (w === S.fw) { sellCurrent(); return; }
+  const p = sellOf(S.lvl2); addMoney(p); log(wTag(w) + LV[S.lvl2].name + '(+' + S.lvl2 + ') 판매  +' + won(p), 'ok');
+  S.lvl2 = 0; save(); renderAll();
+}
+function skipW(w, sk) {
+  if (!sk.free) S.items.skip[sk.i]--;
+  setWl(w, sk.i); reach(sk.i);
+  log(wTag(w) + 'git checkout ' + LV[sk.i].id + '  →  스킵권으로 ' + LV[sk.i].name + '(+' + sk.i + ')부터' + (sk.free ? '' : ' (남은 ' + S.items.skip[sk.i] + '장)'), 'p');
+  if (w === S.fw) retrigger($('#fIcon'), 'pop');
+  save(); renderAll();
 }
 
 function enhance() {
@@ -1182,14 +1252,14 @@ function enhance() {
   S.money -= cost; S.stats.tries++;
   busy = true; renderForge(); renderStatus();
   const L = LV[S.lvl];
-  log(`$ build --from ${L.id} --to ${S.lvl + 1 <= S.best.lvl ? LV[S.lvl + 1].id : '???'}` + (useB ? ' --backup' : ''), 'p');
+  log(wTag(S.fw) + `$ build --from ${L.id} --to ${S.lvl + 1 <= S.best.lvl ? LV[S.lvl + 1].id : '???'}` + (useB ? ' --backup' : ''), 'p');
   play('build');
   setTimeout(() => {
     busy = false;
     const r = Math.random() * 100, P = pOf(S.lvl), D = dOf(S.lvl);
     const card = $('#forgeCard'), icon = $('#fIcon');
     if (r < P) {
-      S.lvl++; S.pity = 0; if (macro) macro.st.ok++;
+      S.lvl++; S.pity = 0; if (macros[S.fw]) macros[S.fw].st.ok++;
       const isNew = reach(S.lvl);
       log(`Build succeeded. ${L.name} → ${LV[S.lvl].name} (+${S.lvl})`, 'ok');
       play('success'); retrigger(icon, 'pop'); retrigger(card, 'ok-flash');
@@ -1206,7 +1276,7 @@ function enhance() {
         play('fail'); retrigger(card, 'shake');
       } else {
         const fallTo = hackWon('nobackup') && S.lvl > 1 && Math.random() < 0.3 ? S.lvl - 1 : 0;
-        if (macro) { macro.st.boom++; if (S.meta.mac.boom === 'stop') macroStop(L.name + '(+' + S.lvl + ')이(가) 파괴돼서 멈췄어요'); }
+        if (macros[S.fw]) { macros[S.fw].st.boom++; if (MS(S.fw).boom === 'stop') macroStop(L.name + '(+' + S.lvl + ')이(가) 파괴돼서 멈췄어요', S.fw); }
         log(`${L.name}(+${S.lvl})이(가) 날아갔습니다. ` + (fallTo ? `운 좋게 ${LV[fallTo].name}(+${fallTo})까지만 내려갑니다. (백업 없는 밤 보상)` : '01 실행파일부터 다시 시작합니다.'), 'bad');
         play('boom'); play('boom2');
         retrigger(card, 'shake'); retrigger(card, 'boom-flash');
@@ -1477,19 +1547,32 @@ function slotAction(id, act) {
   else if (act === 'ai2' && s.sub) pickAI(s.sub);
   else if (act === 'unai2' && s.sub) { s.sub.ai = null; delete workers[s.sub.id]; play('click'); save(); renderAll(); }
   else if (act === 'union' && canUnion(s)) {
-    // 같은 언어 하나를 이 칸의 2번 자리로 (붙어 있던 AI도 같이 옴)
-    const o = S.slots.filter(x => x !== s && !x.sub && x.lvl === s.lvl).sort((a, b) => (b.ai ? 1 : 0) - (a.ai ? 1 : 0))[0];
-    s.sub = { id: o.id, lvl: o.lvl, ai: o.ai, sleep: o.sleep, awake: o.awake, model: o.model };
-    S.slots = S.slots.filter(x => x !== o);
-    if (editing && editing.slotId === o.id) editing.slotId = s.id;
-    log('git merge  →  ' + LV[s.lvl].name + '(+' + s.lvl + ') 2개 연립 · AI 2명 자리 · 보관함 1칸 비움', 'ok');
-    play('success'); toast('연립 완료 · 보관함 1칸이 비었어요'); save(); renderAll(); renderEditor();
+    const cand = S.slots.filter(x => x !== s && !x.sub && x.lvl === s.lvl);
+    if (cand.length === 1) { doUnion(s, cand[0]); return; }
+    // 여러 개면 고르기: 몇 번째 칸인지 + 붙은 AI
+    const box = document.createElement('div');
+    cand.forEach(o => {
+      const a = aiById[o.ai], row = document.createElement('div'); row.className = 'pick';
+      row.innerHTML = '<img src="assets/' + LV[o.lvl].icon + '" alt=""><span class="n">' + (S.slots.indexOf(o) + 1) + '번 칸 · ' + LV[o.lvl].name + '</span><span class="muted">' + (a ? a.name + ' 붙어 있음 (같이 옴)' : 'AI 없음') + '</span>';
+      row.onclick = () => { closeModal(); doUnion(s, o); };
+      box.appendChild(row);
+    });
+    modal((S.slots.indexOf(s) + 1) + '번 칸과 연립할 언어', box, [{ t: '취소' }]);
   } else if (act === 'split' && s.sub) {
     if (S.slots.length >= slotsMax()) { toast('보관함이 꽉 차서 분리할 수 없어요', true); return; }
     const b = s.sub; delete s.sub;
     S.slots.splice(S.slots.indexOf(s) + 1, 0, { id: b.id, lvl: b.lvl, ai: b.ai, sleep: b.sleep, awake: b.awake, model: b.model });
     log(LV[s.lvl].name + '(+' + s.lvl + ') 연립 분리 → 2칸', 'dim'); play('click'); save(); renderAll();
   }
+}
+// 같은 언어 o를 s 칸의 2번 자리로 (붙어 있던 AI도 같이 옴)
+function doUnion(s, o) {
+  if (!s || !o || s.sub || o.sub || s.lvl !== o.lvl || !S.slots.includes(o)) return;
+  s.sub = { id: o.id, lvl: o.lvl, ai: o.ai, sleep: o.sleep, awake: o.awake, model: o.model };
+  S.slots = S.slots.filter(x => x !== o);
+  if (editing && editing.slotId === o.id) editing.slotId = s.id;
+  log('git merge  →  ' + LV[s.lvl].name + '(+' + s.lvl + ') 2개 연립 · AI 2명 자리 · 보관함 1칸 비움', 'ok');
+  play('success'); toast('연립 완료 · 보관함 1칸이 비었어요'); save(); renderAll(); renderEditor();
 }
 function pickAI(slot) {
   const free = ALL_AIS.filter(a => !a.forge && aiOwned(a.id) - aiUsed(a.id) > 0);
@@ -1585,7 +1668,7 @@ function tick() {
   }
   copTick(now, dt);
   updateAiLines();
-  if (S.resv && !macro) resvTick();
+  if (S.resv && !anyMacro()) resvTick();
   macroTick(now);
   examTick();
   renderStatus();
@@ -1633,7 +1716,7 @@ function renderExam() {
       el.className = 'dex-item passed';
       el.innerHTML = `<img src="assets/${L.icon}" alt=""><div class="body"><div class="t">${L.name}</div><div class="s"><i class="codicon codicon-workspace-trusted"></i> 숙달된 언어</div></div>`;
     } else {
-      const open = examUnlocked(i), have = countSame(i);
+      const open = examUnlocked(i), have = examHave(i);
       el.className = 'dex-item';
       el.innerHTML = `<img src="assets/${L.icon}" alt=""><div class="body"><div class="t">${L.name}</div>
         <div class="s">시험료 보관본 ${have} / ${B.EXAM_FEE}개</div></div>`;
@@ -1653,13 +1736,17 @@ function askExam(lvl) {
   for (let i = 0; i < B.EXAM_COUNT; i++) snips.push(p[i % p.length]);
   const limit = examLimit(snips);
   modal(`${L.name} 시험`, `문제 <b>${B.EXAM_COUNT}개</b>를 <b>${limit}초</b> 안에 똑같이 쳐야 합격이에요.<br>
-    시험료로 보관함의 <b>${L.name} ${B.EXAM_FEE}개</b>가 빠져요. 떨어져도 돌려받지 못해요.`,
+    시험료로 보관함의 <b>${L.name} ${B.EXAM_FEE}개</b>가 빠져요 (연립 칸 1개도 돼요). 떨어져도 돌려받지 못해요.`,
     [{ t: '취소' }, { t: '시험 시작', primary: true, fn: () => startExam(lvl, snips, limit) }]);
 }
 function startExam(lvl, snips, limit) {
-  if (countSame(lvl) < B.EXAM_FEE) return;
-  // AI 안 붙은 것부터 시험료로 냄
-  const mine = S.slots.filter(s => s.lvl === lvl && !s.sub).sort((a, b) => (a.ai ? 1 : 0) - (b.ai ? 1 : 0)).slice(0, B.EXAM_FEE);
+  if (examHave(lvl) < B.EXAM_FEE) return;
+  // 낱개(AI 안 붙은 것부터)로 먼저 내고, 모자라면 연립 칸 1개 (= 2개)
+  const singles = S.slots.filter(s => s.lvl === lvl && !s.sub).sort((a, b) => (a.ai ? 1 : 0) - (b.ai ? 1 : 0));
+  const duals = S.slots.filter(s => s.lvl === lvl && s.sub).sort((a, b) => (a.ai ? 1 : 0) + (a.sub.ai ? 1 : 0) - (b.ai ? 1 : 0) - (b.sub.ai ? 1 : 0));
+  const mine = []; let need = B.EXAM_FEE;
+  while (need >= 2 && duals.length && singles.length < need) { mine.push(duals.shift()); need -= 2; }
+  mine.push(...singles.slice(0, need));
   mine.forEach(s => removeSlot(s.id));
   exam = { lvl, snips, idx: 0, start: performance.now(), limit };
   play('build'); save(); renderAll(); renderExam();
@@ -2055,7 +2142,7 @@ function graduate() {
   const gain = B.creditsFor(S.earned);
   modal('졸업', '학점 <b>' + gain + '</b>을 받고 처음부터 다시 시작할까요?',
     [{ t: '취소' }, { t: '졸업하기', primary: true, fn: () => {
-      macro = null; exam = null; editing = null; for (const k in workers) delete workers[k];
+      macros[0] = macros[1] = null; exam = null; editing = null; for (const k in workers) delete workers[k];
       const meta = S.meta; const before = meta.credits, topBefore = TOP(); meta.credits += gain; meta.grads++;
       S = Object.assign(newState(), { sound: S.sound, keySound: S.keySound, best: S.best, stats: S.stats, meta, tut: -1 });
       term.innerHTML = ''; intro();
@@ -2222,7 +2309,7 @@ $('#devPanel').addEventListener('click', (e) => {
 $('#btnTut').onclick = () => { S.tut = 0; save(); show('forge'); tutShow(); };
 function wipe() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-  S = newState(); editing = null; exam = null; macro = null; for (const k in workers) delete workers[k];
+  S = newState(); editing = null; exam = null; macros[0] = macros[1] = null; for (const k in workers) delete workers[k];
   closeDeskWin(); $('#desk').hidden = true; $('#app').hidden = false;
   term.innerHTML = ''; intro(); show('forge'); renderEditor(); save();
 }
@@ -2430,7 +2517,7 @@ function askCode() {
 }
 function loadData(data) {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
-  macro = null; exam = null; editing = null; for (const k in workers) delete workers[k];
+  macros[0] = macros[1] = null; exam = null; editing = null; for (const k in workers) delete workers[k];
   load(); hadSave = true; term.innerHTML = ''; intro(); show('forge'); renderEditor(); renderAll();
 }
 function deleteRecord() {
@@ -2518,5 +2605,5 @@ if (lobbyPref) openLobby(); else { $('#lobby').hidden = true; enterGame(); }
 setInterval(tick, 100);
 setInterval(save, 5000);
 window.addEventListener('beforeunload', save);
-if (/[?&]debug/.test(location.search)) window.__game = { get S() { return S; }, set S(v) { S = v; }, renderAll, show, tutShow, sellCo, startRun, hackEnd, achCheck, renderDesk, get fx() { return fxEl; }, get exam() { return exam; }, get macro() { return macro; }, workers };
+if (/[?&]debug/.test(location.search)) window.__game = { get S() { return S; }, set S(v) { S = v; }, renderAll, show, tutShow, sellCo, startRun, hackEnd, achCheck, renderDesk, get fx() { return fxEl; }, get exam() { return exam; }, get macro() { return macros[S.fw]; }, macros, doUnion, workers };
 })();
