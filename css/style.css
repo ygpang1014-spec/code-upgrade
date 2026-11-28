@@ -990,3 +990,8 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 .desk.peek .dk-body .btn.primary, .desk.peek .dk-body [data-su] { opacity: .45; cursor: not-allowed; }
 .desk.peek .dk-ic { cursor: default; }
 @media (max-width: 760px) { .peek-bar { top: 6px; white-space: normal; font-size: 12px; } }
+
+/* 영구 효과 출처: "업적1 - 사람" 칸 */
+.eff-src { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.eff-src .src { font-size: 11.5px; color: var(--text); background: #2d2d2d; border: 1px solid #3c3c3c; border-radius: 3px; padding: 0 6px; line-height: 1.6; white-space: nowrap; }
+.eff-src .src b { color: #d7ba7d; font-weight: 600; }

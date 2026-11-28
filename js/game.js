@@ -46,6 +46,7 @@ function load() {
   S.meta = Object.assign({ coN: 1, seeds: 0, sales: 0, cos: [], ach: {}, seedUp: {}, deskPos: {}, wall: 'simsimi', hacks: 0, hackDone: {} }, S.meta);
   S.items = Object.assign({ glasses: 0, camera: 0, skip: {} }, S.items);
   if (!Array.isArray(S.cop)) S.cop = [false, false];
+  if (!LEGACY && S.ais.simsimi_hot) { S.ais.simsimi = (S.ais.simsimi || 0) + S.ais.simsimi_hot; delete S.ais.simsimi_hot; S.slots.forEach(s => { if (s.ai === 'simsimi_hot') s.ai = 'simsimi'; }); }
 }
 
 // ---------- 숫자 ----------
@@ -504,14 +505,15 @@ function startRun(key, hack) {
   if (hack) S.hack = { id: hack.id };
   else S.meta.coN++;
   const st = seedVal('start'); if (st) { S.lvl = Math.min(st, TOP() - 1); reach(S.lvl); }
-  if (achHas(1) && !hackRule('hand')) S.ais.human = 1;
+  if (!hackRule('hand')) { if (achHas(9)) S.ais.llama = 1; else if (achHas(1)) S.ais.human = 1; }
   if (hackRule('server')) S.ais.human = Math.max(1, S.ais.human || 0);
   editing = null; exam = null; macro = null; for (const k in workers) delete workers[k];
   closeDeskWin(); save();
   term.innerHTML = ''; intro();
   if (hack) { log('해커톤 시작: ' + hack.name, 'warn'); log('규칙: ' + hack.rule + ' · 목표: ' + hackGoalText(hack), 'warn'); log('해커톤에서는 시드를 받을 수 없어요. 시드 상점·업적 효과는 그대로예요.', 'dim'); }
   else log(coName(S.meta.coN) + '을(를) 차렸어요. ' + LV[S.lvl].name + '부터 시작해요.', 'ok');
-  if (S.ais.human) log('사람 ' + S.ais.human + '명이 출근했어요 · 내 컴퓨터에서 AI 붙이기', 'dim');
+  const staff = Object.keys(S.ais).filter(k => S.ais[k] > 0).map(k => aiById[k].name + ' ' + S.ais[k] + '명').join(', ');
+  if (staff) log(staff + '이(가) 출근했어요 · 내 컴퓨터에서 AI 붙이기', 'dim');
   deskBusy = true;
   const app = $('#app'), ic = document.querySelector('.dk-ic[data-k="' + key + '"] img');
   show('forge'); renderEditor(); renderHackBar();
@@ -741,17 +743,18 @@ function effectList() {
   const R = [];
   const row = (icon, color, name, val, src, soon) => R.push({ icon, color, name, val, src, soon });
   const S1 = (id) => '시드 상점 Lv.' + seedLv(id);
-  const A = (id) => '업적 ' + id + ' ' + B.ACH.find(a => a.id === id).name;
+  const A = (id) => '업적' + id;
   const H = (id) => '해커톤 ' + HACK_BY[id].name;
+  const src = (from, what) => '<span class="src"><b>' + from + '</b>' + (what ? ' - ' + what : '') + '</span>';
   // 숫자 효과: 출처를 모두 적고 합친 값
-  const multi = (icon, color, name, parts, join) => { const p = parts.filter(Boolean); if (p.length) row(icon, color, name, join(p.map(x => x[0])), p.map(x => x[1] + ' ' + x[2]).join(' · ')); };
+  const multi = (icon, color, name, parts, join) => { const p = parts.filter(Boolean); if (p.length) row(icon, color, name, join(p.map(x => x[0])), p.map(x => src(x[1], x[2])).join('')); };
   multi('processor', '#4fc1ff', '핵심기술 한도', [seedLv('cap') && [seedVal('cap'), S1('cap'), seedVal('cap') + '개']], v => v[0] + '개');
   multi('two-coins', '#8fd16a', '시드 비율', [seedLv('ratio') && [seedVal('ratio'), S1('ratio'), '×' + seedVal('ratio')]], v => '×' + v[0]);
   multi('keyboard', '#ce9178', '손 수입', [seedLv('hand') && [seedVal('hand'), S1('hand'), '×' + seedVal('hand')], hackWon('hand') && [1.5, H('hand'), '×1.5']], v => fmtX(v.reduce((a, b) => a * b, 1)));
   multi('copilot', '#c586c0', 'AI 속도', [seedLv('aispd') && [seedVal('aispd'), S1('aispd'), '×' + seedVal('aispd')], achHas(4) && [1.1, A(4), '×1.1']], v => fmtX(v.reduce((a, b) => a * b, 1)));
   multi('tag', '#e5c07b', 'AI 고용비', [seedLv('hire') && [seedVal('hire'), S1('hire'), '-' + seedVal('hire') + '%']], v => '-' + v[0] + '%');
   multi('debug-step-over', '#3b8eea', '시작 언어', [seedLv('start') && [seedVal('start'), S1('start'), '+' + seedVal('start')]], v => '+' + v[0] + '부터');
-  multi('person', '#9cdcfe', '시작할 때 직원', [achHas(1) && [1, A(1), '사람 1명']], () => '사람 1명');
+  multi('person', '#9cdcfe', '시작할 때 직원', [achHas(1) && [1, A(1), '사람'], achHas(9) && [1, A(9), '(사람 → 라마)']], () => achHas(9) ? '라마 1명' : '사람 1명');
   multi('arrow-up', '#23d18b', '강화 성공 확률', [achHas(5) && [2, A(5), '+2%p']], v => '+' + v[0] + '%p');
   multi('flame', '#f14c4c', '파괴 확률', [hackWon('bugbomb') && [20, H('bugbomb'), '-20%']], () => '-20%');
   multi('history', '#f48771', '파괴될 때', [hackWon('nobackup') && [30, H('nobackup'), '30%로 한 단계만']], () => '30%는 한 단계만 내려감');
@@ -761,12 +764,12 @@ function effectList() {
   multi('cloud', '#9cdcfe', '꺼져 있을 때 AI 수입', [hackWon('server') && [100, H('server'), '100%']], () => '50% → 100%');
   multi('symbol-misc', '#e5c07b', '최고 언어', B.LANG_ACH.map((id, k) => achHas(id) && [1, A(id), '+' + (B.BASE_TOP + k + 1)]), v => '+' + (B.BASE_TOP + v.length));
   // 기능
-  if (achHas(9)) { row('split-horizontal', '#3b8eea', '강화창 2개', '열림', A(9)); row('debug-rerun', '#e8a33d', '자동 강화', '열림', A(9)); row('person-add', '#ffd700', '심심이(매운맛) 고용', '열림', A(9)); row('device-desktop', '#3b6fb6', '해커톤', '열림', A(9)); }
-  if (achHas(10)) row('merge', '#c586c0', '언어 합성', '열림', A(10));
-  if (achHas(12)) row('person-add', '#777', '자동 고용', '준비 중', A(12), true);
-  if (hackWon('potato')) row('credit-card', '#777', '자동 판매', '준비 중', H('potato'), true);
-  if (hackWon('timer12')) row('debug-rerun', '#777', '자동 강화 목표 예약', '준비 중', H('timer12'), true);
-  if (hackWon('nocheat')) row('mortar-board', '#777', '자동 시험', '준비 중', H('nocheat'), true);
+  if (achHas(9)) { row('split-horizontal', '#3b8eea', '강화창 2개', '열림', src(A(9))); row('debug-rerun', '#e8a33d', '자동 강화', '열림', src(A(9))); row('device-desktop', '#3b6fb6', '해커톤', '열림', src(A(9))); }
+  if (achHas(10)) row('merge', '#c586c0', '언어 합성', '열림', src(A(10)));
+  if (achHas(12)) row('person-add', '#777', '자동 고용', '준비 중', src(A(12)), true);
+  if (hackWon('potato')) row('credit-card', '#777', '자동 판매', '준비 중', src(H('potato')), true);
+  if (hackWon('timer12')) row('debug-rerun', '#777', '자동 강화 목표 예약', '준비 중', src(H('timer12')), true);
+  if (hackWon('nocheat')) row('mortar-board', '#777', '자동 시험', '준비 중', src(H('nocheat')), true);
   return R;
 }
 function effectsHTML(compact) {
@@ -808,7 +811,7 @@ const ACH_TIPS = {
   1: [{ view: 'pc', el: '#slots', text: '업적 <b>첫 출근</b> 보상으로 <b>사람</b> 1명이 출근했어요!<br>보관한 언어의 <b>AI 붙이기</b>를 누르면 대신 코드를 쳐서 돈을 벌어요.' }],
   9: [{ view: 'forge', el: '#forgeTabs', text: '업적 보상! 강화창이 <b>2개</b>가 됐어요.<br>위의 <b>build2.sh</b> 탭으로 번갈아 강화할 수 있어요.' },
       { view: 'forge', el: '#macroRow', text: '<b>자동 강화</b>도 열렸어요. 목표 언어를 고르고 시작하면 알아서 강화해요. 파괴돼도 계속해요.' },
-      { view: 'hire', el: '[data-evo="simsimi"] .form-sw', text: '심심이에 <b>진화형</b>이 생겼어요. <b>심심이(매운맛)</b>은 일은 안 하고,<br>보관함 <b>양옆 칸</b> AI를 독촉해서 속도를 +30% 올려요.' }],
+      { view: 'pc', el: '#slots', text: '업적 보상! 이제 새 회사를 시작하면 사람 대신 <b>라마</b>가 출근해요.<br>보관한 언어에 <b>AI 붙이기</b>로 바로 일을 시켜 보세요.' }],
   10: [{ view: 'pc', el: '#slots', text: '업적 보상! 같은 언어가 <b>3개</b> 모이면 보관함에 <b>3개 합성</b> 버튼이 생겨요.<br>성공하면 다음 단계 1개가 돼요.' }],
 };
 const achQ = [];
@@ -1645,7 +1648,7 @@ const hireForm = {}; // 기본 AI id → true면 진화형을 보여 줌
 function renderHire() {
   const list = $('#hireList'); list.innerHTML = '';
   AIS.forEach(base => {
-    const evo = LEGACY || base.id === 'simsimi' ? EVOS.find(e => e.base === base.id) : null;
+    const evo = LEGACY ? EVOS.find(e => e.base === base.id) : null;
     const unlocked = !!evo && (LEGACY ? hasTech(evo.unlock) : achHas(9));
     const showEvo = unlocked && hireForm[base.id];
     const a = showEvo ? evo : base, hp = hirePrice(a);
