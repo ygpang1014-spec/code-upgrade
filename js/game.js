@@ -75,11 +75,17 @@ function play(n, rate = 1) {
 
 // ---------- 계산 ----------
 const isPassed = (lvl) => !!S.passed[LV[lvl].id];
-const countSame = (lvl) => S.slots.filter(s => s.lvl === lvl).length;
+const countSame = (lvl) => S.slots.filter(s => s.lvl === lvl && !s.sub).length;
+// 보관함 자리: 연립 칸은 AI 자리가 2개 (s.sub = 두 번째 자리)
+const seats = () => { const r = []; for (const s of S.slots) { r.push(s); if (s.sub) r.push(s.sub); } return r; };
+// 업적 번호는 지도 순서대로 (id와 다를 수 있음)
+const achNo = (id) => B.ACH.findIndex(a => a.id === id) + 1;
+const itemDisc = () => achHas(18) ? 0.8 : 1;
+const skipP = (i) => Math.round(B.skipPrice(i) * itemDisc());
 // 예전 졸업의 학점 능력치 / 테크트리 (LEGACY가 꺼져 있으면 0 / 닫힘)
 const up = (id) => LEGACY ? S.meta.up[id] || 0 : 0;
 // 회사 시스템에서는 예전 테크트리 기능을 업적으로 엶
-const FEAT = { forge2: 9, macro: 9, synth: 10 };
+const FEAT = { forge2: 10, macro: 9, synth: 10 };
 const hasTech = (id) => LEGACY ? !!S.meta.tech[id] : FEAT[id] ? achHas(FEAT[id]) : false;
 function achHas(id) { return !!(S.meta.ach && S.meta.ach[id]); }
 const SEED_BY = Object.fromEntries(B.SEED_UP.map(u => [u.id, u]));
@@ -112,7 +118,7 @@ const dOf = (i) => Math.min(90, Math.round(LV[i].d * (1 - 0.1 * up('safe')) * (1
 const pctN = (x) => Math.round(x * 1000) / 10;
 const pct = (x) => Math.round(x * 10) / 10 + '%';
 const slotsMax = () => hackRule('potato') ? 3 : SLOTS_TIERS[S.tier].slots + up('slots') + (achHas(15) ? 2 : 0) + (hackWon('potato') ? 1 : 0);
-const total = () => S.money + sellOf(S.lvl) + (hasTech('forge2') ? sellOf(S.lvl2) : 0) + S.slots.reduce((a, s) => a + sellOf(s.lvl), 0);
+const total = () => S.money + sellOf(S.lvl) + (hasTech('forge2') ? sellOf(S.lvl2) : 0) + S.slots.reduce((a, s) => a + sellOf(s.lvl) * (s.sub ? 2 : 1), 0);
 const freeSkip = () => { let n = 0; while (hasTech('fskip' + (n + 1))) n++; return n; };
 function addMoney(r) { S.money += r; return r; }
 // 번 돈 (이번 회사에서 번 돈 합계)
@@ -120,7 +126,7 @@ function earn(r) { S.earned += addMoney(r); }
 // 이번 판 / 전체 최고 단계 갱신. 처음 발견이면 true
 function reach(lvl) { if (lvl > S.runBest) S.runBest = lvl; if (lvl > S.best.lvl) { S.best.lvl = lvl; return true; } return false; }
 const aiOwned = (id) => S.ais[id] || 0;
-const aiUsed = (id) => S.slots.filter(s => s.ai === id).length;
+const aiUsed = (id) => seats().filter(s => s.ai === id).length;
 const snipLen = (sn) => Array.isArray(sn) ? sn.length * 14 : sn.length;
 const pool = (lvl) => SNIPPETS[LV[lvl].id];
 function pickSnip(lvl, avoid) {
@@ -151,7 +157,7 @@ function aiRate(slot, offline) {
   if (offline && (f.a.id === 'claude_x' || f.a.id === 'programmer')) return 0;
   return workReward(slot.lvl) * f.mult * (1 - f.miss) * f.cps / avgLen(slot.lvl);
 }
-const totalRate = (offline) => S.slots.reduce((a, s) => a + aiRate(s, offline), 0);
+const totalRate = (offline) => seats().reduce((a, s) => a + aiRate(s, offline), 0);
 const awakeTime = () => { const [a, b] = aiById.programmer.awake; return a + Math.random() * (b - a); };
 
 // ---------- UI 공통 ----------
@@ -745,7 +751,7 @@ function effectList() {
   const R = [];
   const row = (icon, color, name, val, src, soon) => R.push({ icon, color, name, val, src, soon });
   const S1 = (id) => '시드 상점 Lv.' + seedLv(id);
-  const A = (id) => '업적' + id;
+  const A = (id) => '업적' + achNo(id);
   const H = (id) => '해커톤 ' + HACK_BY[id].name;
   const src = (from, what) => '<span class="src"><b>' + from + '</b>' + (what ? ' - ' + what : '') + '</span>';
   // 숫자 효과: 출처를 모두 적고 합친 값
@@ -754,6 +760,7 @@ function effectList() {
   multi('two-coins', '#8fd16a', '시드 비율', [seedLv('ratio') && [seedVal('ratio'), S1('ratio'), '×' + seedVal('ratio')]], v => '×' + v[0]);
   multi('keyboard', '#ce9178', '손 수입', [seedLv('hand') && [seedVal('hand'), S1('hand'), '×' + seedVal('hand')], hackWon('hand') && [1.5, H('hand'), '×1.5']], v => fmtX(v.reduce((a, b) => a * b, 1)));
   multi('copilot', '#c586c0', 'AI 속도', [seedLv('aispd') && [seedVal('aispd'), S1('aispd'), '×' + seedVal('aispd')], achHas(4) && [1.1, A(4), '×1.1']], v => fmtX(v.reduce((a, b) => a * b, 1)));
+  multi('tag', '#e5c07b', '아이템 가격', [achHas(18) && [20, A(18), '-20%']], () => '-20%');
   multi('tag', '#e5c07b', 'AI 고용비', [seedLv('hire') && [seedVal('hire'), S1('hire'), '-' + seedVal('hire') + '%']], v => '-' + v[0] + '%');
   multi('debug-step-over', '#3b8eea', '시작 언어', [seedLv('start') && [seedVal('start'), S1('start'), '+' + seedVal('start')]], v => '+' + v[0] + '부터');
   multi('person', '#9cdcfe', '시작할 때 직원', [achHas(1) && [1, A(1), '사람'], achHas(9) && [1, A(9), '(사람 → 라마)']], () => achHas(9) ? '라마 1명' : '사람 1명');
@@ -766,17 +773,24 @@ function effectList() {
   multi('cloud', '#9cdcfe', '꺼져 있을 때 AI 수입', [hackWon('server') && [100, H('server'), '100%']], () => '50% → 100%');
   multi('symbol-misc', '#e5c07b', '최고 언어', B.LANG_ACH.map((id, k) => achHas(id) && [1, A(id), '+' + (B.BASE_TOP + k + 1)]), v => '+' + (B.BASE_TOP + v.length));
   // 기능
-  if (achHas(9)) { row('split-horizontal', '#3b8eea', '강화창 2개', '열림', src(A(9))); row('debug-rerun', '#e8a33d', '자동 강화', '열림', src(A(9))); row('device-desktop', '#3b6fb6', '해커톤', '열림', src(A(9))); }
-  if (achHas(10)) row('merge', '#c586c0', '언어 합성', '열림', src(A(10)));
+  if (achHas(9)) { row('debug-rerun', '#e8a33d', '자동 강화', '열림', src(A(9))); row('device-desktop', '#3b6fb6', '해커톤', '열림', src(A(9))); }
+  if (achHas(10)) { row('split-horizontal', '#3b8eea', '강화창 2개', '열림', src(A(10))); row('combine', '#c586c0', '연립 (한 칸에 AI 2명)', '열림', src(A(10))); }
   if (achHas(12)) row('person-add', '#777', '자동 고용', '준비 중', src(A(12)), true);
   if (hackWon('potato')) row('credit-card', '#777', '자동 판매', '준비 중', src(H('potato')), true);
   if (hackWon('timer12')) row('debug-rerun', '#777', '자동 강화 목표 예약', '준비 중', src(H('timer12')), true);
   if (hackWon('nocheat')) row('mortar-board', '#777', '자동 시험', '준비 중', src(H('nocheat')), true);
   return R;
 }
+const EFF_CAT = { '손 수입': '돈', '아이템 가격': '돈', 'AI 고용비': '돈', '꺼져 있을 때 AI 수입': '돈', 'AI 속도': 'AI', '시작할 때 직원': 'AI',
+  '강화 성공 확률': '강화', '파괴 확률': '강화', '파괴될 때': '강화', '시작 언어': '강화', '최고 언어': '강화', '보관함': '보관함 · 시험', '시험 시간': '보관함 · 시험',
+  '핵심기술 한도': '연구 · 매각', '시드 비율': '연구 · 매각', '연구 성공 확률': '연구 · 매각' };
+const EFF_ORDER = [['돈', 'credit-card'], ['AI', 'copilot'], ['강화', 'flame'], ['보관함 · 시험', 'database'], ['연구 · 매각', 'beaker'], ['열린 기능', 'unlock']];
 function effectsHTML(compact) {
   const R = effectList();
   if (!R.length) return '<div class="eff-empty">아직 없어요. 업적을 달성하거나 시드 상점·해커톤에서 얻어요.</div>';
+  return '<div class="eff-wrap' + (compact ? ' compact' : '') + '">' + EFF_ORDER.map(([cat, ic]) => { const rs = R.filter(r => (EFF_CAT[r.name] || '열린 기능') === cat); return rs.length ? '<div class="eff-cat"><i class="codicon codicon-' + ic + '"></i>' + cat + '<span>' + rs.length + '</span></div>' + effRows(rs, compact) : ''; }).join('') + '</div>';
+}
+function effRows(R, compact) {
   return '<div class="eff' + (compact ? ' compact' : '') + '">' + R.map(r => '<div class="eff-row' + (r.soon ? ' soon' : '') + '">' + tile(r.icon, r.color) +
     '<div class="eff-body"><b>' + r.name + '</b><span class="eff-src">' + r.src + '</span></div><span class="eff-val">' + r.val + '</span></div>').join('') + '</div>';
 }
@@ -800,6 +814,7 @@ const ACH_TEST = {
   15: () => (S.meta.hacks || 0) >= 3,
   16: () => (S.meta.stat.maxCore || 0) >= 12,
   17: () => (S.meta.stat.maxCore || 0) >= 16,
+  18: () => !!S.meta.stat.macroGoal,
 };
 // 업적 진행도 (마우스 올리면 보임)
 function achProg(id) {
@@ -811,10 +826,11 @@ function achProg(id) {
 // 업적 보상이 기능을 열면, 그 화면에 처음 갈 때 심심이가 알려 줌
 const ACH_TIPS = {
   1: [{ view: 'pc', el: '#slots', text: '업적 <b>첫 출근</b> 보상으로 <b>사람</b> 1명이 출근했어요!<br>보관한 언어의 <b>AI 붙이기</b>를 누르면 대신 코드를 쳐서 돈을 벌어요.' }],
-  9: [{ view: 'forge', el: '#forgeTabs', text: '업적 보상! 강화창이 <b>2개</b>가 됐어요.<br>위의 <b>build2.sh</b> 탭으로 번갈아 강화할 수 있어요.' },
-      { view: 'forge', el: '#macroRow', text: '<b>자동 강화</b>도 열렸어요. 목표 언어를 고르고 시작하면 알아서 강화해요.<br><b>설정</b>에서 파괴·돈 부족일 때 멈출지, 목표에 도착하면 <b>보관·판매하고 다시</b> 할지 정할 수 있어요.' },
+  9: [{ view: 'forge', el: '#macroRow', text: '업적 보상! <b>자동 강화</b>가 열렸어요. 목표 언어를 고르고 시작하면 알아서 강화해요.<br><b>설정</b>에서 파괴·돈 부족일 때 멈출지, 목표에 도착하면 <b>보관·판매하고 다시</b> 할지 정할 수 있어요.' },
       { view: 'pc', el: '#slots', text: '업적 보상! 이제 새 회사를 시작하면 사람 대신 <b>라마</b>가 출근해요.<br>보관한 언어에 <b>AI 붙이기</b>로 바로 일을 시켜 보세요.' }],
-  10: [{ view: 'pc', el: '#slots', text: '업적 보상! 같은 언어가 <b>3개</b> 모이면 보관함에 <b>3개 합성</b> 버튼이 생겨요.<br>성공하면 다음 단계 1개가 돼요.' }],
+  18: [{ view: 'shop', el: '#shopList', text: '업적 보상! 아이템 상점의 <b>AI 안경 · 스킵권 · 컴퓨터</b>가 <b>20%</b> 싸졌어요.' }],
+  10: [{ view: 'forge', el: '#forgeTabs', text: '업적 보상! 강화창이 <b>2개</b>가 됐어요.<br>위의 <b>build2.sh</b> 탭으로 번갈아 강화할 수 있어요.' },
+       { view: 'pc', el: '#slots', text: '업적 보상! 같은 언어가 2개 있으면 <b>연립</b> 버튼이 생겨요.<br>한 칸으로 합쳐서 <b>AI를 2명</b> 붙일 수 있어요. 보관함 칸이 하나 남아요.' }],
 };
 const achQ = [];
 function achCheck() {
@@ -841,7 +857,7 @@ function fxNext() {
   const gain = a.gain && a.gain.length ? a.gain : [a.reward || '기록 업적 (보상 없음)'];
   const el = fxEl = document.createElement('div'); el.className = 'ach-fx' + (isHack ? ' hack' : '');
   el.innerHTML = '<div class="fx-trophy">' + giSvg(isHack ? 'laptop' : 'trophy-cup') + '</div>' +
-    '<div class="fx-card"><div class="fx-kind">' + (isHack ? '해커톤 클리어' : '업적 달성 · ' + a.id + ' / ' + B.ACH.length) + '</div><div class="fx-name">' + a.name + '</div>' +
+    '<div class="fx-card"><div class="fx-kind">' + (isHack ? '해커톤 클리어' : '업적 ' + achNo(a.id) + ' 달성 · ' + Object.keys(S.meta.ach).length + ' / ' + B.ACH.length) + '</div><div class="fx-name">' + a.name + '</div>' +
     '<div class="fx-cond"><i class="codicon codicon-pass"></i> ' + (isHack ? a.rule + ' · ' + hackGoalText(a) : a.cond) + '</div>' +
     '<div class="fx-gain"><div class="fx-gh">' + (isHack ? '영구 보상' : '얻은 것') + '</div>' + gain.map((g, i) => '<div class="fx-g" style="animation-delay:' + (0.9 + i * 0.18) + 's"><i class="codicon codicon-add"></i> ' + g + (a.soon && (g.includes('준비') || a.soon === true || g.includes(a.soon)) ? ' <span class="soon">준비 중</span>' : '') + '</div>').join('') + '</div></div>' +
     '<div class="fx-skip">클릭하거나 Space를 누르면 넘어가요' + (achQ.length ? ' · 남은 알림 ' + achQ.length + '개' : '') + '</div>';
@@ -877,7 +893,7 @@ function drawSnake(root, again) {
     const r = Math.floor(i / cols), k = i % cols, c = r % 2 ? cols - 1 - k : k;
     const ok = achHas(a.id), next = !ok && i === last + 1, show = ok || i <= last + 1;
     h += '<div class="sn-node ' + (ok ? 'own' : next ? 'next' : 'lock') + '" data-ach="' + a.id + '" style="grid-row:' + (r + 1) + ';grid-column:' + (c + 1) + '">' +
-      '<div class="sn-top"><span class="sn-n">' + a.id + '</span>' + (ok ? '<i class="codicon codicon-pass-filled"></i>' : next ? '<i class="codicon codicon-target"></i>' : '<i class="codicon codicon-lock"></i>') + '</div>' +
+      '<div class="sn-top"><span class="sn-n">' + achNo(a.id) + '</span>' + (ok ? '<i class="codicon codicon-pass-filled"></i>' : next ? '<i class="codicon codicon-target"></i>' : '<i class="codicon codicon-lock"></i>') + '</div>' +
       '<div class="sn-name">' + (show ? a.name : '???') + '</div>' +
       '<div class="sn-r">' + (show ? (a.reward ? a.reward : '기록 업적') : '앞 업적을 달성하면 보여요') + '</div></div>';
   });
@@ -905,10 +921,10 @@ document.addEventListener('mouseover', e => {
   const n = e.target.closest && e.target.closest('[data-ach]'); if (!n) { hoverBox.hidden = true; return; }
   const a = B.ACH.find(x => x.id === +n.dataset.ach); let last = -1; B.ACH.forEach((x, i) => { if (achHas(x.id)) last = i; });
   const i = B.ACH.indexOf(a), ok = achHas(a.id), show = ok || i <= last + 1;
-  if (!show) hoverBox.innerHTML = '<b>업적 ' + a.id + ' · ???</b><div class="muted">앞의 업적을 달성하면 이름과 조건이 보여요.</div>';
+  if (!show) hoverBox.innerHTML = '<b>업적 ' + achNo(a.id) + ' · ???</b><div class="muted">앞의 업적을 달성하면 이름과 조건이 보여요.</div>';
   else {
     const p = achProg(a.id);
-    hoverBox.innerHTML = '<b>업적 ' + a.id + ' · ' + a.name + '</b>' + (ok ? ' <span class="hv-ok">달성 ' + new Date(S.meta.ach[a.id]).toLocaleDateString('ko-KR') + '</span>' : '') +
+    hoverBox.innerHTML = '<b>업적 ' + achNo(a.id) + ' · ' + a.name + '</b>' + (ok ? ' <span class="hv-ok">달성 ' + new Date(S.meta.ach[a.id]).toLocaleDateString('ko-KR') + '</span>' : '') +
       '<div class="hv-row"><span class="k">조건</span>' + a.cond + '</div>' +
       (p && !ok ? '<div class="hv-row"><span class="k">진행</span>' + p + '</div>' : '') +
       '<div class="hv-row"><span class="k">보상</span><span>' + (a.gain && a.gain.length ? a.gain.join('<br>') : a.reward || '없음 (기록 업적)') + (a.soon ? ' <span class="soon">준비 중</span>' : '') + '</span></div>';
@@ -1080,6 +1096,7 @@ function macroTick(now) {
   if (!macro || busy || now < macro.next || exam) return;
   const M = S.meta.mac;
   if (S.lvl >= macro.target) {
+    S.meta.stat.macroGoal = 1;
     const nm = LV[S.lvl].name + '(+' + S.lvl + ')';
     if (M.done === 'store') {
       if (S.slots.length >= slotsMax()) { macroStop('보관함이 꽉 차서 멈췄어요 (' + nm + ' 도착)'); return; }
@@ -1318,14 +1335,17 @@ function renderPC() {
     const el = document.createElement('div'); el.className = 'slot' + (editing && editing.slotId === s.id ? ' sel' : ''); el.dataset.id = s.id;
     const ai = aiById[s.ai];
     el.innerHTML = `
-      <div class="slot-top"><img src="assets/${L.icon}" alt=""><div style="min-width:0"><div class="nm">${L.name}</div><div class="lv">+${s.lvl}</div></div></div>
+      <div class="slot-top"><img src="assets/${L.icon}" alt=""><div style="min-width:0"><div class="nm">${L.name}${s.sub ? ' <span class="union-tag" title="같은 언어 2개를 합친 칸 · AI 2명">연립 ×2</span>' : ''}</div><div class="lv">+${s.lvl}</div></div></div>
       <div class="meta"><span class="master">${isPassed(s.lvl) ? '<i class="codicon codicon-workspace-trusted"></i> 숙달된 언어' : ''}</span><span>1개당 ${won(handReward(s.lvl))}</span></div>
-      ${ai ? `<div class="ai-chip"><img src="assets/${ai.icon}" alt=""> ${ai.name} ${chipText(s, ai)}</div>${ai.id === 'claude_x' ? modelSelect(s) : ''}<div class="ai-line" data-line="${s.id}"></div>` : ''}
+      ${seatHTML(s, s.sub ? 1 : 0)}${s.sub ? seatHTML(s.sub, 2) : ''}
       <div class="acts">
         <button class="btn small" data-act="work"${hackRule('server') ? ' disabled title="해커톤 규칙: 직접 작업 금지"' : ''}><i class="codicon codicon-edit"></i> 작업하기</button>
-        ${ai ? '<button class="btn small" data-act="unai">AI 빼기</button>' : '<button class="btn small" data-act="ai"><i class="codicon codicon-copilot"></i> AI 붙이기</button>'}
-        ${s.lvl === 0 ? '<button class="btn small" data-act="sell" title="01 실행파일은 팔 수 없어요">버리기</button>' : `<button class="btn small" data-act="sell">${won(sellOf(s.lvl))}에 판매</button>`}
-        ${hasTech('synth') && s.lvl < TOP() && countSame(s.lvl) >= 3 ? '<button class="btn small" data-act="synth"><i class="codicon codicon-merge"></i> 3개 합성</button>' : ''}
+        ${ai ? '<button class="btn small" data-act="unai">AI 빼기' + (s.sub ? ' 1' : '') + '</button>' : '<button class="btn small" data-act="ai"><i class="codicon codicon-copilot"></i> AI 붙이기' + (s.sub ? ' 1' : '') + '</button>'}
+        ${s.sub ? (aiById[s.sub.ai] ? '<button class="btn small" data-act="unai2">AI 빼기 2</button>' : '<button class="btn small" data-act="ai2"><i class="codicon codicon-copilot"></i> AI 붙이기 2</button>') : ''}
+        ${s.lvl === 0 ? '<button class="btn small" data-act="sell" title="01 실행파일은 팔 수 없어요">버리기</button>' : `<button class="btn small" data-act="sell">${won(sellOf(s.lvl) * (s.sub ? 2 : 1))}에 판매</button>`}
+        ${canUnion(s) ? '<button class="btn small" data-act="union" title="같은 언어 2개를 한 칸으로 · AI 2명"><i class="codicon codicon-combine"></i> 연립</button>' : ''}
+        ${s.sub ? '<button class="btn small" data-act="split" title="다시 2칸으로 나누기"><i class="codicon codicon-split-horizontal"></i> 분리</button>' : ''}
+        ${LEGACY && hasTech('synth') && s.lvl < TOP() && countSame(s.lvl) >= 3 ? '<button class="btn small" data-act="synth"><i class="codicon codicon-merge"></i> 3개 합성</button>' : ''}
       </div>`;
     if (s.sleep) el.classList.add('asleep');
     el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => slotAction(s.id, b.dataset.act));
@@ -1343,6 +1363,13 @@ function renderPC() {
   }
   updateAiLines();
 }
+// AI 자리 하나 (연립 칸이면 1번·2번 자리)
+function seatHTML(x, n) {
+  const ai = aiById[x.ai];
+  if (!ai) return n ? '<div class="seat-empty"><span class="sn">' + n + '</span>AI 자리 비어 있음</div>' : '';
+  return '<div class="ai-chip">' + (n ? '<span class="sn">' + n + '</span>' : '') + '<img src="assets/' + ai.icon + '" alt=""> ' + ai.name + ' ' + chipText(x, ai) + '</div>' + (ai.id === 'claude_x' ? modelSelect(x) : '') + '<div class="ai-line" data-line="' + x.id + '"></div>';
+}
+const canUnion = (s) => !LEGACY && achHas(10) && !s.sub && S.slots.some(o => o !== s && !o.sub && o.lvl === s.lvl);
 function chipText(s, ai) {
   if (ai.id === 'simsimi_hot') return `독촉 중 <span class="muted">· 양옆 AI +${Math.round(ai.boost * 100)}%</span>`;
   if (s.sleep) return '<span class="zz">졸고 있음</span>';
@@ -1371,6 +1398,7 @@ function synth(lvl) {
   save(); renderAll(); renderEditor();
 }
 function removeSlot(id) {
+  const o = S.slots.find(x => x.id === id); if (o && o.sub) delete workers[o.sub.id];
   S.slots = S.slots.filter(x => x.id !== id); delete workers[id];
   if (editing && editing.slotId === id) editing = null;
 }
@@ -1380,9 +1408,9 @@ function slotAction(id, act) {
   if (act === 'work') { editing = { slotId: id, snip: pickSnip(s.lvl) }; play('click'); renderPC(); renderEditor(); tutEvent('work'); }
   else if (act === 'sell') {
     const L = LV[s.lvl], free = s.lvl === 0;
-    modal(free ? '버리기' : '판매 확인', (free ? `<b>${L.name}</b>을(를) 버릴까요? (돈은 안 나와요)` : `<b>${L.name}(+${s.lvl})</b>을(를) <b>${won(sellOf(s.lvl))}</b>에 팔까요?`) + (s.ai ? `<br><span class="muted">붙어 있던 ${aiById[s.ai].name}은(는) 대기 상태가 돼요.</span>` : ''),
+    modal(free ? '버리기' : '판매 확인', (free ? `<b>${L.name}</b>을(를) 버릴까요? (돈은 안 나와요)` : `<b>${L.name}(+${s.lvl})</b>을(를) <b>${won(sellOf(s.lvl))}</b>에 팔까요?`) + (s.sub ? '<br><span class="muted">연립 칸이라 2개 값이에요.</span>' : '') + (s.ai || (s.sub && s.sub.ai) ? '<br><span class="muted">붙어 있던 AI는 대기 상태가 돼요.</span>' : ''),
       [{ t: '취소' }, { t: free ? '버리기' : '판매', primary: true, fn: () => {
-        addMoney(sellOf(s.lvl)); removeSlot(id);
+        addMoney(sellOf(s.lvl) * (s.sub ? 2 : 1)); removeSlot(id);
         play(free ? 'drop' : 'coin'); save(); renderAll(); renderEditor();
       } }]);
   } else if (act === 'synth') {
@@ -1392,6 +1420,22 @@ function slotAction(id, act) {
       [{ t: '취소' }, { t: '합성', primary: true, fn: () => synth(s.lvl) }]);
   } else if (act === 'unai') { s.ai = null; delete workers[id]; play('click'); save(); renderAll(); }
   else if (act === 'ai') pickAI(s);
+  else if (act === 'ai2' && s.sub) pickAI(s.sub);
+  else if (act === 'unai2' && s.sub) { s.sub.ai = null; delete workers[s.sub.id]; play('click'); save(); renderAll(); }
+  else if (act === 'union' && canUnion(s)) {
+    // 같은 언어 하나를 이 칸의 2번 자리로 (붙어 있던 AI도 같이 옴)
+    const o = S.slots.filter(x => x !== s && !x.sub && x.lvl === s.lvl).sort((a, b) => (b.ai ? 1 : 0) - (a.ai ? 1 : 0))[0];
+    s.sub = { id: o.id, lvl: o.lvl, ai: o.ai, sleep: o.sleep, awake: o.awake, model: o.model };
+    S.slots = S.slots.filter(x => x !== o);
+    if (editing && editing.slotId === o.id) editing.slotId = s.id;
+    log('git merge  →  ' + LV[s.lvl].name + '(+' + s.lvl + ') 2개 연립 · AI 2명 자리 · 보관함 1칸 비움', 'ok');
+    play('success'); toast('연립 완료 · 보관함 1칸이 비었어요'); save(); renderAll(); renderEditor();
+  } else if (act === 'split' && s.sub) {
+    if (S.slots.length >= slotsMax()) { toast('보관함이 꽉 차서 분리할 수 없어요', true); return; }
+    const b = s.sub; delete s.sub;
+    S.slots.splice(S.slots.indexOf(s) + 1, 0, { id: b.id, lvl: b.lvl, ai: b.ai, sleep: b.sleep, awake: b.awake, model: b.model });
+    log(LV[s.lvl].name + '(+' + s.lvl + ') 연립 분리 → 2칸', 'dim'); play('click'); save(); renderAll();
+  }
 }
 function pickAI(slot) {
   const free = ALL_AIS.filter(a => !a.forge && aiOwned(a.id) - aiUsed(a.id) > 0);
@@ -1450,7 +1494,7 @@ function tick() {
   if (S.desk) { tutPosition(); return; }
   if ($('#lobby').hidden && !document.hidden) S.coT += dt;
   if (S.hack) { hackTick(); renderHackBar(); if (S.desk) return; }
-  for (const s of S.slots) {
+  for (const s of seats()) {
     const f = aiPerf(s); if (!f) continue;
     const a = f.a;
     if (a.id === 'simsimi_hot') { // 독촉 담당: 일은 안 하고 말만
@@ -1496,7 +1540,7 @@ function tick() {
 function updateAiLines() {
   document.querySelectorAll('[data-line]').forEach(el => {
     const w = workers[el.dataset.line];
-    const s = S.slots.find(x => x.id === +el.dataset.line);
+    const s = seats().find(x => x.id === +el.dataset.line);
     el.classList.toggle('zz', !!(s && s.sleep));
     if (s && s.sleep) { el.textContent = 'Zzz… 야근 피로로 조는 중 · [작업하기]로 코드를 쳐서 깨우세요'; return; }
     if (!w) { el.textContent = ''; return; }
@@ -1560,7 +1604,7 @@ function askExam(lvl) {
 function startExam(lvl, snips, limit) {
   if (countSame(lvl) < B.EXAM_FEE) return;
   // AI 안 붙은 것부터 시험료로 냄
-  const mine = S.slots.filter(s => s.lvl === lvl).sort((a, b) => (a.ai ? 1 : 0) - (b.ai ? 1 : 0)).slice(0, B.EXAM_FEE);
+  const mine = S.slots.filter(s => s.lvl === lvl && !s.sub).sort((a, b) => (a.ai ? 1 : 0) - (b.ai ? 1 : 0)).slice(0, B.EXAM_FEE);
   mine.forEach(s => removeSlot(s.id));
   exam = { lvl, snips, idx: 0, start: performance.now(), limit };
   play('build'); save(); renderAll(); renderExam();
@@ -1732,7 +1776,7 @@ function renderHire() {
 // 개발권 사기: 최고 언어 보관본 1개를 냄 (AI 안 붙은 것부터)
 function buyDev() {
   const T = TOP();
-  const s = S.slots.filter(x => x.lvl === T).sort((a, b) => (a.ai ? 1 : 0) - (b.ai ? 1 : 0))[0];
+  const s = S.slots.filter(x => x.lvl === T && !x.sub).sort((a, b) => (a.ai ? 1 : 0) - (b.ai ? 1 : 0))[0];
   if (!s) return;
   removeSlot(s.id); S.dev.tix++;
   play('buy'); log('개발권 구입 (' + LV[T].name + ' 보관본 1개)', 'ok'); toast('개발권 ' + S.dev.tix + '장 · 강화창 오른쪽 위에서 사용');
@@ -1744,7 +1788,7 @@ function renderShop() {
   const sec = (name, icon, color, note) => { const h = document.createElement('div'); h.className = 'sec-head'; h.style.setProperty('--c', color); h.innerHTML = tile(icon, color) + '<b>' + name + '</b>' + (note ? '<span class="muted">' + note + '</span>' : ''); list.appendChild(h); };
   // 아이템
   sec('아이템', 'package', '#c586c0');
-  const gp = B.GLASSES.price(S.runBest);
+  const gp = Math.round(B.GLASSES.price(S.runBest) * itemDisc());
   const g = document.createElement('div'); g.className = 'item';
   g.innerHTML = tile('sunglasses', '#c586c0') + '<div class="body"><div class="t">AI 안경</div><div class="d">시험에서 AI가 대신 쳐 줘요 · 한 글자 칠 때마다 ' + pctN(B.GLASSES.catchChar) + '% (블록 ' + pctN(B.GLASSES.catchBlock) + '%) 확률로 걸리면 1개 잃음</div></div>' +
     '<span class="own">보유 ' + S.items.glasses + '개</span>';
@@ -1758,7 +1802,7 @@ function renderShop() {
   // 초소형 카메라 (예전 테크트리 해금, LEGACY 꺼지면 안 보임)
   const cam = document.createElement('div');
   if (!LEGACY) { /* 안 보임 */ } else if (hasTech('camera')) {
-    const cp = B.CAMERA.price(S.runBest);
+    const cp = Math.round(B.CAMERA.price(S.runBest) * itemDisc());
     cam.className = 'item';
     cam.innerHTML = tile('device-camera', '#4ec9b0') + '<div class="body"><div class="t">초소형 카메라</div><div class="d">안경보다 덜 걸리고(글자마다 ' + pctN(B.CAMERA.catchChar) + '%, 블록 ' + pctN(B.CAMERA.catchBlock) + '%) 조금 빨라요</div></div><span class="own">보유 ' + S.items.camera + '개</span>';
     for (const n of [1, 5]) {
@@ -1780,13 +1824,13 @@ function renderShop() {
   } else {
     const have = Object.keys(S.items.skip).filter(i => S.items.skip[i] > 0).map(i => LV[i].name + ' ' + S.items.skip[i] + '장').join(' · ');
     sk.innerHTML = tile('debug-step-over', '#ce9178') + '<div class="body"><div class="t">스킵권</div><div class="d">' + (have ? '보유: ' + have : '보유 없음') + '</div></div>' +
-      '<select id="skipBuySel">' + passed.map(i => '<option value="' + i + '">' + LV[i].name + ' (+' + i + ') · ' + won(B.skipPrice(i)) + '</option>').join('') + '</select>';
+      '<select id="skipBuySel">' + passed.map(i => '<option value="' + i + '">' + LV[i].name + ' (+' + i + ') · ' + won(skipP(i)) + '</option>').join('') + '</select>';
     const btn = document.createElement('button'); btn.className = 'btn'; btn.textContent = '사기';
     const sel = sk.querySelector('select');
     if (shopSkipSel != null && passed.includes(shopSkipSel)) sel.value = shopSkipSel; else sel.value = passed[passed.length - 1];
-    const upd = () => { shopSkipSel = +sel.value; btn.dataset.price = B.skipPrice(+sel.value); btn.disabled = S.money < +btn.dataset.price; };
+    const upd = () => { shopSkipSel = +sel.value; btn.dataset.price = skipP(+sel.value); btn.disabled = S.money < +btn.dataset.price; };
     sel.onchange = upd; upd();
-    btn.onclick = () => { const i = +sel.value, p = B.skipPrice(i); if (S.money < p) return; S.money -= p; S.items.skip[i] = (S.items.skip[i] || 0) + 1; play('buy'); toast(LV[i].name + ' 스킵권 구입 · 강화창에서 사용'); save(); renderAll(); };
+    btn.onclick = () => { const i = +sel.value, p = skipP(i); if (S.money < p) return; S.money -= p; S.items.skip[i] = (S.items.skip[i] || 0) + 1; play('buy'); toast(LV[i].name + ' 스킵권 구입 · 강화창에서 사용'); save(); renderAll(); };
     sk.appendChild(btn);
   }
   list.appendChild(sk);
@@ -1810,8 +1854,9 @@ function renderShop() {
     const el = document.createElement('div'); el.className = 'item' + (i === cur ? ' owned' : '') + (i < cur ? ' locked' : '') + (i > cur + 1 ? ' far' : '');
     el.innerHTML = mk(t, i);
     if (i > cur) {
-      const btn = document.createElement('button'); btn.className = 'btn'; btn.textContent = won(t.price);
-      if (i === cur + 1 && !hackRule('potato')) { btn.dataset.price = t.price; btn.onclick = () => { if (S.money < t.price) return; S.money -= t.price; buy(i, t); play('buy'); save(); renderAll(); }; }
+      const tp = Math.round(t.price * itemDisc());
+      const btn = document.createElement('button'); btn.className = 'btn'; btn.innerHTML = (tp < t.price ? '<s class="muted">' + won(t.price) + '</s> ' : '') + won(tp);
+      if (i === cur + 1 && !hackRule('potato')) { btn.dataset.price = tp; btn.onclick = () => { if (S.money < tp) return; S.money -= tp; buy(i, t); play('buy'); save(); renderAll(); }; }
       else { btn.disabled = true; btn.title = hackRule('potato') ? '해커톤 규칙: 컴퓨터 못 바꿈' : '앞 단계부터 사야 해요'; }
       el.appendChild(btn);
     }
