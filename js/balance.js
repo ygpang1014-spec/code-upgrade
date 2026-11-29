@@ -110,36 +110,146 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'hire',  name: 'AI 고용비 할인', icon: 'tag',       color: '#e5c07b', vals: [0, 25, 45, 60],     costs: [1, 5, 20],    fmt: v => v ? '-' + v + '%' : '없음', desc: '고용상점 AI 가격' },
     { id: 'start', name: '시작 언어',     icon: 'debug-step-over', color: '#3b8eea', vals: [0, 2, 4, 6],  costs: [3, 12, 50],   fmt: v => v ? '+' + v + '부터' : '실행파일부터', desc: '새 회사 시작 단계' },
   ];
-  // ---------- 업적 (순서대로 보임: 마지막으로 달성한 것 다음 1개까지 이름 공개) ----------
+  // ---------- 업적: 진행(prog) · 해커(hack, 별 stars) · 히든(hidden) · 새 경험(exp) ----------
+  // 순서와 상관없이 조건을 채우면 달성. 화면엔 종류마다 '달성한 것 중 가장 뒤 + 1칸'까지만 이름 공개
+  // 진행 업적 보상은 다음 회사부터 적용
+  const P = (id, name, cond, gain, x) => Object.assign({ id, kind: 'prog', name, cond, reward: gain.join(' · '), gain }, x);
+  const H = (id, name, cond, stars) => ({ id, kind: 'hack', name, cond, stars, reward: '★' + stars, gain: ['해커 스타 ★' + stars] });
+  const X = (id, name, cond) => ({ id, kind: 'exp', name, cond, reward: '', gain: [] });
   const ACH = [
-    { id: 1,  name: '첫 출근',          cond: '튜토리얼 끝내기',               reward: '시작 시 사람 +1', gain: ['시작 시 사람 +1'] },
-    { id: 2,  name: '블록에서 텍스트로', cond: '파이썬 도달',                   reward: '' },
-    { id: 3,  name: '자격증',           cond: '처음으로 숙달 시험 합격',        reward: '시험 시간 +20%', gain: ['시험 시간 +20%'] },
-    { id: 4,  name: '팀 빌딩',          cond: '한 회사에서 AI 3명 고용',        reward: 'AI 속도 +10%', gain: ['AI 속도 +10%'] },
-    { id: 5,  name: 'git이 살렸다',      cond: 'git 백업으로 파괴 막기',         reward: '강화 성공 +2%p', gain: ['강화 성공 +2%p'] },
-    { id: 6,  name: '중급 개발자',       cond: 'Go 도달',                       reward: '' },
-    { id: 7,  name: '연구소 설립',       cond: '처음으로 하스켈 도달',           reward: '' },
-    { id: 8,  name: '첫 핵심기술',       cond: '핵심기술 처음 만들기',           reward: '' },
-    { id: 9,  name: '첫 매각',          cond: '회사 처음 매각',                 reward: '새 언어 +17 · 시작 직원 라마 · 해커톤 · 배경 화면',
-      gain: ['새 언어 +17', '시작 직원: 사람 → 라마', '해커톤', '배경 화면: 별이 빛나는 밤'] },
-    { id: 18, name: '알아서 해 줘',      cond: '강화 매크로로 목표 도달',        reward: '아이템 가격 -20%', gain: ['아이템 가격 -20%'] },
-    { id: 10, name: '연쇄 창업가',       cond: '회사 2번 매각',                  reward: '새 언어 +18', gain: ['새 언어 +18'] },
-    { id: 11, name: '대기업',           cond: '회사 3번 매각',                  reward: '새 언어 +19', gain: ['새 언어 +19'] },
-    { id: 12, name: '스피드런',          cond: '회사를 10분 안에 매각',          reward: '자동 고용', gain: ['자동 고용'], soon: true },
-    { id: 13, name: '연구원',           cond: '연구 10번 성공',                 reward: '연구 성공 +5%p', gain: ['연구 성공 +5%p'] },
-    { id: 15, name: '해커',             cond: '해커톤 3개 클리어',              reward: '보관함 +2칸', gain: ['보관함 +2칸'] },
-    { id: 17, name: '말로 코딩',         cond: '회사 4번 매각',                  reward: '새 언어 +20', gain: ['새 언어 +20 (마지막)'] },
+    P('tut',     '첫 출근',          '튜토리얼 끝내기',                ['사람 1명 데리고 시작']),
+    P('cert',    '자격증',           '처음으로 숙달',                  ['HTML까지 숙달하고 시작']),
+    P('go',      '중급 개발자',       'Go 도달',                        ['컴퓨터 등급 유지']),
+    P('sale1',   '첫 매각',          '회사 처음 매각',                 ['새 언어 +17', '해커톤 1차 (3개)', '데이터센터']),
+    P('sale2',   '중견 기업',         '회사 2번 매각',                  ['새 언어 +18']),
+    P('sale3',   '대기업',           '회사 3번 매각',                  ['새 언어 +19']),
+    P('sale4',   '말로 코딩',         '회사 4번 매각',                  ['새 언어 +20 (마지막)']),
+    P('hack1',   '해커톤 첫 우승',    '해커톤 1개 우승',                ['클로드 1명 데리고 시작', '해커톤 2차 (3개)']),
+    P('perf2',   '성과급',           '연구 성과(핵심기술 2개) 구매',   ['AI 안경 3개 들고 시작']),
+    P('dc1',     '데이터센터 I',      '연산력 누적 1만',                ['연산력 채굴 영구 ×2']),
+    P('dc2',     '데이터센터 II',     '연산력 누적 10만',               ['연산력 채굴 영구 ×4']),
+    P('dc3',     '데이터센터 III',    '연산력 누적 100만',              ['연산력 채굴 영구 ×8']),
+    P('gpu3',    '데이터센터 확장',   '한 회사에서 GPU 3개 구매',       ['시작 언어 +2단계']),
+    P('hack3',   '해커톤 단골',       '해커톤 3번 우승',                ['숙달 전부 유지', '해커톤 3차 (2개)']),
+    P('sec',     '보안 강화',         'git 백업 50번 사용',             ['무료 git 백업 3회 들고 시작']),
+    P('gpu5',    '하이퍼스케일',      '한 회사에서 GPU 5종 전부',       ['보급형 GPU 1개 꽂고 시작']),
+    P('perf4',   '대량 생산',         '연구 성과(핵심기술 4개) 구매',   ['시작 언어 +4단계']),
+    P('lab30',   '연구소 확장',       '연구 30번 성공',                 ['연산력 500 들고 시작']),
+    P('poly',    '언어 박사',         '모든 언어 숙달',                 ['최고 언어 스킵권 2장 들고 시작']),
+    P('hackAll', '해커톤 정복',       '해커톤 전부 우승',               ['AI 전부 유지']),
+    P('fast15',  '스피드 경영',       '15분 안에 매각',                 ['최고 언어 스킵권 1장 더 들고 시작']),
+    P('mine50',  '데이터센터 이사',   '한 회사에서 연산력 50만 채굴',   ['매각해도 연산력 25% 남김']),
+    P('ext10',   '추출 장인',         '한 회사에서 기술 추출 10번',     ['시작 언어 +6단계']),
+    P('rack3',   '랙 이전',          'GPU 5종 전부 구매 3번',          ['GPU 1개 골라서 유지']),
+    P('rack5',   '데이터센터 이전',   'GPU 5종 전부 구매 5번',          ['GPU 전부 유지']),
+    P('myth',    '창업 신화',         '한국어 도달 + 저장함 200개',     ['다음 장 준비 중'], { soon: true }),
+    // 해커 업적: 어려움, 보상은 스타 (라이브러리 레벨업에 씀)
+    H('kb1', '키보드 워리어 I',   '분당 250타',                        1),
+    H('kb2', '키보드 워리어 II',  '분당 350타',                        2),
+    H('kb3', '키보드 워리어 III', '분당 450타',                        4),
+    H('nt1', '무오타 I',          '오타 없이 코드 50개 연속',          2),
+    H('nt2', '무오타 II',         '오타 없이 코드 200개 연속',         4),
+    H('st1', '연속 성공 I',       '강화 15번 연속 성공',               1),
+    H('st2', '연속 성공 II',      '강화 30번 연속 성공',               3),
+    H('low3', '저확률 사냥꾼',    '성공 25% 이하 3번 연속 성공',        4),
+    H('nobk', '노 백업 하스켈',   'git 백업 없이 하스켈 도달 (한 회사)', 4),
+    H('noboom', '무파괴 회사',    '파괴 0번으로 매각',                 5),
+    H('phoenix', '불사조',        '하스켈 파괴 후 10분 안에 다시 하스켈', 2),
+    H('sp1', '스피드런 I',        '10분 안에 매각',                    2),
+    H('sp2', '스피드런 II',       '5분 안에 매각',                     4),
+    H('sp3', '스피드런 III',      '2분 안에 매각',                     8),
+    H('first30', '첫 회사 30분 컷', '첫 회사를 30분 안에 매각',         5),
+    H('bare', '맨손 경영',        'AI 없이 매각',                      5),
+    H('cheap', '짠돌이',          '컴퓨터 안 사고 매각',               4),
+    H('mini', '미니멀리스트',     '언어 보관 5번 이하로 매각',         3),
+    H('nogpu', '노 GPU',          'GPU 없이 핵심기술 8개로 매각',      4),
+    H('barehack', '맨몸 해커톤',  '라이브러리 없이 해커톤 우승',       3),
+    H('lab3', '연구 대박',        '연구 3번 연속 성공',                3),
+    H('lab100', '연구 장인',      '연구 100번 성공',                   3),
+    H('boom4', '기술 폭발',       '연구 한 번에 핵심기술 4개 이상',    2),
+    H('rich1', '억만장자',        '돈 1억',                            1),
+    H('rich2', '조만장자',        '돈 1조',                            3),
+    H('collect', '언어 수집가',   '모든 언어 보관',                    2),
+    H('dream', '드림팀',          'AI 종류 전부 고용',                 2),
+    H('ace5', '만점 연속',        '시험 만점 5번 연속',                3),
+    H('hackfast', '해커톤 완벽',  '제한 시간 절반 안에 해커톤 우승',   3),
+    // 히든: 달성 전엔 ???, 보상은 꾸미기
+    { id: 'unlucky', kind: 'hidden', name: '불운의 개발자', cond: '하스켈 3번 연속 파괴', reward: '칭호: 불운의 개발자', gain: ['칭호: 불운의 개발자'] },
+    { id: 'simlove', kind: 'hidden', name: '심심이 사랑',   cond: '심심이만 고용하고 매각', reward: '심심이 왕관', gain: ['심심이 왕관'] },
+    { id: 'ace10',   kind: 'hidden', name: '만점 장인',     cond: '시험 만점 10번',        reward: '배경 화면: 별이 빛나는 밤', gain: ['배경 화면: 별이 빛나는 밤'] },
+    // 새 경험: 보상 없음, 처음 해 보는 일마다
+    X('e_enh', 'Hello, World!', '첫 강화'),
+    X('e_boom', 'Segmentation fault', '첫 파괴'),
+    X('e_store', 'git add .', '첫 보관'),
+    X('e_sell', 'npm publish', '첫 판매'),
+    X('e_hire', '페어 프로그래밍', '첫 AI 고용'),
+    X('e_pc', 'sudo apt upgrade', '첫 컴퓨터 구매'),
+    X('e_exam', '코딩 테스트', '첫 시험 응시'),
+    X('e_bk', 'git commit -m "wip"', '첫 git 백업'),
+    X('e_skip', 'git checkout', '첫 스킵권'),
+    X('e_glass', '오픈북 시험', '첫 AI 안경'),
+    X('e_caught', '부정행위 감지됨', '첫 안경 적발'),
+    X('e_dev', 'Jira 티켓 발급', '첫 개발권'),
+    X('e_labfail', 'It works on my machine', '첫 연구 실패'),
+    X('e_core', '특허 출원', '첫 핵심기술'),
+    X('e_vault', 'Ctrl+S', '첫 저장'),
+    X('e_desk', 'C:\\Users\\Desktop', '바탕화면 첫 방문'),
+    X('e_folder', '레거시 코드 열람', '컴퍼니 폴더 열어 보기'),
+    X('e_seed', '시리즈 A', '시드 첫 구매'),
+    X('e_co2', 'v2.0 출시', '두 번째 회사 세우기'),
+    X('e_gpu', 'RTX ON', '첫 GPU'),
+    X('e_full', '전기 요금 고지서', '첫 풀가동'),
+    X('e_ext', '리버스 엔지니어링', '첫 기술 추출'),
+    X('e_perf', 'KPI 달성', '연구 성과 첫 구매'),
+    X('e_vault2', '백업은 생활', '저장함 첫 직접 저장'),
+    X('e_hack', '무박 2일', '첫 해커톤 참가'),
+    X('e_lib', 'npm install', '라이브러리 첫 장착'),
+    X('e_macro', 'while (true)', '강화 매크로 첫 사용'),
+    X('e_union', 'git merge', '첫 언어 연립'),
   ];
-  // ---------- 해커톤: 규칙이 붙은 임시 회사. 시드 없음, 클리어하면 영구 보상. need = 매각 횟수 ----------
+  const ACH_KINDS = [
+    { k: 'prog',   name: '진행',    icon: 'trophy-cup', color: '#e5c07b' },
+    { k: 'hack',   name: '해커',    icon: 'star-full',  color: '#c0c6cf' },
+    { k: 'hidden', name: '히든',    icon: 'question',   color: '#c586c0' },
+    { k: 'exp',    name: '새 경험', icon: 'circle-filled', color: '#8a8a8a' },
+  ];
+  // 업적 예전 번호(v4.0~4.1) → 새 id
+  const ACH_OLD = { 1: 'tut', 3: 'cert', 6: 'go', 9: 'sale1', 10: 'sale2', 11: 'sale3', 17: 'sale4' };
+  // 진행 업적 '시작 언어' 보상 (가장 높은 것 하나)
+  const ACH_START = [['ext10', 6], ['perf4', 4], ['gpu3', 2]];
+  const DC_MULT = [['dc3', 8], ['dc2', 4], ['dc1', 2]];
+
+  // ---------- 데이터센터 (첫 매각 뒤 회사에서 열림). 매각하면 연산력·GPU 초기화 ----------
+  const DC = {
+    rate: 1,            // 기본 채굴: 연산력/초
+    gpuBoost: 0.2,      // GPU 1개당 채굴 +20%
+    fullMult: 3,        // 풀가동 배수
+    // 풀가동 전기세(원/초), 산 GPU 수 0~5개. 설계 초안은 50/250/1천/5천/2.5만/10만 → 시뮬로 낮춤 (GPU 살 때쯤 수입의 40~60%)
+    bill: [30, 150, 600, 2000, 6000, 15000],
+    // n번째 GPU 값: [최고 언어보다 몇 단계 아래, 보관본 개수] (하스켈 기준 자바 2 → C# 2 → Go 2 → 타입스크립트 2 → 하스켈 1)
+    gpuCost: [[8, 2], [6, 2], [4, 2], [2, 2], [0, 1]],
+    extract: { base: 300, mult: 2 },   // 기술 추출: 개발권 1장, 쓸 때마다 2배
+    perf: [2000, 10000, 50000],        // 연구 성과: 연구 1번 성공에 핵심기술 2 → 3 → 4개
+    keepPower: 0.25,                   // 데이터센터 이사: 매각해도 25% 남김
+  };
+  const GPUS = [
+    { id: 'basic',   name: '보급형 GPU',       color: '#8fd16a', desc: '강화 비용 −10%',                    v: 0.1 },
+    { id: 'gaming',  name: '게이밍 GPU',       color: '#f14c4c', desc: '직접 작업 수입 +50%',               v: 0.5 },
+    { id: 'ws',      name: '워크스테이션 GPU', color: '#3b8eea', desc: 'AI 속도 +30%',                      v: 0.3 },
+    { id: 'accel',   name: 'AI 가속기',        color: '#c586c0', desc: '연구 성공 확률 +10%p',              v: 10 },
+    { id: 'quantum', name: '양자 코프로세서',  color: '#4fc1ff', desc: '연구 성공 시 25% 확률로 핵심기술 +1', v: 0.25 },
+  ];
+  // ---------- 해커톤: 규칙이 붙은 임시 회사. 시드 없음, 클리어하면 영구 보상. need = 열어 주는 진행 업적 ----------
+  const HACK_NEED = { sale1: '첫 매각', hack1: '해커톤 첫 우승', hack3: '해커톤 단골' };
   const HACKS = [
-    { id: 'hand',     name: '손코딩 대회',   need: 1, icon: 'keyboard',       color: '#ce9178', rule: 'AI 고용·사용 금지',                  goal: { lvl: 12 },  reward: '손 수입 ×1.5', gain: ['손 수입 ×1.5'] },
-    { id: 'potato',   name: '동아리방 똥컴', need: 1, icon: 'vm',             color: '#3b8eea', rule: '보관함 3칸 고정 (컴퓨터 못 바꿈)',     goal: { lvl: 12 },  reward: '보관함 +1칸 · 자동 판매', gain: ['보관함 +1칸', '자동 판매'], soon: '자동 판매' },
-    { id: 'nobackup', name: '백업 없는 밤',  need: 1, icon: 'git-commit',     color: '#f48771', rule: 'git 백업 금지',                      goal: { lvl: 14 },  reward: '파괴 시 30% 한 단계만 하락', gain: ['파괴 시 30% 한 단계만 하락'] },
-    { id: 'timer12',  name: '12시간 해커톤', need: 3, icon: 'watch',          color: '#dcdcaa', rule: '제한 시간 12분', limit: 720,          goal: { top: true }, reward: '강화 매크로 목표 예약', gain: ['강화 매크로 목표 예약'], soon: true },
-    { id: 'server',   name: '서버 다운',     need: 3, icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 · 사람 1명 지급', goal: { lvl: 14 }, reward: '라이브러리 Daemon', gain: ['라이브러리 Daemon'], soon: true },
-    { id: 'bugbomb',  name: '버그 폭탄',     need: 3, icon: 'bug',            color: '#f14c4c', rule: '파괴 확률 ×2',                       goal: { top: true }, reward: '파괴 확률 -20%', gain: ['파괴 확률 -20%'] },
-    { id: 'nocheat',  name: '컨닝 금지',     need: 5, icon: 'eye-closed',     color: '#c586c0', rule: 'AI 안경 금지 · 시험 시간 -30%',       goal: { pass: 5 },  reward: '자동 시험', gain: ['자동 시험'], soon: true },
-    { id: 'race',     name: '기술 경쟁',     need: 5, icon: 'beaker',         color: '#4fc1ff', rule: '연구 성공 확률 절반 (핵심기술 한도 최소 2)', goal: { core: 2 }, reward: '연구 성공 +5%p', gain: ['연구 성공 +5%p'] },
+    { id: 'hand',     name: '손코딩 대회',   need: 'sale1', icon: 'keyboard',       color: '#ce9178', rule: 'AI 고용·사용 금지',                  goal: { lvl: 12 },  reward: '손 수입 ×1.5', gain: ['손 수입 ×1.5'] },
+    { id: 'potato',   name: '동아리방 똥컴', need: 'sale1', icon: 'vm',             color: '#3b8eea', rule: '보관함 3칸 고정 (컴퓨터 못 바꿈)',     goal: { lvl: 12 },  reward: '보관함 +1칸 · 자동 판매', gain: ['보관함 +1칸', '자동 판매'], soon: '자동 판매' },
+    { id: 'nobackup', name: '백업 없는 밤',  need: 'sale1', icon: 'git-commit',     color: '#f48771', rule: 'git 백업 금지',                      goal: { lvl: 14 },  reward: '파괴 시 30% 한 단계만 하락', gain: ['파괴 시 30% 한 단계만 하락'] },
+    { id: 'timer12',  name: '12시간 해커톤', need: 'hack1', icon: 'watch',          color: '#dcdcaa', rule: '제한 시간 12분', limit: 720,          goal: { top: true }, reward: '강화 매크로 목표 예약', gain: ['강화 매크로 목표 예약'], soon: true },
+    { id: 'server',   name: '서버 다운',     need: 'hack1', icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 · 사람 1명 지급', goal: { lvl: 14 }, reward: '라이브러리 Daemon', gain: ['라이브러리 Daemon'], soon: true },
+    { id: 'bugbomb',  name: '버그 폭탄',     need: 'hack1', icon: 'bug',            color: '#f14c4c', rule: '파괴 확률 ×2',                       goal: { top: true }, reward: '파괴 확률 -20%', gain: ['파괴 확률 -20%'] },
+    { id: 'nocheat',  name: '컨닝 금지',     need: 'hack3', icon: 'eye-closed',     color: '#c586c0', rule: 'AI 안경 금지 · 시험 시간 -30%',       goal: { pass: 5 },  reward: '자동 시험', gain: ['자동 시험'], soon: true },
+    { id: 'race',     name: '기술 경쟁',     need: 'hack3', icon: 'beaker',         color: '#4fc1ff', rule: '연구 성공 확률 절반 (핵심기술 한도 최소 2)', goal: { core: 2 }, reward: '연구 성공 +5%p', gain: ['연구 성공 +5%p'] },
   ];
   // ---------- 핵심기술 저장함: 누적 개수(n)마다 사내 도구 (매각해도 유지, 다음 회사부터 적용) ----------
   const VAULT_TOOLS = [
@@ -154,7 +264,7 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'autolab',  n: 150, name: '자동 연구',        icon: 'beaker',           color: '#4fc1ff', desc: '개발권·연구비 있으면 연구', soon: true },
     { id: 'autoco',   n: 200, name: '자동 매각',        icon: 'briefcase',        color: '#f14c4c', desc: '조건이 되면 저장·매각·새 회사', soon: true },
   ];
-  const LANG_ACH = [9, 10, 11, 17];   // 매각 1·2·3·4번째마다 최고 언어 +1 (+17 브레인퍽 → +20 한국어)
+  const LANG_ACH = ['sale1', 'sale2', 'sale3', 'sale4'];   // 매각 1·2·3·4번째마다 최고 언어 +1 (+17 브레인퍽 → +20 한국어)
 
   // ---------- 예전 졸업 시스템 (꺼짐) ----------
   // 졸업·학점 상점·테크트리·라이브러리·진화 AI. 코드는 남겨 두고 LEGACY_GRAD로 끔 (나중에 보상으로 다시 쓸 것)
@@ -260,6 +370,6 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   const FSKIP_COST = [2, 3, 4, 6, 8];
   for (let n = 1; n <= 5; n++) TECH.push({ id: 'fskip' + n, lane: 'item', r: n - 1, c: 1, name: '무료 스킵 +' + n, icon: 'debug-step-over', cost: FSKIP_COST[n - 1], need: n > 1 ? ['fskip' + (n - 1)] : [], desc: '+' + n + '까지 공짜·무제한' });
 
-  const api = { BASE_TOP, CLIMB_MS, VAULT_TOOLS, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
+  const api = { BASE_TOP, CLIMB_MS, VAULT_TOOLS, ACH_KINDS, ACH_OLD, ACH_START, DC_MULT, DC, GPUS, HACK_NEED, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
   if (typeof module !== 'undefined') module.exports = api; else root.BAL = api;
 })(this);

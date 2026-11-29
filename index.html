@@ -58,6 +58,7 @@
       <button data-view="exam" title="시험"><i class="codicon codicon-mortar-board"></i><span>시험</span></button>
       <button data-view="hire" title="고용상점"><i class="codicon codicon-person-add"></i><span>고용</span></button>
       <button data-view="shop" title="아이템 상점"><i class="codicon codicon-package"></i><span>아이템</span></button>
+      <button data-view="dc" id="navDc" title="데이터센터" hidden><i class="codicon codicon-server"></i><span>데이터센터</span></button>
       <button data-view="grad" title="졸업"><i class="codicon codicon-rocket"></i><span>졸업</span></button>
       <button data-view="lib" title="라이브러리"><i class="codicon codicon-library"></i><span>라이브러리</span></button>
       <button data-view="ach" title="업적"><svg class="act-svg" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path id="achNavPath"/></svg><span>업적</span></button>
@@ -205,6 +206,11 @@
     </section>
 
     <!-- 회사 매각 -->
+    <section class="view" id="view-dc">
+      <div class="tabs"><div class="tab on"><i class="codicon codicon-server"></i>datacenter</div></div>
+      <div class="list" id="dcView"></div>
+    </section>
+
     <section class="view" id="view-sale">
       <div class="tabs"><div class="tab on"><i class="codicon codicon-briefcase"></i>회사 매각</div></div>
       <div class="list" id="saleView"></div>
