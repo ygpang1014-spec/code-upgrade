@@ -1401,3 +1401,7 @@ body.kb-open #app { height: calc(100dvh - var(--kbh, 0px)); }
 .kb-sym { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; align-content: start; }
 .kb-sym button { height: 46px; }
 @media (max-width: 760px) { .pad-kb { flex-direction: column; } .kb-sym { grid-template-columns: repeat(10, 1fr); } .pad-kb button { height: 40px; } }
+
+/* 효과음 크기 */
+.vol-row input[type=range] { width: 180px; accent-color: var(--accent); }
+.vol-row b { min-width: 40px; font-weight: 400; color: var(--text); }

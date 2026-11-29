@@ -85,39 +85,35 @@ function won(n) {
 
 // ---------- 소리 ----------
 const SFX = {};
-['success', 'fail', 'boom', 'boom2', 'click', 'key', 'buy', 'glitch', 'build', 'coin', 'drop', 'store'].forEach(n => {
-  const a = new Audio(`assets/sfx/${n}.ogg`); a.preload = 'auto'; SFX[n] = a;
+['success', 'fail', 'boom', 'click', 'key', 'buy', 'glitch', 'build', 'coin', 'drop', 'store'].forEach(n => {
+  const a = new Audio(`assets/sfx/${n}.wav`); a.preload = 'auto'; SFX[n] = a;
 });
-const VOL = { key: .25, glitch: .25, build: .35, coin: .45, boom2: .7 };
+const VOL = { key: .25, glitch: .25, build: .45, coin: .45, success: .55, fail: .5, boom: .55 };
+// 효과음 크기 (설정, 기기마다 저장) 0~1
+let sfxVol = .7; try { const v = localStorage.getItem('lang-upgrade-vol'); if (v != null) sfxVol = Math.max(0, Math.min(1, +v)); } catch (e) {}
 // 웹 오디오: 소리를 한 번만 풀어 두고 재생할 때마다 가볍게 꺼내 씀
-// (오디오 태그를 매번 복제하면 아이패드 사파리에서 연타할 때 화면이 멈춤). 사파리는 ogg를 못 읽을 수 있어 wav로
+// (오디오 태그를 매번 복제하면 아이패드 사파리에서 연타할 때 화면이 멈춤). 사파리도 읽는 wav
 let actx = null; const SBUF = {};
 // 조작 방식: PC / 패드 (기기마다 따로 저장, 로비·설정에서 고름)
 let padMode = false; try { padMode = localStorage.getItem('lang-upgrade-input') === 'pad'; } catch (e) {}
 try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
 if (actx && location.protocol !== 'file:') {
-  const ext = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'wav';
-  Object.keys(SFX).forEach(n => fetch(`assets/sfx/${n}.${ext}`).then(r => r.arrayBuffer())
+  Object.keys(SFX).forEach(n => fetch(`assets/sfx/${n}.wav`).then(r => r.arrayBuffer())
     .then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => { SBUF[n] = buf; }).catch(() => {}));
   const wake = () => { if (actx.state !== 'running') actx.resume().catch(() => {}); };
   document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true);
 }
-// 너무 긴 소리는 앞부분만 (강화 결과가 0.42초 만에 나옴)
-const SFX_CUT = { build: .45 };
 function play(n, rate = 1, vol = 1) {
-  if (!S.sound || (n === 'key' && !S.keySound)) return;
+  if (!S.sound || !sfxVol || (n === 'key' && !S.keySound)) return;
   try {
-    const buf = SBUF[n], v = (VOL[n] ?? .6) * vol, cut = SFX_CUT[n];
+    const buf = SBUF[n], v = (VOL[n] ?? .6) * vol * sfxVol;
     if (buf) {
       if (actx.state !== 'running') actx.resume().catch(() => {});
-      const s = actx.createBufferSource(), g = actx.createGain(), t = actx.currentTime;
+      const s = actx.createBufferSource(), g = actx.createGain();
       s.buffer = buf; s.playbackRate.value = rate; g.gain.value = v;
-      s.connect(g); g.connect(actx.destination); s.start();
-      if (cut) { g.gain.setValueAtTime(v, t + cut * .6); g.gain.linearRampToValueAtTime(0, t + cut); s.stop(t + cut + .02); }
-      return;
+      s.connect(g); g.connect(actx.destination); s.start(); return;
     }
     const a = SFX[n].cloneNode(); a.volume = Math.min(1, v); a.playbackRate = rate; a.play().catch(() => {});
-    if (cut) setTimeout(() => a.pause(), cut * 1000);
   } catch (e) {}
 }
 // AI가 코드 하나 끝낼 때: 작은 동전 소리 (여럿이 일하면 겹쳐서 짤랑짤랑, 너무 붙으면 건너뜀)
@@ -1986,7 +1982,7 @@ function enhance() {
         const fallTo = undoTo(S.lvl); insure(S.lvl);
         if (macros[S.fw]) { macros[S.fw].st.boom++; if (MS(S.fw).boom === 'stop') macroStop(L.name + '(+' + S.lvl + ') 파괴', S.fw); }
         log(`${L.name}(+${S.lvl})이(가) 날아갔습니다. ` + (fallTo ? `운 좋게 ${LV[fallTo].name}(+${fallTo})까지만 내려갑니다. (Undo)` : '실행파일부터 다시 시작합니다.'), 'bad');
-        play('boom'); play('boom2');
+        play('boom');
         retrigger(card, 'shake'); retrigger(card, 'boom-flash');
         icon.classList.add('dead');
         const sb = document.querySelector('.statusbar'); sb.classList.add('boom');
@@ -3164,6 +3160,9 @@ function renderSettings() {
   $('#bestInfo').textContent = `최고 단계 +${S.best.lvl} (${LV[S.best.lvl].name}) · 최고 총자산 ${won(S.best.total)} · 강화 ${S.stats.tries}번 · 폭발 ${S.stats.booms}번 · 확률 뚫기 ${S.stats.lucky}번`;
 }
 $('#optSound').onchange = e => { S.sound = e.target.checked; save(); };
+$('#optVol').value = Math.round(sfxVol * 100); $('#optVolN').textContent = Math.round(sfxVol * 100) + '%';
+$('#optVol').oninput = e => { sfxVol = e.target.value / 100; $('#optVolN').textContent = e.target.value + '%'; try { localStorage.setItem('lang-upgrade-vol', sfxVol); } catch (er) {} };
+$('#optVol').onchange = () => play('success');
 $('#optKey').onchange = e => { S.keySound = e.target.checked; save(); };
 // --- 개발자 모드 (테스트용) ---
 // 비밀번호는 SHA-256으로만 저장 (공개해도 비번이 안 보이게)
