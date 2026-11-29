@@ -114,7 +114,8 @@ const vaultN = () => S.desk ? S.meta.vault : S.hack ? 0 : S.vaultOn;
 const vaultHas = (id) => vaultN() >= VT_BY[id].n;
 // achGot = 달성함, achHas = 효과 적용 중. 회사 안에서는 그 회사를 시작할 때 달성해 둔 것만 적용 (바탕화면에선 다음 회사 기준)
 function achGot(id) { return !!(S.meta.ach && S.meta.ach[id]); }
-function achHas(id) { return achGot(id) && (S.desk || !!S.achOn[id]); }
+// 해커톤은 첫 회사와 같은 맨몸 상태: 업적 효과도 꺼짐
+function achHas(id) { return achGot(id) && (S.desk || (!S.hack && !!S.achOn[id])); }
 const SEED_BY = Object.fromEntries(B.SEED_UP.map(u => [u.id, u]));
 const seedOwn = (id) => Math.min((S.meta.seedUp || {})[id] || 0, SEED_BY[id].max);       // 산 레벨
 const seedLv = (id) => S.hack && !S.desk ? 0 : seedOwn(id);                               // 지금 적용 중 (해커톤 중엔 꺼짐)
@@ -591,13 +592,13 @@ function startRun(key, hack) {
   const vPrev = S.meta.vaultTipAt || 0; S.vaultOn = S.meta.vault;
   if (!hack) { S.meta.vaultTipAt = S.vaultOn; for (const t of B.VAULT_TOOLS) if (t.n > vPrev && t.n <= S.vaultOn) tipLater(VAULT_TIPS[t.id] || autoTip(t)); }
   if (S.meta.sales) S.meta.tips.achRev = 1;
-  for (const id of S.meta.nextTips.splice(0)) if (ACH_TIPS[id]) tipLater(ACH_TIPS[id]);
+  if (!hack) for (const id of S.meta.nextTips.splice(0)) if (ACH_TIPS[id]) tipLater(ACH_TIPS[id]);
   startBonus(hack);
   if (hackRule('server')) S.ais.human = Math.max(1, S.ais.human || 0);
   editing = null; exam = null; macros[0] = macros[1] = null; for (const k in workers) delete workers[k];
   closeDeskWin(); save();
   term.innerHTML = ''; intro();
-  if (hack) { log('해커톤 시작: ' + hack.name, 'warn'); log('규칙: ' + hack.rule + ' · 목표: ' + hackGoalText(hack), 'warn'); log('시드 없음 · 업적 효과만 적용 (시드 상점·라이브러리·사내 도구 꺼짐)', 'dim'); }
+  if (hack) { log('해커톤 시작: ' + hack.name, 'warn'); log('규칙: ' + hack.rule + ' · 목표: ' + hackGoalText(hack), 'warn'); log('첫 회사와 같은 상태 · 업적·시드 상점·라이브러리·사내 도구 모두 꺼짐 · 시드 없음', 'dim'); }
   else {
     log(coName(S.meta.coN) + ' 설립 · ' + LV[startLv()].name + '부터 시작', 'ok');
     if (hlib('sprint')) log('Sprint: 처음 ' + hlib('sprint') + '분간 강화 비용 0원', 'p');
@@ -1239,7 +1240,7 @@ function hackListHTML() {
       '<tr><th><i class="codicon codicon-gift"></i> 보상</th><td class="rew">' + k.reward + (k.soon ? ' <span class="soon">' + (k.soon === true ? '준비 중' : k.soon + ' 준비 중') + '</span>' : '') +
         '<div class="hk-gain">' + (k.gain || []).map(g => '<div><i class="codicon codicon-add"></i>' + g + '</div>').join('') + '<div class="muted">Lv1: ' + HL_BY[k.lib].desc(HL_BY[k.lib].vals[0], 1) + '</div></div></td></tr></table>';
   } else D += '<p class="muted hk-lockmsg">잠김</p>';
-  D += '<div class="hk-how"><b>해커톤</b><ul><li>돈 0원 · 실행파일부터 시작하는 임시 회사</li><li>목표 달성 시 클리어 · 언제든 포기 가능</li><li><b>시드 없음</b> · 업적 효과만 적용</li><li>시드 상점·라이브러리·사내 도구는 꺼짐</li><li>보상은 라이브러리 · 클리어는 1번만</li></ul></div></div>';
+  D += '<div class="hk-how"><b>해커톤</b><ul><li>돈 0원 · 실행파일부터 시작하는 임시 회사</li><li>목표 달성 시 클리어 · 언제든 포기 가능</li><li><b>첫 회사와 같은 상태</b>: 업적·시드 상점·라이브러리·사내 도구 모두 꺼짐</li><li>시드 없음</li><li>보상은 라이브러리 · 클리어는 1번만</li></ul></div></div>';
   return '<div class="hk-wrap">' + L + D + '</div>';
 }
 function askHack(id) {
@@ -1247,7 +1248,7 @@ function askHack(id) {
   const k = HACK_BY[id]; if (!k || !hackOpen(k) || hackWon(id) || deskBusy) return;
   modal('해커톤: ' + k.name,
     '<div class="hk-line rule"><span class="k">규칙</span>' + k.rule + '</div><div class="hk-line"><span class="k">목표</span>' + hackGoalText(k) + '</div><div class="hk-line rew"><span class="k">보상</span>' + k.reward + '</div>' +
-    '<p class="muted" style="margin:12px 0 0">돈 0원 · 실행파일부터 시작하는 임시 회사<br><b>시드 없음</b> · 업적 효과만 적용<br>시드 상점·라이브러리·사내 도구는 꺼짐</p>',
+    '<p class="muted" style="margin:12px 0 0">돈 0원 · 실행파일부터 시작하는 임시 회사<br><b>첫 회사와 같은 상태</b> · 업적·시드 상점·라이브러리·사내 도구 모두 꺼짐<br>시드 없음</p>',
     [{ t: '취소' }, { t: '도전', primary: true, fn: () => startRun('hack', k) }]);
 }
 function renderHackBar() {
