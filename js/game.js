@@ -1509,9 +1509,8 @@ function renderDC() {
   const ep = extPrice(), pp = B.DC.perf[S.dc.perf];
   setHTML(box, '<div class="dc-wrap"><div class="dc-left"><div class="rack' + (S.dc.full && !S.dc.short ? ' hot' : '') + '"><div class="rack-top"><span>RACK-01</span><span class="rack-pw"><i></i>' + (S.dc.full ? (S.dc.short ? '전력 부족' : '풀가동') : '가동') + '</span></div>' + rack + '<div class="rack-foot"></div></div></div>' +
     '<div class="dc-right">' +
-    '<div class="dc-stat"><div><div class="muted">연산력</div><div class="dc-num" id="dcPow">' + fmtN(S.dc.power) + '</div></div><div class="dc-rate"><span id="dcRate">+' + dcRate().toFixed(1) + '/초</span><span class="muted" id="dcMined">이번 회사 ' + fmtN(S.dc.mined) + '</span></div></div>' +
-    '<div class="mine" id="dcMine"><div class="mine-top"><span class="mine-pick"><i class="codicon codicon-loading codicon-modifier-spin"></i></span><b data-mt>채굴 중</b><span class="mine-blk muted">블록 <span data-mb>#' + (mine.n + 1) + '</span></span></div>' +
-    '<div class="mine-hash" data-mh>&nbsp;</div><div class="mine-bar"><i data-mp></i></div><div class="mine-chain" data-mc></div></div>' +
+    '<div class="dc-stat"><div><div class="muted">연산력</div><div class="dc-num" id="dcPow">' + fmtN(S.dc.power) + '</div></div><div class="dc-rate"><span id="dcRate">+' + dcRate().toFixed(1) + '/초</span></div></div>' +
+    '<div class="mine" id="dcMine">' + MINE_SVG + '<div class="mine-cap"><b data-mt>채굴 중</b></div></div>' +
     '<label class="dc-full' + (S.dc.full ? ' on' : '') + '"><input type="checkbox" id="dcFullChk"' + (S.dc.full ? ' checked' : '') + '><span class="sw"></span><span><b>풀가동</b> 채굴 ×' + B.DC.fullMult + '</span><span class="dc-bill' + (S.dc.short ? ' short' : '') + '" id="dcBill">전기세 ' + won(bill) + '/초' + (S.dc.short ? ' · 돈 부족' : '') + '</span></label>' +
     '<div class="sec-head" style="--c:#8fd16a">' + tile('circuit-board', '#8fd16a') + '<b>GPU</b><span class="muted">' + g.length + ' / ' + B.GPUS.length + (full ? ' · 전부 장착' : ' · 다음 값 ' + cn + ' ' + c.n + '개 (내 컴퓨터에 ' + have + '개)') + '</span></div>' + rows +
     '<div class="sec-head" style="--c:#4fc1ff">' + tile('server', '#4fc1ff') + '<b>연산력 상점</b><span class="muted">이번 회사 동안</span></div>' +
@@ -1520,43 +1519,68 @@ function renderDC() {
       (pp != null ? '<button class="btn" data-dcb="perf" data-pw="' + pp + '"' + (S.dc.power < pp ? ' disabled' : '') + '>' + fmtN(pp) + '</button>' : '<span class="own">최대</span>') + '</div>' +
     '</div></div>');
 }
-// ---------- 채굴 연출: 블록 하나를 해시로 캐서 다 차면 연산력 +N이 위 숫자로 날아감 ----------
-const mine = { n: Math.floor(Math.random() * 9000) + 1000, t: 0, last: 0, chain: [], hashT: 0 };
-const HEXC = '0123456789abcdef';
-const hexStr = (k) => { let s = ''; for (let i = 0; i < k; i++) s += HEXC[Math.floor(Math.random() * 16)]; return s; };
+// ---------- 채굴 연출: 드릴이 땅을 두두두 파고, 흙이 튀고, 광석이 나오면 연산력 +N이 위 숫자로 ----------
+const MINE_SVG = '<svg class="mine-svg" viewBox="0 0 400 120" aria-hidden="true"><defs>' +
+  '<linearGradient id="mgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3626"/><stop offset="1" stop-color="#1f1610"/></linearGradient>' +
+  '<clipPath id="mgBit"><path d="M190 80 L210 80 L200 108 Z"/></clipPath></defs>' +
+  '<rect x="0" y="80" width="400" height="40" fill="url(#mgG)"/>' +
+  '<path d="M0 94 Q100 90 200 95 T400 92 M0 108 Q120 104 240 109 T400 106" stroke="#5a4432" stroke-width="1.5" fill="none"/>' +
+  '<g><circle cx="60" cy="100" r="3" fill="#4fc1ff"/><circle cx="118" cy="88" r="2.5" fill="#8fd16a"/><circle cx="290" cy="101" r="3" fill="#e5c07b"/><circle cx="345" cy="88" r="2.5" fill="#4fc1ff"/><circle cx="250" cy="113" r="2" fill="#c586c0"/><circle cx="150" cy="112" r="2" fill="#e5c07b"/></g>' +
+  '<ellipse cx="200" cy="81" rx="16" ry="3.5" fill="#120c08"/>' +
+  '<g class="mg-rig">' +
+    '<path d="M168 80 L189 22 M232 80 L211 22 M176 58 L224 58 M181 44 L219 44" stroke="#6e6e6e" stroke-width="4" stroke-linecap="round" fill="none"/>' +
+    '<rect x="180" y="6" width="40" height="22" rx="3" fill="#2d2d2d" stroke="#5a5a5a"/><rect x="185" y="11" width="18" height="3" rx="1" fill="#444"/><rect x="185" y="17" width="18" height="3" rx="1" fill="#444"/>' +
+    '<circle class="mg-led" cx="212" cy="14" r="3"/>' +
+    '<rect x="196.5" y="28" width="7" height="54" fill="#8a8a8a"/>' +
+    '<g clip-path="url(#mgBit)"><rect x="188" y="78" width="24" height="32" fill="#c8c8c8"/><path class="mg-spin" d="M186 66 L214 74 M186 74 L214 82 M186 82 L214 90 M186 90 L214 98 M186 98 L214 106 M186 106 L214 114 M186 114 L214 122" stroke="#6a6a6a" stroke-width="3"/></g>' +
+  '</g></svg>';
+const mine = { t: 0, last: 0, dust: 0 };
+function mineSpawn(el, svg, big, color) {
+  const r = svg.getBoundingClientRect(), k = r.width / 400, box = el.getBoundingClientRect();
+  const x0 = r.left - box.left + 200 * k, y0 = r.top - box.top + 80 * k;
+  const p = document.createElement('i'); p.className = 'mg-p' + (big ? ' big' : '');
+  if (color) { p.style.background = color; p.style.color = color; }
+  p.style.left = x0 + 'px'; p.style.top = y0 + 'px'; el.appendChild(p);
+  const dx = (Math.random() * 2 - 1) * (big ? 30 : 70) * k, up = (big ? 50 : 22 + Math.random() * 34) * k;
+  p.animate([{ transform: 'translate(-50%,-50%) translate(0,0) rotate(0deg)', opacity: 1 },
+             { transform: `translate(-50%,-50%) translate(${dx * 0.6}px,${-up}px) rotate(${dx * 4}deg)`, opacity: 1, offset: 0.45 },
+             { transform: `translate(-50%,-50%) translate(${dx}px,${big ? -up * 0.8 : 2 * k}px) rotate(${dx * 8}deg)`, opacity: big ? 0 : 0.2 }],
+            { duration: big ? 700 : 420 + Math.random() * 200, easing: 'cubic-bezier(.3,.7,.6,1)' }).onfinish = () => p.remove();
+}
 function mineFrame(now) {
   requestAnimationFrame(mineFrame);
   const dt = mine.last ? Math.min(0.1, (now - mine.last) / 1000) : 0; mine.last = now;
   const el = view === 'dc' && !$('#app').hidden && document.getElementById('dcMine'); if (!el) return;
-  const rate = dcRate(), hot = S.dc.full && !S.dc.short, blockSec = hot ? 0.9 : 2.2;
-  el.classList.toggle('hot', hot); el.classList.toggle('idle', !(rate > 0));
-  if (!(rate > 0)) { el.querySelector('[data-mt]').textContent = '멈춤'; return; }
-  el.querySelector('[data-mt]').textContent = hot ? '풀가동 채굴 중' : '채굴 중';
-  mine.t += dt / blockSec;
-  if (now - mine.hashT > (calm.matches ? 400 : 60)) { mine.hashT = now; el.querySelector('[data-mh]').textContent = 'nonce ' + Math.floor(Math.random() * 1e7) + '  hash 0x' + hexStr(4) + '…' + hexStr(8); }
+  const svg = el.querySelector('svg'), rate = dcRate(), hot = S.dc.full && !S.dc.short, on = rate > 0;
+  el.classList.toggle('hot', hot); el.classList.toggle('idle', !on);
+  const mt = el.querySelector('[data-mt]'), txt = !on ? '멈춤' : hot ? '풀가동으로 채굴 중' : '채굴 중'; if (mt.textContent !== txt) mt.textContent = txt;
+  if (!on || calm.matches || !svg) return;
+  // 흙: 계속 튐 (풀가동이면 더 많이)
+  mine.dust += dt * (hot ? 28 : 12);
+  while (mine.dust >= 1) { mine.dust--; if (el.querySelectorAll('.mg-p').length < 40) mineSpawn(el, svg, false, Math.random() < 0.15 ? '#a07a52' : null); }
+  // 광석: 몇 초마다 하나 나오고 연산력 숫자로 날아감
+  const blockSec = hot ? 0.9 : 2.2; mine.t += dt / blockSec;
   if (mine.t >= 1) {
-    mine.t = 0; mine.n++;
-    const got = rate * blockSec, gc = S.dc.gpus.length ? GPU_BY[S.dc.gpus[Math.floor(Math.random() * S.dc.gpus.length)]].color : '#4fc1ff';
-    mine.chain.push(gc); if (mine.chain.length > 14) mine.chain.shift();
-    el.querySelector('[data-mh]').textContent = '블록 #' + mine.n + ' 찾음  hash 0x0000' + hexStr(10);
-    mine.hashT = now + 350;
-    el.querySelector('[data-mb]').textContent = '#' + (mine.n + 1);
-    retrigger(el, 'found');
+    mine.t = 0;
+    const gc = S.dc.gpus.length ? GPU_BY[S.dc.gpus[Math.floor(Math.random() * S.dc.gpus.length)]].color : '#4fc1ff';
+    mineSpawn(el, svg, true, gc);
     const pw = $('#dcPow');
-    if (pw && !calm.matches) { const b = el.querySelector('.mine-bar').getBoundingClientRect(), t = pw.getBoundingClientRect();
-      const f = document.createElement('div'); f.className = 'mine-fly'; f.textContent = '+' + fmtN(got);
-      Object.assign(f.style, { left: b.right - 60 + 'px', top: b.top - 12 + 'px' }); document.body.appendChild(f);
-      f.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${t.left + 30 - (b.right - 60)}px, ${t.top - (b.top - 12)}px) scale(.85)`, opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.4,0,.6,1)' }).onfinish = () => { f.remove(); retrigger(pw, 'got'); }; }
+    if (pw) {
+      const r = svg.getBoundingClientRect(), k = r.width / 400, t = pw.getBoundingClientRect();
+      const f = document.createElement('div'); f.className = 'mine-fly'; f.textContent = '+' + fmtN(rate * blockSec); f.style.color = gc;
+      const sx = r.left + 200 * k + 14, sy = r.top + 40 * k;
+      Object.assign(f.style, { left: sx + 'px', top: sy + 'px' }); document.body.appendChild(f);
+      f.animate([{ transform: 'translate(0,8px)', opacity: 0 }, { transform: 'translate(0,-6px)', opacity: 1, offset: 0.35 },
+                 { transform: `translate(${t.left + 30 - sx}px, ${t.top + 8 - sy}px) scale(.85)`, opacity: 0 }],
+                { duration: 900, easing: 'cubic-bezier(.4,0,.6,1)' }).onfinish = () => { f.remove(); retrigger(pw, 'got'); };
+    }
   }
-  el.querySelector('[data-mp]').style.width = (mine.t * 100).toFixed(1) + '%';
-  const mc = el.querySelector('[data-mc]'), want = mine.chain.join(',');
-  if (mc.dataset.h !== want) { mc.dataset.h = want; mc.innerHTML = mine.chain.map((c, i) => '<i style="--c:' + c + '"' + (i === mine.chain.length - 1 ? ' class="new"' : '') + '></i>').join('') + (mine.chain.length ? '<span class="muted">최근 블록</span>' : ''); }
 }
 requestAnimationFrame(mineFrame);
 // 숫자만 자주 바꿈 (버튼을 다시 그리면 누르는 중에 사라져서)
 function dcLive() {
   const p = $('#dcPow'); if (!p) return;
-  p.textContent = fmtN(S.dc.power); $('#dcRate').textContent = '+' + dcRate().toFixed(1) + '/초'; $('#dcMined').textContent = '이번 회사 ' + fmtN(S.dc.mined);
+  p.textContent = fmtN(S.dc.power); $('#dcRate').textContent = '+' + dcRate().toFixed(1) + '/초';
   document.querySelectorAll('#dcView [data-pw]').forEach(b => b.disabled = S.dc.power < +b.dataset.pw);
   const short = S.dc.full && S.dc.short, bl = $('#dcBill');
   if (bl.classList.contains('short') !== short) renderDC();
@@ -3191,7 +3215,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v4.12', 'dim');
+  log('언어 강화하기 v4.13', 'dim');
   log('강화할수록 언어 변화 · 다음 언어는 직접 발견', 'dim');
   log('보관한 언어 → [내 컴퓨터]에서 코드 입력으로 수익', 'dim');
   log('');
