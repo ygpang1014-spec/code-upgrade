@@ -454,9 +454,9 @@ function research(auto) {
 }
 function labTutorial() {
   tipStart([
-    { view: 'forge', el: '#btnStore', text: '<b>하스켈</b>에 도착했어요!<br>먼저 <b>보관</b>해요. (S 키)', wait: 'store' },
-    { el: '#activity [data-view=shop]', text: '<b>아이템</b> 탭으로 가요.', wait: 'view:shop' },
-    { view: 'shop', el: '#devItem', text: '<b>개발권</b>은 돈 대신 하스켈 1개로 사요.<br>사 봐요!', wait: 'buydev' },
+    { view: 'forge', el: '#btnStore', text: '<b>하스켈</b>에 도착했어요!<br>먼저 <b>보관</b>해요. (S 키)', wait: 'store', done: () => S.lvl !== DEV_LV || S.slots.some(x => x.lvl === DEV_LV) || S.dev.tix > 0 },
+    { el: '#activity [data-view=shop]', text: '<b>아이템</b> 탭으로 가요.', wait: 'view:shop', done: () => S.dev.tix > 0 || !S.slots.some(x => x.lvl === DEV_LV) },
+    { view: 'shop', el: '#devItem', text: '<b>개발권</b>은 돈 대신 하스켈 1개로 사요.<br>사 봐요!', wait: 'buydev', done: () => S.dev.tix > 0 || !S.slots.some(x => x.lvl === DEV_LV) },
     { lock: true, view: 'lab', el: '#labTabs', text: '위에 <b>연구소</b> 창이 생겼어요!' },
     { lock: true, view: 'lab', el: '#labCard', text: '<b>연구비</b>를 내고 도전해요.<br>성공하면 <b>핵심기술 +1</b>.<br>git 백업은 못 써요.' },
   ]);
@@ -1032,7 +1032,7 @@ function achCheck() {
     if (a.id === 'unlucky') S.meta.title = '불운의 개발자';
     if (a.id === 'simlove') S.meta.crown = 1;
     if (ACH_TIPS[a.id]) S.meta.nextTips.push(a.id);   // 효과가 다음 회사부터라 안내도 다음 회사에서
-    log((a.kind === 'prog' ? '업적' : ACH_K[a.kind].name + ' 업적') + ' 달성: ' + a.name + (a.reward ? ' → ' + (a.kind === 'prog' && glitchOn() ? scramble(a.reward) : a.reward) : ''), 'warn');
+    log((a.kind === 'prog' ? '업적' : ACH_K[a.kind].name + ' 업적') + ' 달성: ' + a.name + (a.reward ? ' → ' + (a.kind === 'prog' && glitchOn() && !glFree(a) ? scramble(a.reward) : a.reward) : ''), 'warn');
     achQ.push({ kind: 'ach', a });
   }
   if (any) { save(); fxNext(); renderAll(); if (view === 'ach') renderAchView(); if (!$('#desk').hidden) { renderDesk(); refreshDeskWin(); } crownFace(); }
@@ -1063,7 +1063,7 @@ function fxNext() {
   el.innerHTML = '<div class="fx-trophy">' + (isHack ? giSvg('laptop') : prog ? giSvg('trophy-cup') : '<i class="codicon codicon-' + ACH_K[ak].icon + '"></i>') + '</div>' +
     '<div class="fx-card"><div class="fx-kind">' + (isHack ? '해커톤 클리어' : prog ? '업적 ' + achNo(a.id) + ' 달성 · ' + got + ' / ' + L.length : ACH_K[ak].name + ' 업적 · ' + got + ' / ' + L.length) + '</div><div class="fx-name">' + a.name + '</div>' +
     '<div class="fx-cond"><i class="codicon codicon-pass"></i> ' + (isHack ? a.rule + ' · ' + hackGoalText(a) : a.cond) + '</div>' +
-    '<div class="fx-gain"><div class="fx-gh">' + (isHack ? '영구 보상' : ak === 'hack' ? '해커 스타' : '얻은 것') + (gain.length && prog ? '<span class="fx-next">' + gl('다음 회사부터 적용') + '</span>' : '') + '</div>' + (gain.length ? '' : '<div class="fx-g" style="animation-delay:.9s;opacity:.7">보상 없음</div>') + gain.map((g, i) => '<div class="fx-g" style="animation-delay:' + (0.9 + i * 0.18) + 's"><i class="codicon codicon-add"></i> ' + (prog ? gl(g) : g) + (a.soon && (g.includes('준비') || a.soon === true || g.includes(a.soon)) ? ' <span class="soon">준비 중</span>' : '') + '</div>').join('') + '</div></div>' +
+    '<div class="fx-gain"><div class="fx-gh">' + (isHack ? '영구 보상' : ak === 'hack' ? '해커 스타' : '얻은 것') + (gain.length && prog ? '<span class="fx-next">' + glA(a)('다음 회사부터 적용') + '</span>' : '') + '</div>' + (gain.length ? '' : '<div class="fx-g" style="animation-delay:.9s;opacity:.7">보상 없음</div>') + gain.map((g, i) => '<div class="fx-g" style="animation-delay:' + (0.9 + i * 0.18) + 's"><i class="codicon codicon-add"></i> ' + (prog ? glA(a)(g) : g) + (a.soon && (g.includes('준비') || a.soon === true || g.includes(a.soon)) ? ' <span class="soon">준비 중</span>' : '') + '</div>').join('') + '</div></div>' +
     '<div class="fx-skip">클릭 / Space로 넘기기' + (achQ.length ? ' · 남은 알림 ' + achQ.length + '개' : '') + '</div>';
   document.body.appendChild(el); fxLock = Date.now() + 900 + gain.length * 180 + 350;   // 글씨가 다 나올 때까지 못 넘김 (연타 방지)
   play('success'); setTimeout(() => play('coin', 1.25), 250);
@@ -1085,11 +1085,14 @@ function achPageHTML() {
   const tabs = B.ACH_KINDS.map(k => { const L = achList(k.k), n = L.filter(a => achGot(a.id)).length;
     return '<button class="ak-tab' + (achTab === k.k ? ' on' : '') + '" data-achtab="' + k.k + '" style="--c:' + k.color + '"><i class="codicon codicon-' + (k.k === 'prog' ? 'star-empty' : k.icon) + '"></i>' + k.name + '<span>' + n + ' / ' + L.length + '</span></button>'; }).join('');
   let body = '';
-  if (achTab === 'prog') body = '<div class="sec-mini"><i class="codicon codicon-pass-filled"></i> 적용 중인 영구 효과</div>' + effectsHTML() + '<div class="sec-mini"><i class="codicon codicon-star-empty"></i> 진행 업적</div><div class="snake" data-snake></div>';
+  const nEff = effectList().length;
+  const effTab = '<button class="ak-tab ak-eff' + (achTab === 'eff' ? ' on' : '') + '" data-achtab="eff" style="--c:#23d18b"><i class="codicon codicon-pass-filled"></i>적용 중인 영구 효과<span>' + nEff + '</span></button>';
+  if (achTab === 'prog') body = '<div class="snake" data-snake></div>';
+  else if (achTab === 'eff') body = '<div class="muted eff-note">업적·시드 상점·해커톤 라이브러리·저장함에서 얻은 것 중 지금 회사에 적용된 것</div>' + effectsHTML();
   else body = '<div class="ak-grid k-' + achTab + '">' + achCards(achTab) + '</div>';
   return '<div class="grad ach-page"><div class="grad-top">' + tile('trophy-cup', '#e5c07b', true) + '<div><div class="muted">업적</div><div class="title-big">' + all + ' / ' + B.ACH.length + ' 달성</div>' +
     '<div class="muted ak-sub"><span class="ak-star"><i class="codicon codicon-star-full"></i> ' + (S.meta.stars || 0) + '</span>' + (S.meta.title ? ' · 칭호 <b>' + S.meta.title + '</b>' : '') + ' · 마우스를 올리면 상세 정보</div></div></div>' +
-    '<div class="ak-tabs">' + tabs + '</div>' + body + '</div>';
+    '<div class="ak-tabs">' + tabs + effTab + '</div>' + body + '</div>';
 }
 // 해커·히든·새 경험 칸
 function achCards(k) {
@@ -1121,7 +1124,7 @@ function drawSnake(root, again) {
     h += '<div class="sn-node ' + (ok ? 'own' : next ? 'next' : 'lock') + (a.mini ? ' mini' : '') + '" data-ach="' + a.id + '" style="grid-row:' + (r + 1) + ';grid-column:' + (c + 1) + '">' +
       '<div class="sn-top"><span class="sn-n">' + achNo(a.id) + '</span>' + (a.mini ? '<i class="codicon codicon-circle-' + (ok ? 'filled' : 'outline') + '"></i>' : ok ? '<i class="codicon codicon-pass-filled"></i>' : next ? '<i class="codicon codicon-target"></i>' : '<i class="codicon codicon-lock"></i>') + '</div>' +
       '<div class="sn-name">' + (show ? a.name : '???') + '</div>' +
-      '<div class="sn-r">' + (show ? (a.mini ? a.cond : gl(a.reward)) : a.mini ? '' : '이전 업적 달성 시 공개') + '</div></div>';
+      '<div class="sn-r">' + (show ? (a.mini ? a.cond : glA(a)(a.reward)) : a.mini ? '' : '이전 업적 달성 시 공개') + '</div></div>';
   });
   box.innerHTML = h;
   box.style.gridTemplateRows = 'repeat(' + rows + ', auto)';
@@ -1149,6 +1152,9 @@ const GL_CH = '▒▓■░█';
 const glitchOn = () => !S.meta.tips.achRev;
 function scramble(t) { let h = 7; return [...t].map((c, i) => { h = (h * 31 + c.charCodeAt(0) + i) % 997; return c === ' ' || c === '+' || h % 5 < 2 ? c : GL_CH[h % GL_CH.length]; }).join(''); }
 const escA = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+// 첫 매각 업적부터는 깨진 글자 없이 (그 뒤 업적은 어차피 ??? 로 가려짐)
+const glFree = (a) => achList('prog').indexOf(a) >= ACH_SALE_I;
+const glA = (a) => glFree(a) ? (t) => t : gl;
 function gl(t) { return glitchOn() ? '<span class="gl" data-t="' + escA(t) + '">' + scramble(t) + '</span>' : t; }
 // 가끔 한 글자씩 바뀜
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1188,7 +1194,7 @@ document.addEventListener('mouseover', e => {
     hoverBox.innerHTML = '<b>' + kn + ' · ' + a.name + '</b>' + (ok ? ' <span class="hv-ok">달성 ' + new Date(S.meta.ach[a.id]).toLocaleDateString('ko-KR') + '</span>' : '') +
       '<div class="hv-row"><span class="k">조건</span>' + a.cond + '</div>' +
       (p && !ok ? '<div class="hv-row"><span class="k">진행</span>' + p + '</div>' : '') +
-      '<div class="hv-row"><span class="k">보상</span><span>' + (a.gain && a.gain.length ? a.gain.map(a.kind === 'prog' ? gl : (x) => x).join('<br>') : '없음') + (a.soon ? ' <span class="soon">준비 중</span>' : '') + '</span></div>';
+      '<div class="hv-row"><span class="k">보상</span><span>' + (a.gain && a.gain.length ? a.gain.map(a.kind === 'prog' ? glA(a) : (x) => x).join('<br>') : '없음') + (a.soon ? ' <span class="soon">준비 중</span>' : '') + '</span></div>';
   }
   hoverBox.hidden = false;
   const r = n.getBoundingClientRect(), bw = hoverBox.offsetWidth, bh = hoverBox.offsetHeight;
@@ -1536,7 +1542,7 @@ const SALE_TUT = [
 ];
 // 첫 핵심기술: 저장함에 하나 넣어 보기 (어떻게 되는지는 첫 매각 뒤에)
 const VAULT_TUT = [
-  { view: 'lab', el: '#btnVault', text: '핵심기술을 만들었어요!<br><b>저장함</b>에 하나 넣어 봐요.<br>넣으면 어떻게 되는지는 나중에 알려 줄게요.', wait: 'vault' },
+  { view: 'lab', el: '#btnVault', text: '핵심기술을 만들었어요!<br><b>저장함</b>에 하나 넣어 봐요.<br>넣으면 어떻게 되는지는 나중에 알려 줄게요.', wait: 'vault', done: () => S.meta.vault > 0 || S.dev.core < 1 },
 ];
 function saleDot() {
   const b = $('#navSale'); let d = b.querySelector('.dot'); const core = S.dev.core, full = core >= 1 && core >= coreCap();
@@ -2004,7 +2010,7 @@ $('#btnStore').onclick = storeCurrent;
 $('#btnSell').onclick = sellCurrent;
 $('#btnSkip').onclick = useSkip;
 $('#btnDev2').onclick = useDev;
-$('#btnResearch').onclick = research;
+$('#btnResearch').onclick = () => research();
 $('#btnLabBack').onclick = () => show('forge');
 $('#copRow').addEventListener('click', e => { const b = e.target.closest('[data-cop]'); if (b) copToggle(b.dataset.cop === 'on'); });
 $('#btnMacro').onclick = macroStart;
@@ -2676,7 +2682,7 @@ function renderShop() {
     dv.innerHTML = tile('processor', '#4fc1ff') + '<div class="body"><div class="t">개발권</div><div class="d">값: <b>' + tn + '(+' + T + ') 보관본 1개</b> · 내 컴퓨터에 ' + have + '개</div></div><span class="own">보유 ' + S.dev.tix + '장</span>';
     const btn = document.createElement('button'); btn.className = 'btn'; btn.disabled = have < 1;
     btn.innerHTML = '<img src="assets/' + LV[T].icon + '" alt=""> ' + tn + ' 1개로 사기';
-    btn.onclick = buyDev; dv.appendChild(btn);
+    btn.onclick = () => buyDev(); dv.appendChild(btn);   // buyDev(event)면 quiet로 읽혀 튜토리얼 신호가 안 갔음
   }
   list.appendChild(dv);
   // 지갑 / 컴퓨터: 한 단계씩
@@ -3030,8 +3036,8 @@ const TUT = [
   { el: '#btnStore', text: '돈은 <b>보관한 언어</b>로 벌어요.<br>01 실행파일을 <b>보관</b>해 봐요. (S 키)', wait: 'store' },
   { el: '#activity [data-view=pc]', text: '잘했어요! <b>내 컴퓨터</b>로 가요.', wait: 'view:pc' },
   { el: '#slots', text: '여기가 <b>보관함</b>이에요.<br>보관한 언어가 한 칸씩 들어가요.' },
-  { el: '#slots .slot [data-act=work]', text: '<b>작업하기</b>를 눌러요.', wait: 'work' },
-  { el: '#editor', text: '위 코드를 <b>똑같이</b> 치면 돈이 들어와요.<br>강화비만큼 모아 봐요!', wait: 'money', cond: () => S.money >= costOf(0), above: true },
+  { el: '#slots .slot [data-act=work]', text: '<b>작업하기</b>를 눌러요.', wait: 'work', done: () => !!editing },
+  { el: '#editor', text: '위 코드를 <b>똑같이</b> 치면 돈이 들어와요.<br>강화비만큼 모아 봐요!', wait: 'money', cond: () => S.money >= costOf(0), done: () => S.money >= costOf(0), above: true },
   { el: '#activity [data-view=forge]', text: '돈이 모였어요! <b>강화</b>하러 가요.', wait: 'view:forge' },
   { el: '.odds', text: '<b>파괴</b>되면 실행파일부터 다시예요.<br>두근두근하죠?' },
   { el: '#btnEnhance', text: '<b>강화</b>를 눌러요. (Space)', wait: 'enhance' },
@@ -3043,8 +3049,16 @@ const TUT = [
   { el: '#activity [data-view=ach]', text: '<b>업적</b>: 처음 해 보는 일마다 달성.<br>보상이 붙은 업적도 있어요.' },
   { el: null, text: '목표는 <b>최고 언어(+' + B.BASE_TOP + ')</b>에서 <b>핵심기술</b>을 만들어<br><b>회사를 매각</b>하는 거예요. 화이팅!' },
 ];
+// 기다리는 단계인데 이미 해 둔 상태면 (먼저 눌렀거나, 매크로·자동이 해 줬거나) 그 단계는 건너뜀
+function stepDone(st) {
+  if (!st || !st.wait) return false;
+  if (st.done) return !!st.done();
+  return st.wait.startsWith('view:') && view === st.wait.slice(5) && $('#app') && !$('#app').hidden;
+}
 function tutShow() {
   if (tipQ) return;
+  while (S.tut >= 0 && S.tut < TUT.length && stepDone(TUT[S.tut])) S.tut++;
+  if (S.tut >= TUT.length) S.tut = -1;
   const on = S.tut >= 0 && S.tut < TUT.length;
   $('#tutRing').hidden = !on; $('#tutBubble').hidden = !on;
   if (!on) return;
@@ -3118,16 +3132,18 @@ function tipLater(steps) {
 }
 function tipStart(steps) {
   if (S.tut >= 0 && S.tut < TUT.length) { tipLater(steps); return; }
+  if (tipQ) { tipQ.steps.push(...steps); return; }   // 이미 안내 중이면 뒤에 이어서
   tipQ = { steps, i: 0 }; tipStep();
 }
 function tipStep() {
+  while (tipQ && stepDone(tipQ.steps[tipQ.i])) tipQ.i++;
   const st = tipQ && tipQ.steps[tipQ.i];
   if (!st) { tipQ = null; $('#tutRing').hidden = true; $('#tutBubble').hidden = true; $('#tutBlock').hidden = true; $('#tutSkip').textContent = '튜토리얼 건너뛰기'; $('#tutSkip').hidden = false; tutShow(); return; }
   if (st.view && view !== st.view) show(st.view);
   $('#tutRing').hidden = false; $('#tutBubble').hidden = false;
   $('#tutText').innerHTML = st.text;
   $('#tutNext').hidden = !!st.wait; $('#tutNext').textContent = st.go ? '보러 가기' : '확인';
-  $('#tutSkip').hidden = !st.go || st.lock; $('#tutSkip').textContent = '나중에';
+  $('#tutSkip').hidden = !(st.go || st.wait) || st.lock; $('#tutSkip').textContent = '나중에';
   $('#tutBlock').hidden = !st.lock;
   setTimeout(tutPosition, 30);
 }
@@ -3140,7 +3156,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v4.10', 'dim');
+  log('언어 강화하기 v4.11', 'dim');
   log('강화할수록 언어 변화 · 다음 언어는 직접 발견', 'dim');
   log('보관한 언어 → [내 컴퓨터]에서 코드 입력으로 수익', 'dim');
   log('');
@@ -3288,6 +3304,12 @@ $('#btnLobby').onclick = () => { save(); openLobby(); };
 renderAll();
 if (lobbyPref) openLobby(); else { $('#lobby').hidden = true; enterGame(); }
 setInterval(tick, 100);
+// 기다리는 안내 단계가 다른 길로 이미 이뤄졌으면 (AI 수입으로 돈이 모였다든지) 알아서 다음으로
+setInterval(() => {
+  if (!$('#lobby').hidden || $('#tutBubble').hidden) return;
+  if (tipQ) { if (stepDone(tipQ.steps[tipQ.i])) tipStep(); }
+  else if (S.tut >= 0 && S.tut < TUT.length && stepDone(TUT[S.tut])) { tutShow(); save(); }
+}, 400);
 setInterval(save, 5000);
 window.addEventListener('beforeunload', save);
 if (/[?&]debug/.test(location.search)) window.__game = { get busy() { return busy + ':' + climbing; }, get S() { return S; }, set S(v) { S = v; }, renderAll, show, tutShow, sellCo, startRun, hackEnd, achCheck, achHas, achGot, hlib, libEquip, libUp, autoTick, autoSeeds, buyGpu, dcFull, buyExtract, buyPerf, dcRate, vaultStore, buyDev, storeCurrent, research, deskOpen, askSellCo, vaultHas, get tipQ() { return tipQ; }, labCost, startLv, pOf, sellOf, TOP, costOf, fxEnd, renderDesk, get fx() { return fxEl; }, get exam() { return exam; }, get macro() { return macros[S.fw]; }, macros, doUnion, workers };

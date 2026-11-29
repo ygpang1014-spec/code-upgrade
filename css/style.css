@@ -1341,3 +1341,8 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 /* v4.10: 설정은 화면 안에서 스크롤 (상태 표시줄을 넘지 않게), 사내 도구는 따로 탭 */
 .settings { flex: 1; min-height: 0; overflow: auto; }
 .auto-list { padding: 8px 16px 24px; }
+
+/* v4.11: 업적 화면의 적용 중인 영구 효과 탭 */
+.ak-tab.ak-eff { margin-left: auto; }
+.eff-note { font-size: 12px; margin: 0 0 12px; }
+@media (max-width: 600px) { .ak-tab.ak-eff { margin-left: 0; } }
