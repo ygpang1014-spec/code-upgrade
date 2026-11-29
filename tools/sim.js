@@ -50,7 +50,7 @@ for (const [ai, master] of [[false, false], [true, false], [true, true]]) {
 // ---------- 회사 시스템: 회사 1·2·3 (AI + 시험, 최고 언어 → 개발권 → 연구 → 한도 채우면 매각) ----------
 // 시드는 한도 → 손 수입 → AI 속도 → 시드 비율 → 시작 언어 → 고용 할인 순으로 살 수 있는 만큼 삼
 function runCompany(seed, U) {
-  const rnd = mulberry(seed), V = (id) => B.SEED_UP.find(u => u.id === id).vals[U[id] || 0];
+  const rnd = mulberry(seed), V = (id) => { const u = B.SEED_UP.find(x => x.id === id); return u ? u.val(U[id] || 0) : 0; };
   const cap = V('cap'), hand = V('hand'), spd = V('aispd'), disc = V('hire') / 100, start = V('start');
   const TOPL = B.LAB.lvl, labCost = enhanceCost(TOPL) * B.LAB.costMult;   // 개발권·연구비는 하스켈 고정
   let t = 0, money = 0, lvl = start, tier = 0, tix = 0, core = 0; const stored = []; const passed = new Set();
@@ -90,15 +90,15 @@ function runCompany(seed, U) {
   return { t, core };
 }
 {
-  const order = ['cap', 'hand', 'aispd', 'ratio', 'start', 'hire'];
+  const order = ['cap', 'hand', 'aispd', 'ratio', 'hire'];
   const N = 15, res = [[], [], []]; let seedsLog = [];
   for (let s = 1; s <= N; s++) {
     const U = {}; let seeds = 0; const got = [];
     for (let co = 0; co < 3; co++) {
       const r = runCompany(s * 104729 + co, U); res[co].push(r.t);
-      const ratio = B.SEED_UP.find(u => u.id === 'ratio').vals[U.ratio || 0];
+      const ratio = B.SEED_UP.find(u => u.id === 'ratio').val(U.ratio || 0);
       const gain = Math.floor(r.core * r.core * ratio); seeds += gain; got.push(gain);
-      for (let again = true; again;) { again = false; for (const id of order) { const u = B.SEED_UP.find(x => x.id === id), lv = U[id] || 0; if (u.costs[lv] != null && seeds >= u.costs[lv]) { seeds -= u.costs[lv]; U[id] = lv + 1; again = true; break; } } }
+      for (let again = true; again;) { again = false; for (const id of order) { const u = B.SEED_UP.find(x => x.id === id), lv = U[id] || 0; const c = lv < u.max ? u.cost(lv) : null; if (c != null && seeds >= c) { seeds -= c; U[id] = lv + 1; again = true; break; } } }
     }
     if (s === 1) seedsLog = got;
   }

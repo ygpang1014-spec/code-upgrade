@@ -102,14 +102,19 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   // 핵심기술 보유 한도 (시드 상점 '기술 보유 한도' 단계별)
   const CORE_CAP = [1, 2, 4, 8, 16];
   // ---------- 시드 상점 (회사를 바꿔도 남는 영구 강화). vals[레벨], costs[레벨 → 다음] ----------
+  // 한도(cap)·고용비(hire)만 끝이 있고 나머지는 레벨 제한 없음. val(레벨) = 효과, cost(레벨) = 다음 레벨 값 (null이면 최대)
+  const geo = (a, r) => (n) => Math.round(a * Math.pow(r, n));
   const SEED_UP = [
-    { id: 'cap',   name: '핵심기술 한도', icon: 'processor',  color: '#4fc1ff', vals: CORE_CAP,            costs: [1, 2, 8, 32], fmt: v => v + '개', rec: true, desc: '회사당 핵심기술 최대 수' },
-    { id: 'ratio', name: '시드 비율',     icon: 'two-coins',  color: '#8fd16a', vals: SEED_RATIO,          costs: [2, 10, 50],   fmt: v => '×' + v, desc: '시드 = 핵심기술² × 비율' },
-    { id: 'hand',  name: '손 수입',       icon: 'keyboard',   color: '#ce9178', vals: [1, 2, 4, 8, 16],    costs: [1, 4, 16, 64], fmt: v => '×' + v, desc: '직접 작업 수입' },
-    { id: 'aispd', name: 'AI 속도',       icon: 'copilot',    color: '#c586c0', vals: [1, 1.5, 2.25, 3.4, 5], costs: [2, 6, 24, 80], fmt: v => '×' + v, desc: 'AI 타자 속도' },
-    { id: 'hire',  name: 'AI 고용비 할인', icon: 'tag',       color: '#e5c07b', vals: [0, 25, 45, 60],     costs: [1, 5, 20],    fmt: v => v ? '-' + v + '%' : '없음', desc: '고용상점 AI 가격' },
-    { id: 'start', name: '시작 언어',     icon: 'debug-step-over', color: '#3b8eea', vals: [0, 2, 4, 6],  costs: [3, 12, 50],   fmt: v => v ? '+' + v + '부터' : '실행파일부터', desc: '새 회사 시작 단계' },
+    { id: 'cap',   name: '핵심기술 한도', icon: 'processor', color: '#4fc1ff', max: 4, val: n => CORE_CAP[n], cost: n => [1, 2, 8, 32][n], fmt: v => v + '개', rec: true, desc: '회사당 핵심기술 최대 수' },
+    { id: 'ratio', name: '시드 비율',     icon: 'two-coins', color: '#8fd16a', max: Infinity, val: n => 1 + 0.5 * n, cost: geo(2, 5),   fmt: v => '×' + v, desc: '시드 = 핵심기술² × 비율' },
+    { id: 'hand',  name: '손 수입',       icon: 'keyboard',  color: '#ce9178', max: Infinity, val: n => Math.pow(2, n), cost: geo(1, 4), fmt: v => '×' + fmtBig(v), desc: '직접 작업 수입' },
+    { id: 'aispd', name: 'AI 속도',       icon: 'copilot',   color: '#c586c0', max: Infinity, val: n => Math.pow(1.5, n), cost: geo(2, 3.5), fmt: v => '×' + fmtBig(v), desc: 'AI 타자 속도' },
+    { id: 'hire',  name: 'AI 고용비 할인', icon: 'tag',      color: '#e5c07b', max: 5, val: n => 15 * n, cost: n => [1, 5, 20, 80, 300][n], fmt: v => v ? '-' + v + '%' : '없음', desc: '고용상점 AI 가격' },
   ];
+  // 시드 상점 숫자 보기 좋게 (×1.5, ×2.25, ×11.4, ×1,024)
+  function fmtBig(v) { return v >= 100 ? Math.round(v).toLocaleString('ko-KR') : String(Math.round(v * 100) / 100); }
+  const SEED_START_OLD = [3, 12, 50];   // 예전 '시작 언어' 값 (돌려줄 시드 계산용)
+
   // ---------- 업적: 진행(prog) · 해커(hack, 별 stars) · 히든(hidden) · 새 경험(exp) ----------
   // 순서와 상관없이 조건을 채우면 달성. 화면엔 종류마다 '달성한 것 중 가장 뒤 + 1칸'까지만 이름 공개
   // 진행 업적 보상은 다음 회사부터 적용
@@ -242,27 +247,45 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   // ---------- 해커톤: 규칙이 붙은 임시 회사. 시드 없음, 클리어하면 영구 보상. need = 열어 주는 진행 업적 ----------
   const HACK_NEED = { sale1: '첫 매각', hack1: '해커톤 첫 우승', hack3: '해커톤 단골' };
   const HACKS = [
-    { id: 'hand',     name: '손코딩 대회',   need: 'sale1', icon: 'keyboard',       color: '#ce9178', rule: 'AI 고용·사용 금지',                  goal: { lvl: 12 },  reward: '손 수입 ×1.5', gain: ['손 수입 ×1.5'] },
-    { id: 'potato',   name: '동아리방 똥컴', need: 'sale1', icon: 'vm',             color: '#3b8eea', rule: '보관함 3칸 고정 (컴퓨터 못 바꿈)',     goal: { lvl: 12 },  reward: '보관함 +1칸 · 자동 판매', gain: ['보관함 +1칸', '자동 판매'], soon: '자동 판매' },
-    { id: 'nobackup', name: '백업 없는 밤',  need: 'sale1', icon: 'git-commit',     color: '#f48771', rule: 'git 백업 금지',                      goal: { lvl: 14 },  reward: '파괴 시 30% 한 단계만 하락', gain: ['파괴 시 30% 한 단계만 하락'] },
-    { id: 'timer12',  name: '12시간 해커톤', need: 'hack1', icon: 'watch',          color: '#dcdcaa', rule: '제한 시간 12분', limit: 720,          goal: { top: true }, reward: '강화 매크로 목표 예약', gain: ['강화 매크로 목표 예약'], soon: true },
-    { id: 'server',   name: '서버 다운',     need: 'hack1', icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 · 사람 1명 지급', goal: { lvl: 14 }, reward: '라이브러리 Daemon', gain: ['라이브러리 Daemon'], soon: true },
-    { id: 'bugbomb',  name: '버그 폭탄',     need: 'hack1', icon: 'bug',            color: '#f14c4c', rule: '파괴 확률 ×2',                       goal: { top: true }, reward: '파괴 확률 -20%', gain: ['파괴 확률 -20%'] },
-    { id: 'nocheat',  name: '컨닝 금지',     need: 'hack3', icon: 'eye-closed',     color: '#c586c0', rule: 'AI 안경 금지 · 시험 시간 -30%',       goal: { pass: 5 },  reward: '자동 시험', gain: ['자동 시험'], soon: true },
-    { id: 'race',     name: '기술 경쟁',     need: 'hack3', icon: 'beaker',         color: '#4fc1ff', rule: '연구 성공 확률 절반 (핵심기술 한도 최소 2)', goal: { core: 2 }, reward: '연구 성공 +5%p', gain: ['연구 성공 +5%p'] },
+    { id: 'hand',     name: '손코딩 대회',   need: 'sale1', icon: 'keyboard',       color: '#ce9178', rule: 'AI 고용·사용 금지',                  goal: { lvl: 12 },  lib: 'vim', reward: '라이브러리 Vim', gain: ['라이브러리 Vim Lv1'] },
+    { id: 'potato',   name: '동아리방 똥컴', need: 'sale1', icon: 'vm',             color: '#3b8eea', rule: '보관함 3칸 고정 (컴퓨터 못 바꿈)',     goal: { lvl: 12 },  lib: 'lite', reward: '라이브러리 Lite', gain: ['라이브러리 Lite Lv1'] },
+    { id: 'nobackup', name: '백업 없는 밤',  need: 'sale1', icon: 'git-commit',     color: '#f48771', rule: 'git 백업 금지',                      goal: { lvl: 14 },  lib: 'undo', reward: '라이브러리 Undo', gain: ['라이브러리 Undo Lv1'] },
+    { id: 'timer12',  name: '12시간 해커톤', need: 'hack1', icon: 'watch',          color: '#dcdcaa', rule: '제한 시간 12분', limit: 720,          goal: { top: true }, lib: 'sprint', reward: '라이브러리 Sprint', gain: ['라이브러리 Sprint Lv1'] },
+    { id: 'server',   name: '서버 다운',     need: 'hack1', icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 · 사람 1명 지급', goal: { lvl: 14 }, lib: 'daemon', reward: '라이브러리 Daemon', gain: ['라이브러리 Daemon Lv1'] },
+    { id: 'bugbomb',  name: '버그 폭탄',     need: 'hack1', icon: 'bug',            color: '#f14c4c', rule: '파괴 확률 ×2',                       goal: { top: true }, lib: 'insure', reward: '라이브러리 Insurance', gain: ['라이브러리 Insurance Lv1'] },
+    { id: 'nocheat',  name: '컨닝 금지',     need: 'hack3', icon: 'eye-closed',     color: '#c586c0', rule: 'AI 안경 금지 · 시험 시간 -30%',       goal: { pass: 5 },  lib: 'linter', reward: '라이브러리 Linter', gain: ['라이브러리 Linter Lv1'] },
+    { id: 'race',     name: '기술 경쟁',     need: 'hack3', icon: 'beaker',         color: '#4fc1ff', rule: '연구 성공 확률 절반 (핵심기술 한도 최소 2)', goal: { core: 2 }, lib: 'retry', reward: '라이브러리 Retry', gain: ['라이브러리 Retry Lv1'] },
   ];
+  // ---------- 해커톤 라이브러리: 우승하면 Lv1. 바탕화면에서 최대 3개 장착, 해커 스타로 레벨업 ----------
+  // Lv2~4는 Lv1과 Lv5 사이를 고르게
+  const even = (a, b, d = 0) => [0, 1, 2, 3, 4].map(i => { const v = a + (b - a) * i / 4, k = Math.pow(10, d); return Math.round(v * k) / k; });
+  const HLIBS = [
+    { id: 'vim',     hack: 'hand',     name: 'Vim',       vals: even(2, 5, 2),  desc: v => '직접 친 코드 5개마다 1개 수입 ×' + v },
+    { id: 'lite',    hack: 'potato',   name: 'Lite',      vals: even(2, 10),    desc: v => '보관함이 꽉 차 있으면 강화 성공 +' + v + '%p' },
+    { id: 'undo',    hack: 'nobackup', name: 'Undo',      vals: even(20, 70),   desc: v => '파괴될 때 ' + v + '% 확률로 한 단계만 하락' },
+    { id: 'sprint',  hack: 'timer12',  name: 'Sprint',    vals: even(2, 10),    desc: v => '회사 시작 후 ' + v + '분간 강화 비용 0' },
+    { id: 'daemon',  hack: 'server',   name: 'Daemon',    vals: even(1.4, 3, 1), desc: v => '직접 안 칠 때 AI 수입 ×' + v },
+    { id: 'insure',  hack: 'bugbomb',  name: 'Insurance', vals: even(20, 100),  desc: v => '파괴되면 판매가의 ' + v + '% 보험금' },
+    { id: 'linter',  hack: 'nocheat',  name: 'Linter',    vals: even(20, 100),  desc: v => '시험 오타 ' + v + '% 자동 수정' },
+    { id: 'retry',   hack: 'race',     name: 'Retry',     vals: [5, 4, 4, 3, 2], cut: even(0, 50), desc: (v, lv) => '연구 ' + v + '번 연속 실패하면 다음은 확정 성공' + (lv > 1 ? ' · 연구비 -' + even(0, 50)[lv - 1] + '%' : '') },
+  ];
+  const HLIB_UP = [0, 1, 2, 3, 5];   // HLIB_UP[n] = Lv n → Lv n+1 에 드는 해커 스타
+  const HLIB_SLOTS = 3;
+  const HLIB_IDLE = 5;               // Daemon: 마지막으로 직접 친 뒤 이 초가 지나면 '직접 안 침'
+  // ---------- 사내 도구 자동화: 1초마다 확인해서 버튼 함수를 대신 부름 ----------
+  const AUTO = { tick: 1, coDelay: 2500, coMin: [5, 10, 15, 20, 30], coN: [2, 4, 8, 16] };
   // ---------- 핵심기술 저장함: 누적 개수(n)마다 사내 도구 (매각해도 유지, 다음 회사부터 적용) ----------
   const VAULT_TOOLS = [
     { id: 'macro',    n: 1,   name: '강화 매크로',      icon: 'debug-rerun',      color: '#e8a33d', desc: '목표까지 알아서 강화' },
     { id: 'union',    n: 4,   name: '언어 연립',        icon: 'combine',          color: '#c586c0', desc: '같은 언어 2개 → 1칸 · AI 2명' },
     { id: 'resv',     n: 10,  name: '구매 예약',        icon: 'bookmark',         color: '#e5c07b', desc: '돈이 모이면 자동 구매' },
     { id: 'forge2',   n: 20,  name: '강화창 +1',        icon: 'split-horizontal', color: '#3b8eea', desc: '두 언어를 따로 강화' },
-    { id: 'autosell', n: 35,  name: '자동 판매',        icon: 'credit-card',      color: '#8fd16a', desc: '보관함이 차면 낮은 언어 판매', soon: true },
-    { id: 'autohire', n: 55,  name: '자동 고용',        icon: 'person-add',       color: '#9cdcfe', desc: 'AI 없는 칸에 자동 고용', soon: true },
-    { id: 'macropre', n: 80,  name: '매크로 목표 예약', icon: 'pin',              color: '#e8a33d', desc: '지난 목표로 바로 시작', soon: true },
-    { id: 'autoexam', n: 110, name: '자동 시험',        icon: 'mortar-board',     color: '#ce9178', desc: '3개 모이면 타이핑 없이 합격', soon: true },
-    { id: 'autolab',  n: 150, name: '자동 연구',        icon: 'beaker',           color: '#4fc1ff', desc: '개발권·연구비 있으면 연구', soon: true },
-    { id: 'autoco',   n: 200, name: '자동 매각',        icon: 'briefcase',        color: '#f14c4c', desc: '조건이 되면 저장·매각·새 회사', soon: true },
+    { id: 'autosell', n: 35,  name: '자동 판매',        icon: 'credit-card',      color: '#8fd16a', desc: '보관함이 차면 낮은 언어 판매' },
+    { id: 'autohire', n: 55,  name: '자동 고용',        icon: 'person-add',       color: '#9cdcfe', desc: 'AI 없는 칸에 자동 고용' },
+    { id: 'macropre', n: 80,  name: '매크로 목표 예약', icon: 'pin',              color: '#e8a33d', desc: '지난 목표로 바로 시작' },
+    { id: 'autoexam', n: 110, name: '자동 시험',        icon: 'mortar-board',     color: '#ce9178', desc: '3개 모이면 타이핑 없이 합격' },
+    { id: 'autolab',  n: 150, name: '자동 연구',        icon: 'beaker',           color: '#4fc1ff', desc: '개발권·연구비 있으면 연구' },
+    { id: 'autoco',   n: 200, name: '자동 매각',        icon: 'briefcase',        color: '#f14c4c', desc: '조건이 되면 저장·매각·새 회사' },
   ];
   const LANG_ACH = ['sale1', 'sale2', 'sale3', 'sale4'];   // 매각 1·2·3·4번째마다 최고 언어 +1 (+17 브레인퍽 → +20 한국어)
 
@@ -370,6 +393,6 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   const FSKIP_COST = [2, 3, 4, 6, 8];
   for (let n = 1; n <= 5; n++) TECH.push({ id: 'fskip' + n, lane: 'item', r: n - 1, c: 1, name: '무료 스킵 +' + n, icon: 'debug-step-over', cost: FSKIP_COST[n - 1], need: n > 1 ? ['fskip' + (n - 1)] : [], desc: '+' + n + '까지 공짜·무제한' });
 
-  const api = { BASE_TOP, CLIMB_MS, VAULT_TOOLS, ACH_KINDS, ACH_OLD, ACH_START, DC_MULT, DC, GPUS, HACK_NEED, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
+  const api = { HLIBS, HLIB_UP, HLIB_SLOTS, HLIB_IDLE, AUTO, SEED_START_OLD, BASE_TOP, CLIMB_MS, VAULT_TOOLS, ACH_KINDS, ACH_OLD, ACH_START, DC_MULT, DC, GPUS, HACK_NEED, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
   if (typeof module !== 'undefined') module.exports = api; else root.BAL = api;
 })(this);
