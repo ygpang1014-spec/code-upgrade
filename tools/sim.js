@@ -54,16 +54,17 @@ for (const [ai, master] of [[false, false], [true, false], [true, true]]) {
 // 한 회사: 최고 언어(하스켈)까지 강화 → 하스켈 보관본으로 개발권 → 연구 → 핵심기술
 // 핵심기술은 한도까지 모은 만큼(store)을 저장함에 넣고, 다시 한도까지 모아 매각. 받은 시드는 한도 → (나머지 중 싼 것) 순서로 삼
 // 넣은 것: 강화창 +1(저장함 도구가 열리면 강화 2배 빠르게), 시드 상점, 진행 업적(사람 출근·HTML 숙달·컴퓨터 유지·연산력 채굴 배수·연구 30번 연산력), 데이터센터 기술 추출, 저장함 자동 시험
-// 연산력: 연구 성과(연구 1번 성공에 핵심기술 2→3→4개)를 먼저, 남으면 기술 추출
+// 연산력: 연구 성과(연구 성공 시 핵심기술 +1→+2→+3, 개발권 등급에 더함)를 먼저, 남으면 기술 추출(이번 회사 최고 언어 등급)
+// TIX_LV=18 node tools/sim.js → 개발권을 그 언어까지 올려서 만듦 (매각으로 열린 만큼만: 회사 2부터 +17, 3부터 +18 …)
 // 안 넣은 것: 해커톤·라이브러리, GPU(대신 회사 2부터 GPU 3개 업적 = 시작 언어 +2로 가정), 풀가동
 const STORE = process.argv[2] || 'cap';   // 회사마다 저장함에 넣는 개수: cap = 한도만큼, half = 한도의 절반
 function runCompany(rnd, P) {
   const U = P.U, V = (id) => B.SEED_UP.find(x => x.id === id).val(U[id] || 0), A = (id) => P.ach.has(id);
   const cap = V('cap'), hand = V('hand'), spd = V('aispd'), disc = V('hire') / 100;
-  const start = A('gpu3') ? 2 : 0, TOPL = B.LAB.lvl, labCost = enhanceCost(TOPL) * B.LAB.costMult;
+  const start = A('gpu3') ? 2 : 0, TOPL = Math.min(+(process.env.TIX_LV || B.LAB.lvl), B.LAB.lvl + Math.min(4, P.n - 1)), labCost = enhanceCost(B.LAB.lvl) * B.LAB.costMult, G = (l) => B.LAB.grade[l] || 1;
   const storeGoal = P.n === 1 ? 1 : STORE === 'half' ? Math.floor(cap / 2) : cap;
   const dcMul = A('dc3') ? 8 : A('dc2') ? 4 : A('dc1') ? 2 : 1, dcOn = A('sale1');
-  let t = 0, money = 0, lvl = start, tier = A('go') ? P.tier : 0, tix = 0, core = 0, stored = 0, power = A('lab30') ? 500 : 0, ext = 0, ok = 0, perf = 0;
+  let best = 0, t = 0, money = 0, lvl = start, tier = A('go') ? P.tier : 0, tix = [], core = 0, stored = 0, power = A('lab30') ? 500 : 0, ext = 0, ok = 0, perf = 0;
   const box = [], passed = new Set(A('cert') ? [0, 1, 2, 3, 4, 5] : []);
   const avgLen = 30, human = (len) => len / 3.5 + 1.5, VT = (id) => P.vault >= B.VAULT_TOOLS.find(x => x.id === id).n, examT = VT('autoexam') ? 0 : 40, step = VT('forge2') ? 0.5 : 1;   // 강화창 +1 = 강화 두 배 빠름
   const pass = (dt) => { t += dt; if (dcOn) { power += dcMul * dt; P.mined += dcMul * dt; }
@@ -82,16 +83,16 @@ function runCompany(rnd, P) {
       let n = 0; for (let k = box.length - 1; k >= 0 && n < 2; k--) if (box[k].lvl === L && box[k].ai == null) { box.splice(k, 1); n++; } passed.add(L); pass(examT); }
     // 기술 추출
     if (dcOn && perf < B.DC.perf.length && power >= B.DC.perf[perf]) { power -= B.DC.perf[perf]; perf++; }
-    if (dcOn && (perf >= B.DC.perf.length || B.DC.extract.base * Math.pow(B.DC.extract.mult, ext) * 4 < B.DC.perf[perf]) && power >= B.DC.extract.base * Math.pow(B.DC.extract.mult, ext)) { power -= B.DC.extract.base * Math.pow(B.DC.extract.mult, ext); ext++; tix++; }
+    if (dcOn && (perf >= B.DC.perf.length || B.DC.extract.base * Math.pow(B.DC.extract.mult, ext) * 4 < B.DC.perf[perf]) && power >= B.DC.extract.base * Math.pow(B.DC.extract.mult, ext)) { power -= B.DC.extract.base * Math.pow(B.DC.extract.mult, ext); ext++; tix.push(G(Math.max(B.LAB.lvl, best))); }
     // 연구비가 있으면 연구, 없으면 하던 강화·작업 계속 (하스켈까지 왔으면 돈만 모음)
-    if (tix > 0 && money < labCost && box.some(s => s.lvl === TOPL)) { work(); continue; }
-    if (tix > 0 && money >= labCost) {
+    if (tix.length && money < labCost && box.some(s => s.lvl === TOPL)) { work(); continue; }
+    if (tix.length && money >= labCost) {
       money -= labCost; pass(1); const r = rnd() * 100;
-      if (r < B.LAB.p) { core = Math.min(cap, core + (perf ? perf + 1 : 1)); tix--; ok++; } else if (r < B.LAB.p + B.LAB.d) tix--;
+      if (r < B.LAB.p) { core = Math.min(cap, core + tix.pop() + perf); ok++; } else if (r < B.LAB.p + B.LAB.d) tix.pop();
       continue;
     }
     if (lvl >= target) {
-      if (lvl === TOPL && box.some(s => s.lvl === TOPL)) tix += TIX_PER;
+      if (lvl === TOPL && box.some(s => s.lvl === TOPL)) for (let k = 0; k < TIX_PER; k++) tix.push(G(TOPL));
       else if (box.length < slots) box.push({ lvl, ai: null });
       else { const low = box.reduce((a, b) => b.lvl < a.lvl ? b : a); if (low.lvl < lvl) { money += sellPrice(low.lvl); low.lvl = lvl; } else money += sellPrice(lvl); }
       lvl = start; if (start) pass(B.CLIMB_MS / 1000); const mx = Math.max(...box.map(s => s.lvl)); target = Math.min(TOPL, Math.max(start, mx + (mx >= TOPL ? 0 : 1)));
@@ -102,7 +103,7 @@ function runCompany(rnd, P) {
     if (money < cost) { if (!work()) target = lvl; continue; }
     money -= cost; pass(step);
     const r = rnd() * 100;
-    if (r < LV[lvl].p) lvl++;
+    if (r < LV[lvl].p) { lvl++; best = Math.max(best, lvl); }
     else if (r < LV[lvl].p + LV[lvl].d && !useB) { lvl = start; if (start) pass(B.CLIMB_MS / 1000); }
   }
   P.tier = tier; P.researchOk += ok;

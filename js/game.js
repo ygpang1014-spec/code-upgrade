@@ -21,7 +21,7 @@ function newState() {
            lvl2: 0, fw: 0, tokens: 0, earned: 0, runBest: 0, ver: 3,
            coT: 0, desk: false, hack: null,   // coT = 이 회사에서 게임을 켜 둔 시간(초), desk = 매각하고 바탕화면에 있음
            // 핵심기술: tix = 가진 개발권, bench = 연구소에 올려 둔 개발권, core = 얻은 핵심기술
-           dev: { tix: 0, bench: false, core: 0 },
+           dev: { tix: 0, tg: [], bench: false, core: 0 },
            achOn: {}, vaultOn: 0,   // vaultOn = 이번 회사에 적용 중인 저장함 개수 (회사 시작 때 복사)   // 이번 회사에 적용 중인 업적 (회사 시작 때 S.meta.ach를 복사. 도중에 달성한 건 다음 회사부터)
            dc: { power: 0, gpus: [], full: false, bought: 0, ext: 0, perf: 0, mined: 0, short: false },   // 데이터센터: 연산력, 꽂은 GPU, 풀가동, GPU 산 횟수, 기술 추출 횟수, 연구 성과 단계, 이번 회사 채굴량
            // co = 이번 회사 기록 (업적 판정용)
@@ -46,6 +46,7 @@ function load() {
   if (S.tier >= SLOTS_TIERS.length) S.tier = SLOTS_TIERS.length - 1;
   S.dev = Object.assign({ tix: 0, bench: false, core: 0 }, S.dev);
   if (S.dev.bench) { S.dev.tix++; S.dev.bench = false; }   // 예전 '올려 둔 개발권' → 개발권 1장 (이제 개발권 1장 = 연구 탭 1개)
+  S.dev.tg = (S.dev.tg || []).slice(0, S.dev.tix); while (S.dev.tg.length < S.dev.tix) S.dev.tg.push(B.LAB.lvl);   // 개발권마다 만든 언어 (예전 것은 하스켈)
   S.meta.stat = Object.assign({ researchOk: 0 }, S.meta.stat);
   S.meta = Object.assign({ coN: 1, seeds: 0, sales: 0, cos: [], ach: {}, seedUp: {}, deskPos: {}, wall: 'simsimi', hacks: 0, hackDone: {}, vault: 0, stars: 0, libLv: {}, nextTips: [] }, S.meta);
   if (!S.achOn) S.achOn = {};
@@ -188,7 +189,11 @@ const dcBase = () => B.DC.rate * (1 + B.DC.gpuBoost * S.dc.gpus.length) * dcMult
 const dcBill = () => B.DC.bill[Math.min(S.dc.gpus.length, B.DC.bill.length - 1)];
 const dcRate = () => dcBase() * (S.dc.full && !S.dc.short ? B.DC.fullMult : 1);
 const extPrice = () => Math.round(B.DC.extract.base * Math.pow(B.DC.extract.mult, S.dc.ext));
-const corePer = () => S.dc.perf ? S.dc.perf + 1 : 1;
+// 개발권 등급: 만든 언어에 따라 연구 성공 시 핵심기술 수 + 연구 성과 보너스(더하기)
+const tixCores = (lvl) => B.LAB.grade[lvl] || 1;
+const tixLv = (i) => S.dev.tg && S.dev.tg[i] != null ? S.dev.tg[i] : DEV_LV;
+function tixAdd(lvl) { S.dev.tix++; (S.dev.tg = S.dev.tg || []).push(lvl); }
+function tixTake(i) { S.dev.tix--; if (S.dev.tg) S.dev.tg.splice(Math.max(0, Math.min(i, S.dev.tg.length - 1)), 1); }
 // n번째 GPU 값: 최고 언어보다 d단계 아래 언어 n개
 function gpuCost() { const c = B.DC.gpuCost[Math.min(S.dc.bought, B.DC.gpuCost.length - 1)]; return { lvl: Math.max(0, TOP() - c[0]), n: c[1] }; }
 const plainCnt = (lvl) => S.slots.filter(s => s.lvl === lvl && !s.sub).length;
@@ -385,10 +390,10 @@ function renderForgeTabs() {
   const two = hasTech('forge2'), inLab = view === 'lab';
   labI = Math.max(0, Math.min(labI, S.dev.tix - 1));
   const nLab = S.desk ? 0 : Math.max(S.dev.tix, inLab ? 1 : 0);
-  const key = two + '|' + nLab + '|' + labI + '|' + inLab + '|' + S.fw + '|' + S.lvl + '|' + S.lvl2 + '|' + !!macros[0] + !!macros[1];
+  const key = two + '|' + nLab + '|' + labI + '|' + inLab + '|' + (S.dev.tg || []).join(',') + '|' + S.fw + '|' + S.lvl + '|' + S.lvl2 + '|' + !!macros[0] + !!macros[1];
   const lv = S.fw === 0 ? [S.lvl, S.lvl2] : [S.lvl2, S.lvl];
   const builds = (two ? [0, 1] : [0]).map(i => `<div class="tab${!inLab && S.fw === i ? ' on' : ' off'}" data-fw="${i}"><img src="assets/${two ? LV[lv[i]].icon : 'lang/console.svg'}" alt="">build${i ? 2 : ''}.sh${two ? ` <span class="muted">+${lv[i]}</span>` : ''}${macros[i] ? '<i class="codicon codicon-sync codicon-modifier-spin tab-mac" title="강화 매크로 ' + (i + 1) + ' 실행 중"></i>' : ''}</div>`).join('');
-  const html = builds + Array.from({ length: nLab }, (_, i) => `<div class="tab${inLab && labI === i ? ' on' : ' off'}" data-lab="${i}"><i class="codicon codicon-beaker"></i>research${i ? i + 1 : ''}.sh</div>`).join('');
+  const html = builds + Array.from({ length: nLab }, (_, i) => `<div class="tab${inLab && labI === i ? ' on' : ' off'}" data-lab="${i}">${i < S.dev.tix ? '<img src="assets/' + LV[tixLv(i)].icon + '" alt="">' : '<i class="codicon codicon-beaker"></i>'}research${i ? i + 1 : ''}.sh</div>`).join('');
   for (const el of [$('#forgeTabs'), $('#labTabs')]) { if (el.dataset.k === key) continue; el.dataset.k = key; el.innerHTML = html; }
 }
 document.addEventListener('click', e => {
@@ -418,7 +423,7 @@ function useDev() {
   if (busy) return;
   if (!S.dev.bench) {
     if (S.dev.tix < 1 || S.dev.core >= coreCap()) return;
-    S.dev.tix--; S.dev.bench = true; play('buy');
+    tixTake(0); S.dev.bench = true; play('buy');
     log('개발권 사용 → 연구소에 올림', 'p');
   }
   save(); show('lab');
@@ -429,7 +434,9 @@ let labBusy = false, labI = 0;   // labI = 지금 보고 있는 연구 탭 (개�
 function renderLab() {
   const T = DEV_LV, L = LV[T];
   $('#labCore').textContent = '핵심기술 ' + S.dev.core + ' / ' + coreCap();
-  $('#labSub').textContent = '재료: ' + (T <= S.best.lvl ? L.name : '???') + '(+' + T + ')';
+  const tl = tixLv(labI), tc = tixCores(tl);
+  setHTML($('#labSub'), S.dev.tix < 1 ? '재료: ' + (T <= S.best.lvl ? L.name : '???') + '(+' + T + ') 개발권' :
+    LV[tl].name + ' 개발권 · 성공 시 핵심기술 <b>' + (tc + S.dc.perf) + '개</b>' + (S.dc.perf ? ' <span class="muted">(' + tc + ' + 연구 성과 ' + S.dc.perf + ')</span>' : ''));
   const p = labP(), d = labD();
   $('#lS').textContent = pct(p); $('#lF').textContent = pct(Math.max(0, 100 - p - d)); $('#lD').textContent = pct(d);
   $('#labCost').textContent = won(labCost());
@@ -447,6 +454,7 @@ function research(auto) {
   const cost = labCost();
   if (S.money < cost) { toast('연구비 부족', true); return; }
   tutEvent('research');
+  const ti = Math.max(0, Math.min(labI, S.dev.tix - 1)), tl = tixLv(ti);
   S.money -= cost; labBusy = true; play('build');
   const card = $('#labCard'), icon = $('#labIcon');
   icon.classList.add('working'); renderLab(); renderStatus();
@@ -457,8 +465,8 @@ function research(auto) {
     if (sure) log('Retry: ' + S.co.labFail + '번 연속 실패 → 이번엔 확정 성공', 'p');
     if (r < p) {
       S.co.labFail = 0;
-      let n = corePer(); if (gpuOn('quantum') && Math.random() < GPU_BY.quantum.v) n++;
-      S.dev.core = Math.min(coreCap(), S.dev.core + n); S.dev.tix--; S.meta.stat.researchOk++;
+      let n = tixCores(tl) + S.dc.perf; if (gpuOn('quantum') && Math.random() < GPU_BY.quantum.v) n++;
+      S.dev.core = Math.min(coreCap(), S.dev.core + n); tixTake(ti); S.meta.stat.researchOk++;
       xp('e_core'); S.co.labRow++; if (S.co.labRow >= 3) flag('lab3'); if (n >= 4) flag('boom4');
       log('연구 성공! 핵심기술 +' + n + ' → ' + S.dev.core + '개 (한도 ' + coreCap() + ')', 'ok');
       play('success'); setTimeout(() => play('coin', 1.3), 150);
@@ -468,8 +476,8 @@ function research(auto) {
       if (!S.meta.tips.vault && !S.hack) { S.meta.tips.vault = 1; setTimeout(() => { renderAll(); whenFxIdle(() => tipStart(VAULT_TUT)); }, 900); }
       else if (!S.meta.tips.sell && S.meta.vault && !S.hack) { S.meta.tips.sell = 1; setTimeout(() => { renderAll(); whenFxIdle(() => tipStart(SALE_TUT)); }, 900); }
     } else if (r < p + d) {
-      S.dev.tix--; S.co.labRow = 0; S.co.labFail = (S.co.labFail || 0) + 1; xp('e_labfail');
-      log('연구 실패: 서버 폭발 → 개발권 소멸', 'bad');
+      tixTake(ti); S.co.labRow = 0; S.co.labFail = (S.co.labFail || 0) + 1; xp('e_labfail');
+      log('연구 실패: 서버 폭발 → ' + LV[tl].name + ' 개발권 소멸', 'bad');
       play('boom'); retrigger(card, 'shake'); retrigger(card, 'boom-flash');
     } else {
       S.co.labRow = 0; S.co.labFail = (S.co.labFail || 0) + 1; xp('e_labfail');
@@ -1502,17 +1510,19 @@ function buyGpu(id) {
   dcFresh = id; save(); renderAll();
 }
 function dcFull(on) { S.dc.full = on; S.dc.short = false; if (on) xp('e_full'); play('click'); save(); renderAll(); }
+// 기술 추출로 나오는 개발권 = 이번 회사에서 도착한 가장 높은 언어 (하스켈 아래면 하스켈)
+const extLv = () => Math.max(DEV_LV, Math.min(S.runBest || 0, MAX));
 function buyExtract(quiet) {
   const p = extPrice(); if (S.dc.power < p) return;
-  S.dc.power -= p; S.dc.ext++; S.dev.tix++; xp('e_ext'); xp('e_dev');
-  if (quiet) { log('[자동 연구] 기술 추출 → 개발권 +1 (연산력 ' + fmtN(p) + ')', 'dim'); save(); renderAll(); return; }
-  play('buy'); log('기술 추출 → 개발권 +1 (연산력 ' + fmtN(p) + ')', 'ok'); toast('개발권 +1 (보유 ' + S.dev.tix + '장)');
+  const tl = extLv(); S.dc.power -= p; S.dc.ext++; tixAdd(tl); xp('e_ext'); xp('e_dev');
+  if (quiet) { log('[자동 연구] 기술 추출 → ' + LV[tl].name + ' 개발권 +1 (연산력 ' + fmtN(p) + ')', 'dim'); save(); renderAll(); return; }
+  play('buy'); log('기술 추출 → ' + LV[tl].name + ' 개발권 +1 (연산력 ' + fmtN(p) + ')', 'ok'); toast(LV[tl].name + ' 개발권 +1 (보유 ' + S.dev.tix + '장)');
   labI = S.dev.tix - 1; save(); show('lab');
 }
 function buyPerf() {
   const p = B.DC.perf[S.dc.perf]; if (p == null || S.dc.power < p) return;
   S.dc.power -= p; S.dc.perf++; xp('e_perf');
-  play('buy'); log('연구 성과 → 연구 1번 성공에 핵심기술 ' + corePer() + '개', 'ok'); save(); renderAll();
+  play('buy'); log('연구 성과 → 연구 성공 시 핵심기술 +' + S.dc.perf, 'ok'); save(); renderAll();
 }
 let dcFresh = null;
 function renderDC() {
@@ -1541,8 +1551,8 @@ function renderDC() {
     '<label class="dc-full' + (S.dc.full ? ' on' : '') + '"><input type="checkbox" id="dcFullChk"' + (S.dc.full ? ' checked' : '') + '><span class="sw"></span><span><b>풀가동</b> 채굴 ×' + B.DC.fullMult + '</span><span class="dc-bill' + (S.dc.short ? ' short' : '') + '" id="dcBill">전기세 ' + won(bill) + '/초' + (S.dc.short ? ' · 돈 부족' : '') + '</span></label>' +
     '<div class="sec-head" style="--c:#8fd16a">' + tile('circuit-board', '#8fd16a') + '<b>GPU</b><span class="muted">' + g.length + ' / ' + B.GPUS.length + (full ? ' · 전부 장착' : ' · 다음 값 ' + cn + ' ' + c.n + '개 (내 컴퓨터에 ' + have + '개)') + '</span></div>' + rows +
     '<div class="sec-head" style="--c:#4fc1ff">' + tile('server', '#4fc1ff') + '<b>연산력 상점</b><span class="muted">이번 회사 동안</span></div>' +
-    '<div class="item">' + tile('beaker', '#4fc1ff') + '<div class="body"><div class="t">기술 추출</div><div class="d">하스켈 없이 개발권 1장 · 쓸 때마다 2배</div></div><button class="btn" data-dcb="ext" data-pw="' + ep + '"' + (S.dc.power < ep ? ' disabled' : '') + '>' + fmtN(ep) + '</button></div>' +
-    '<div class="item">' + tile('processor', '#e5c07b') + '<div class="body"><div class="t">연구 성과</div><div class="d">연구 1번 성공에 핵심기술 ' + corePer() + '개' + (pp != null ? ' → <b>' + (corePer() + 1) + '개</b>' : ' (최대)') + '</div></div>' +
+    '<div class="item">' + tile('beaker', '#4fc1ff') + '<div class="body"><div class="t">기술 추출</div><div class="d">' + LV[extLv()].name + ' 개발권 1장 (핵심기술 ' + tixCores(extLv()) + '개) · 이번 회사 최고 언어 · 쓸 때마다 2배</div></div><button class="btn" data-dcb="ext" data-pw="' + ep + '"' + (S.dc.power < ep ? ' disabled' : '') + '>' + fmtN(ep) + '</button></div>' +
+    '<div class="item">' + tile('processor', '#e5c07b') + '<div class="body"><div class="t">연구 성과</div><div class="d">연구 성공 시 핵심기술 ' + (S.dc.perf ? '+' + S.dc.perf : '+0') + (pp != null ? ' → <b>+' + (S.dc.perf + 1) + '</b>' : ' (최대)') + '</div></div>' +
       (pp != null ? '<button class="btn" data-dcb="perf" data-pw="' + pp + '"' + (S.dc.power < pp ? ' disabled' : '') + '>' + fmtN(pp) + '</button>' : '<span class="own">최대</span>') + '</div>' +
     '</div></div>');
 }
@@ -2831,14 +2841,13 @@ function renderHire() {
 }
 
 // ---------- 아이템 상점 ----------
-// 개발권 사기: 최고 언어 보관본 1개를 냄 (AI 안 붙은 것부터)
-function buyDev(quiet) {
-  const T = DEV_LV;
+// 개발권 사기: 고른 언어(하스켈 이상) 보관본 1개를 냄 (AI 안 붙은 것부터). 높은 언어일수록 핵심기술 많이
+function buyDev(quiet, T = DEV_LV) {
   const s = S.slots.filter(x => x.lvl === T && !x.sub).sort((a, b) => (a.ai ? 1 : 0) - (b.ai ? 1 : 0))[0];
   if (!s) return;
-  removeSlot(s.id); S.dev.tix++; xp('e_dev');
+  removeSlot(s.id); tixAdd(T); xp('e_dev');
   if (quiet) { log('[자동 연구] 개발권 구입 (' + LV[T].name + ' 1개)', 'dim'); save(); renderAll(); return; }
-  play('buy'); log('개발권 구입 (' + LV[T].name + ' 보관본 1개)', 'ok'); toast('개발권 +1 (보유 ' + S.dev.tix + '장)');
+  play('buy'); log(LV[T].name + ' 개발권 구입 (보관본 1개 · 핵심기술 ' + tixCores(T) + '개)', 'ok'); toast(LV[T].name + ' 개발권 +1 (보유 ' + S.dev.tix + '장)');
   labI = S.dev.tix - 1; save(); tutEvent('buydev'); if (view !== 'lab') show('lab'); else renderAll();
 }
 let shopSkipSel = null;
@@ -2903,13 +2912,19 @@ function renderShop() {
     dv.className = 'item locked';
     dv.innerHTML = tile('processor', '#6b6b6b') + '<div class="body"><div class="t">개발권</div><div class="d">' + tn + '(+' + T + ') 도달 시 구입 가능</div></div><span class="own"><i class="codicon codicon-lock"></i></span>';
   } else {
-    const have = countSame(T);
-    dv.innerHTML = tile('processor', '#4fc1ff') + '<div class="body"><div class="t">개발권</div><div class="d">값: <b>' + tn + '(+' + T + ') 보관본 1개</b> · 내 컴퓨터에 ' + have + '개</div></div><span class="own">보유 ' + S.dev.tix + '장</span>';
-    const btn = document.createElement('button'); btn.className = 'btn'; btn.disabled = have < 1;
-    btn.innerHTML = '<img src="assets/' + LV[T].icon + '" alt=""> ' + tn + ' 1개로 사기';
-    btn.onclick = () => buyDev(); dv.appendChild(btn);   // buyDev(event)면 quiet로 읽혀 튜토리얼 신호가 안 갔음
+    // 하스켈 ~ 지금 열린 최고 언어 중 도착해 본 것만. 첫 줄은 #devItem (튜토리얼이 가리킴)
+    for (let L = T; L <= Math.min(TOP(), MAX); L++) {
+      if (L > T && L > S.best.lvl) break;
+      const have = countSame(L), row = L === T ? dv : document.createElement('div');
+      if (L !== T) row.className = 'item dev-sub';
+      row.innerHTML = tile('processor', ['#4fc1ff', '#8fd16a', '#8fd16a', '#e5c07b', '#c586c0'][L - T] || '#4fc1ff') + '<div class="body"><div class="t">' + LV[L].name + ' 개발권 <span class="dev-g">핵심기술 ' + tixCores(L) + '개</span></div><div class="d">값: <b>' + LV[L].name + '(+' + L + ') 보관본 1개</b> · 내 컴퓨터에 ' + have + '개</div></div>' + (L === T ? '<span class="own">보유 ' + S.dev.tix + '장</span>' : '');
+      const btn = document.createElement('button'); btn.className = 'btn'; btn.disabled = have < 1;
+      btn.innerHTML = '<img src="assets/' + LV[L].icon + '" alt=""> ' + LV[L].name + ' 1개로 사기';
+      btn.onclick = () => buyDev(false, L); row.appendChild(btn);   // buyDev(event)면 quiet로 읽혀 튜토리얼 신호가 안 갔음
+      list.appendChild(row);
+    }
   }
-  list.appendChild(dv);
+  if (!dv.parentNode) list.appendChild(dv);
   // 지갑 / 컴퓨터: 한 단계씩
   const tiers = (arr, cur, mk, buy) => arr.forEach((t, i) => {
     const el = document.createElement('div'); el.className = 'item' + (i === cur ? ' owned' : '') + (i < cur ? ' locked' : '') + (i > cur + 1 ? ' far' : '');
@@ -3220,7 +3235,7 @@ $('#devPanel').addEventListener('click', (e) => {
   else if (a === 'ais') AIS.forEach(x => S.ais[x.id] = aiOwned(x.id) + 1);
   else if (a === 'seen') S.best.lvl = LV.length - 1;
   else if (a === 'core') { S.dev.core = Math.min(coreCap(), S.dev.core + 1); S.sawTop = true; }
-  else if (a === 'tix') { S.dev.tix++; S.sawTop = true; }
+  else if (a === 'tix') { tixAdd(DEV_LV); S.sawTop = true; }
   else if (a === 'seed') S.meta.seeds += 10;
   else if (a === 'sale') S.meta.sales++;
   else if (a === 'ach') B.ACH.forEach(x => { if (!achGot(x.id)) S.meta.ach[x.id] = Date.now(); });
