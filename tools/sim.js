@@ -52,7 +52,7 @@ for (const [ai, master] of [[false, false], [true, false], [true, true]]) {
 function runCompany(seed, U) {
   const rnd = mulberry(seed), V = (id) => B.SEED_UP.find(u => u.id === id).vals[U[id] || 0];
   const cap = V('cap'), hand = V('hand'), spd = V('aispd'), disc = V('hire') / 100, start = V('start');
-  const TOPL = B.BASE_TOP, labCost = enhanceCost(TOPL) * B.LAB.costMult;
+  const TOPL = B.LAB.lvl, labCost = enhanceCost(TOPL) * B.LAB.costMult;   // 개발권·연구비는 하스켈 고정
   let t = 0, money = 0, lvl = start, tier = 0, tix = 0, core = 0; const stored = []; const passed = new Set();
   const avgLen = 30, human = (len) => len / 3.5 + 1.5;
   const income = (dt) => { for (const s of stored) if (s.ai != null) { const a = AIS[s.ai]; money += typeReward(s.lvl) * B.HAND_MULT * (passed.has(s.lvl) ? MASTER_MULT : 1) * (1 - a.miss) * a.cps * a.mult * spd / avgLen * dt; } };
@@ -65,7 +65,7 @@ function runCompany(seed, U) {
     if (free) for (let i = AIS.length - 1; i >= 0; i--) if (AIS[i].price * (1 - disc) * 3 < money) { money -= AIS[i].price * (1 - disc); free.ai = i; break; }
     for (const L of new Set(stored.map(s => s.lvl))) if (!passed.has(L) && stored.filter(s => s.lvl === L).length >= 3) {
       let n = 0; for (let k = stored.length - 1; k >= 0 && n < 2; k--) if (stored[k].lvl === L && stored[k].ai == null) { stored.splice(k, 1); n++; } passed.add(L); t += 40; }
-    // 개발권이 있으면 연구 (비용 = 최고 언어 강화 비용 × 8)
+    // 개발권이 있으면 연구 (비용 = 하스켈 강화 비용 × costMult)
     if (tix > 0) {
       if (money < labCost) { if (!work()) break; continue; }
       money -= labCost; t += 1; income(1); const r = rnd() * 100;
@@ -76,7 +76,7 @@ function runCompany(seed, U) {
       if (lvl === TOPL && stored.some(s => s.lvl === TOPL)) tix++;     // 최고 언어 보관본 → 개발권
       else if (stored.length < slots) stored.push({ lvl, ai: null });
       else { const low = stored.reduce((a, b) => b.lvl < a.lvl ? b : a); if (low.lvl < lvl) { money += sellPrice(low.lvl); low.lvl = lvl; } else money += sellPrice(lvl); }
-      lvl = start; const mx = Math.max(...stored.map(s => s.lvl)); target = Math.min(TOPL, Math.max(start, mx + (mx >= TOPL ? 0 : 1)));
+      lvl = start; if (start) t += B.CLIMB_MS / 1000; const mx = Math.max(...stored.map(s => s.lvl)); target = Math.min(TOPL, Math.max(start, mx + (mx >= TOPL ? 0 : 1)));
       continue;
     }
     const c = enhanceCost(lvl), useB = LV[lvl].d > 0 && lvl >= 9 && money >= (c + backupCost(lvl)) * 2;
@@ -85,7 +85,7 @@ function runCompany(seed, U) {
     money -= cost; t += 1; income(1);
     const r = rnd() * 100;
     if (r < LV[lvl].p) lvl++;
-    else if (r < LV[lvl].p + LV[lvl].d && !useB) lvl = start;
+    else if (r < LV[lvl].p + LV[lvl].d && !useB) { lvl = start; if (start) t += B.CLIMB_MS / 1000; }
   }
   return { t, core };
 }

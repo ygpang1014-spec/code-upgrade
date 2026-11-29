@@ -90,11 +90,13 @@
 
   // 처음 갈 수 있는 마지막 단계(최고 언어). 그 뒤 언어는 업적으로 열림
   const BASE_TOP = 16;
+  // 시작 언어까지 촤르륵 올라가는 연출 시간(ms)
+  const CLIMB_MS = 1200;
 
   // ---------- 핵심기술 (회사 시스템) ----------
-  // 최고 언어에 처음 도착하면 개발권을 쓸 수 있음. 개발권 값 = 최고 언어 보관본 1개
-  // 연구: 비용 = 최고 언어 강화 비용 × costMult. 성공 p%, 파괴 d%(개발권 사라짐), 나머지 실패(다시 도전)
-  const LAB = { p: 25, d: 15, costMult: 8 };   // 연구 비용 = 최고 언어 강화 비용 × 8 (약 80만원)
+  // 하스켈(lvl)에 처음 도착하면 개발권을 살 수 있음. 개발권 값 = 하스켈 보관본 1개 (새 언어가 열려도 고정)
+  // 연구: 비용 = 하스켈 강화 비용 × costMult. 성공 p%, 파괴 d%(개발권 사라짐), 나머지 실패(다시 도전)
+  const LAB = { lvl: 16, p: 25, d: 15, costMult: 2 };
 // 회사 매각: 받는 시드 = 핵심기술 수² × 시드 비율
 const SEED_RATIO = [1, 1.5, 2, 3];
   // 핵심기술 보유 한도 (시드 상점 '기술 보유 한도' 단계별)
@@ -110,25 +112,23 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   ];
   // ---------- 업적 (순서대로 보임: 마지막으로 달성한 것 다음 1개까지 이름 공개) ----------
   const ACH = [
-    { id: 1,  name: '첫 출근',          cond: '튜토리얼 끝내기',               reward: '시작 시 사람 +1', gain: ['지금 사람 +1', '시작 시 사람 +1'] },
+    { id: 1,  name: '첫 출근',          cond: '튜토리얼 끝내기',               reward: '시작 시 사람 +1', gain: ['시작 시 사람 +1'] },
     { id: 2,  name: '블록에서 텍스트로', cond: '파이썬 도달',                   reward: '' },
     { id: 3,  name: '자격증',           cond: '처음으로 숙달 시험 합격',        reward: '시험 시간 +20%', gain: ['시험 시간 +20%'] },
     { id: 4,  name: '팀 빌딩',          cond: '한 회사에서 AI 3명 고용',        reward: 'AI 속도 +10%', gain: ['AI 속도 +10%'] },
     { id: 5,  name: 'git이 살렸다',      cond: 'git 백업으로 파괴 막기',         reward: '강화 성공 +2%p', gain: ['강화 성공 +2%p'] },
     { id: 6,  name: '중급 개발자',       cond: 'Go 도달',                       reward: '' },
-    { id: 7,  name: '연구소 설립',       cond: '처음으로 최고 언어 도달',        reward: '' },
+    { id: 7,  name: '연구소 설립',       cond: '처음으로 하스켈 도달',           reward: '' },
     { id: 8,  name: '첫 핵심기술',       cond: '핵심기술 처음 만들기',           reward: '' },
     { id: 9,  name: '첫 매각',          cond: '회사 처음 매각',                 reward: '강화 매크로 · 시작 직원 라마 · 해커톤 · 배경 화면',
-      gain: ['강화 매크로', '시작 직원: 사람 → 라마', '해커톤', '배경 화면: 별이 빛나는 밤'] },
+      gain: ['새 언어 +17', '강화 매크로', '시작 직원: 사람 → 라마', '해커톤', '배경 화면: 별이 빛나는 밤'] },
     { id: 18, name: '알아서 해 줘',      cond: '강화 매크로로 목표 도달',        reward: '아이템 가격 -20%', gain: ['아이템 가격 -20%'] },
-    { id: 10, name: '연쇄 창업가',       cond: '회사 2번 매각',                  reward: '강화창 2개 · 연립 · 구매 예약', gain: ['강화창 +1 (build2.sh)', '연립: 같은 언어 2개 → 1칸 · AI 2명', '구매 예약 (R)'] },
-    { id: 11, name: '기술 부자',         cond: '핵심기술 4개로 매각',            reward: '새 언어 +17', gain: ['최고 언어 +17'] },
+    { id: 10, name: '연쇄 창업가',       cond: '회사 2번 매각',                  reward: '새 언어 +18 · 강화창 2개 · 연립 · 구매 예약', gain: ['새 언어 +18', '강화창 +1 (build2.sh)', '연립: 같은 언어 2개 → 1칸 · AI 2명', '구매 예약 (R)'] },
+    { id: 11, name: '대기업',           cond: '회사 3번 매각',                  reward: '새 언어 +19', gain: ['새 언어 +19'] },
     { id: 12, name: '스피드런',          cond: '회사를 10분 안에 매각',          reward: '자동 고용', gain: ['자동 고용'], soon: true },
     { id: 13, name: '연구원',           cond: '연구 10번 성공',                 reward: '연구 성공 +5%p', gain: ['연구 성공 +5%p'] },
-    { id: 14, name: '기술 괴물',         cond: '핵심기술 8개로 매각',            reward: '새 언어 +18', gain: ['최고 언어 +18'] },
     { id: 15, name: '해커',             cond: '해커톤 3개 클리어',              reward: '보관함 +2칸', gain: ['보관함 +2칸'] },
-    { id: 16, name: '기술 제국',         cond: '핵심기술 12개로 매각',           reward: '새 언어 +19', gain: ['최고 언어 +19'] },
-    { id: 17, name: '말로 코딩',         cond: '핵심기술 16개로 매각',           reward: '새 언어 +20', gain: ['최고 언어 +20 (마지막)'] },
+    { id: 17, name: '말로 코딩',         cond: '회사 4번 매각',                  reward: '새 언어 +20', gain: ['새 언어 +20 (마지막)'] },
   ];
   // ---------- 해커톤: 규칙이 붙은 임시 회사. 시드 없음, 클리어하면 영구 보상. need = 매각 횟수 ----------
   const HACKS = [
@@ -136,12 +136,12 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'potato',   name: '동아리방 똥컴', need: 1, icon: 'vm',             color: '#3b8eea', rule: '보관함 3칸 고정 (컴퓨터 못 바꿈)',     goal: { lvl: 12 },  reward: '보관함 +1칸 · 자동 판매', gain: ['보관함 +1칸', '자동 판매'], soon: '자동 판매' },
     { id: 'nobackup', name: '백업 없는 밤',  need: 1, icon: 'git-commit',     color: '#f48771', rule: 'git 백업 금지',                      goal: { lvl: 14 },  reward: '파괴 시 30% 한 단계만 하락', gain: ['파괴 시 30% 한 단계만 하락'] },
     { id: 'timer12',  name: '12시간 해커톤', need: 3, icon: 'watch',          color: '#dcdcaa', rule: '제한 시간 12분', limit: 720,          goal: { top: true }, reward: '강화 매크로 목표 예약', gain: ['강화 매크로 목표 예약'], soon: true },
-    { id: 'server',   name: '서버 다운',     need: 3, icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 · 사람 1명 지급', goal: { lvl: 14 }, reward: '꺼져 있을 때 AI 수입 100%', gain: ['꺼져 있을 때 AI 수입 50% → 100%'] },
+    { id: 'server',   name: '서버 다운',     need: 3, icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 · 사람 1명 지급', goal: { lvl: 14 }, reward: '라이브러리 Daemon', gain: ['라이브러리 Daemon'], soon: true },
     { id: 'bugbomb',  name: '버그 폭탄',     need: 3, icon: 'bug',            color: '#f14c4c', rule: '파괴 확률 ×2',                       goal: { top: true }, reward: '파괴 확률 -20%', gain: ['파괴 확률 -20%'] },
     { id: 'nocheat',  name: '컨닝 금지',     need: 5, icon: 'eye-closed',     color: '#c586c0', rule: 'AI 안경 금지 · 시험 시간 -30%',       goal: { pass: 5 },  reward: '자동 시험', gain: ['자동 시험'], soon: true },
     { id: 'race',     name: '기술 경쟁',     need: 5, icon: 'beaker',         color: '#4fc1ff', rule: '연구 성공 확률 절반 (핵심기술 한도 최소 2)', goal: { core: 2 }, reward: '연구 성공 +5%p', gain: ['연구 성공 +5%p'] },
   ];
-  const LANG_ACH = [11, 14, 16, 17];   // 이 업적마다 최고 언어 +1
+  const LANG_ACH = [9, 10, 11, 17];   // 매각 1·2·3·4번째마다 최고 언어 +1 (+17 브레인퍽 → +20 한국어)
 
   // ---------- 예전 졸업 시스템 (꺼짐) ----------
   // 졸업·학점 상점·테크트리·라이브러리·진화 AI. 코드는 남겨 두고 LEGACY_GRAD로 끔 (나중에 보상으로 다시 쓸 것)
@@ -247,6 +247,6 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   const FSKIP_COST = [2, 3, 4, 6, 8];
   for (let n = 1; n <= 5; n++) TECH.push({ id: 'fskip' + n, lane: 'item', r: n - 1, c: 1, name: '무료 스킵 +' + n, icon: 'debug-step-over', cost: FSKIP_COST[n - 1], need: n > 1 ? ['fskip' + (n - 1)] : [], desc: '+' + n + '까지 공짜·무제한' });
 
-  const api = { BASE_TOP, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
+  const api = { BASE_TOP, CLIMB_MS, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
   if (typeof module !== 'undefined') module.exports = api; else root.BAL = api;
 })(this);
