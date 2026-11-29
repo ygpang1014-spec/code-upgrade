@@ -1405,3 +1405,24 @@ body.kb-open #app { height: calc(100dvh - var(--kbh, 0px)); }
 /* 효과음 크기 */
 .vol-row input[type=range] { width: 180px; accent-color: var(--accent); }
 .vol-row b { min-width: 40px; font-weight: 400; color: var(--text); }
+
+/* 매각 탭: 핵심기술 칸 + 저장함 */
+.core-box { display: grid; grid-template-columns: 1fr 210px; gap: 12px; }
+.core-have, .core-vault { background: var(--side); border: 1px solid var(--line2); border-radius: 8px; padding: 14px 16px; }
+.ch-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.ch-n { font-size: 14px; color: #9a9a9a; }
+.ch-n b { font-size: 28px; color: var(--bright); font-family: var(--mono); }
+.core-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; }
+.core-cells .cc { aspect-ratio: 1; border: 1px dashed #4a4a4a; border-radius: 6px; display: grid; place-items: center; }
+.core-cells .cc.on { border: 1px solid rgba(79,193,255,.55); background: rgba(79,193,255,.1); color: #4fc1ff; }
+.core-cells .cc svg { width: 72%; height: 72%; fill: currentColor; }
+.core-vault { display: flex; flex-direction: column; gap: 10px; }
+.cv-top { display: flex; gap: 10px; align-items: center; }
+.cv-top img { width: 40px; height: 40px; }
+.cv-top div { display: flex; flex-direction: column; line-height: 1.3; }
+.cv-top b { font-size: 18px; color: var(--bright); }
+.cv-pick { display: flex; align-items: center; gap: 6px; }
+.cv-pick b { min-width: 28px; text-align: center; font: 700 18px var(--mono); color: var(--bright); }
+.cv-pick [data-vp=max] { margin-left: auto; }
+#btnVaultGo { justify-content: center; }
+@media (max-width: 640px) { .core-box { grid-template-columns: 1fr; } }
