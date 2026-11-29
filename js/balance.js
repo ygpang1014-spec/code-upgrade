@@ -120,10 +120,10 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 6,  name: '중급 개발자',       cond: 'Go 도달',                       reward: '' },
     { id: 7,  name: '연구소 설립',       cond: '처음으로 하스켈 도달',           reward: '' },
     { id: 8,  name: '첫 핵심기술',       cond: '핵심기술 처음 만들기',           reward: '' },
-    { id: 9,  name: '첫 매각',          cond: '회사 처음 매각',                 reward: '강화 매크로 · 시작 직원 라마 · 해커톤 · 배경 화면',
-      gain: ['새 언어 +17', '강화 매크로', '시작 직원: 사람 → 라마', '해커톤', '배경 화면: 별이 빛나는 밤'] },
+    { id: 9,  name: '첫 매각',          cond: '회사 처음 매각',                 reward: '새 언어 +17 · 시작 직원 라마 · 해커톤 · 배경 화면',
+      gain: ['새 언어 +17', '시작 직원: 사람 → 라마', '해커톤', '배경 화면: 별이 빛나는 밤'] },
     { id: 18, name: '알아서 해 줘',      cond: '강화 매크로로 목표 도달',        reward: '아이템 가격 -20%', gain: ['아이템 가격 -20%'] },
-    { id: 10, name: '연쇄 창업가',       cond: '회사 2번 매각',                  reward: '새 언어 +18 · 강화창 2개 · 연립 · 구매 예약', gain: ['새 언어 +18', '강화창 +1 (build2.sh)', '연립: 같은 언어 2개 → 1칸 · AI 2명', '구매 예약 (R)'] },
+    { id: 10, name: '연쇄 창업가',       cond: '회사 2번 매각',                  reward: '새 언어 +18', gain: ['새 언어 +18'] },
     { id: 11, name: '대기업',           cond: '회사 3번 매각',                  reward: '새 언어 +19', gain: ['새 언어 +19'] },
     { id: 12, name: '스피드런',          cond: '회사를 10분 안에 매각',          reward: '자동 고용', gain: ['자동 고용'], soon: true },
     { id: 13, name: '연구원',           cond: '연구 10번 성공',                 reward: '연구 성공 +5%p', gain: ['연구 성공 +5%p'] },
@@ -140,6 +140,19 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'bugbomb',  name: '버그 폭탄',     need: 3, icon: 'bug',            color: '#f14c4c', rule: '파괴 확률 ×2',                       goal: { top: true }, reward: '파괴 확률 -20%', gain: ['파괴 확률 -20%'] },
     { id: 'nocheat',  name: '컨닝 금지',     need: 5, icon: 'eye-closed',     color: '#c586c0', rule: 'AI 안경 금지 · 시험 시간 -30%',       goal: { pass: 5 },  reward: '자동 시험', gain: ['자동 시험'], soon: true },
     { id: 'race',     name: '기술 경쟁',     need: 5, icon: 'beaker',         color: '#4fc1ff', rule: '연구 성공 확률 절반 (핵심기술 한도 최소 2)', goal: { core: 2 }, reward: '연구 성공 +5%p', gain: ['연구 성공 +5%p'] },
+  ];
+  // ---------- 핵심기술 저장함: 누적 개수(n)마다 사내 도구 (매각해도 유지, 다음 회사부터 적용) ----------
+  const VAULT_TOOLS = [
+    { id: 'macro',    n: 1,   name: '강화 매크로',      icon: 'debug-rerun',      color: '#e8a33d', desc: '목표까지 알아서 강화' },
+    { id: 'union',    n: 4,   name: '언어 연립',        icon: 'combine',          color: '#c586c0', desc: '같은 언어 2개 → 1칸 · AI 2명' },
+    { id: 'resv',     n: 10,  name: '구매 예약',        icon: 'bookmark',         color: '#e5c07b', desc: '돈이 모이면 자동 구매' },
+    { id: 'forge2',   n: 20,  name: '강화창 +1',        icon: 'split-horizontal', color: '#3b8eea', desc: '두 언어를 따로 강화' },
+    { id: 'autosell', n: 35,  name: '자동 판매',        icon: 'credit-card',      color: '#8fd16a', desc: '보관함이 차면 낮은 언어 판매', soon: true },
+    { id: 'autohire', n: 55,  name: '자동 고용',        icon: 'person-add',       color: '#9cdcfe', desc: 'AI 없는 칸에 자동 고용', soon: true },
+    { id: 'macropre', n: 80,  name: '매크로 목표 예약', icon: 'pin',              color: '#e8a33d', desc: '지난 목표로 바로 시작', soon: true },
+    { id: 'autoexam', n: 110, name: '자동 시험',        icon: 'mortar-board',     color: '#ce9178', desc: '3개 모이면 타이핑 없이 합격', soon: true },
+    { id: 'autolab',  n: 150, name: '자동 연구',        icon: 'beaker',           color: '#4fc1ff', desc: '개발권·연구비 있으면 연구', soon: true },
+    { id: 'autoco',   n: 200, name: '자동 매각',        icon: 'briefcase',        color: '#f14c4c', desc: '조건이 되면 저장·매각·새 회사', soon: true },
   ];
   const LANG_ACH = [9, 10, 11, 17];   // 매각 1·2·3·4번째마다 최고 언어 +1 (+17 브레인퍽 → +20 한국어)
 
@@ -247,6 +260,6 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   const FSKIP_COST = [2, 3, 4, 6, 8];
   for (let n = 1; n <= 5; n++) TECH.push({ id: 'fskip' + n, lane: 'item', r: n - 1, c: 1, name: '무료 스킵 +' + n, icon: 'debug-step-over', cost: FSKIP_COST[n - 1], need: n > 1 ? ['fskip' + (n - 1)] : [], desc: '+' + n + '까지 공짜·무제한' });
 
-  const api = { BASE_TOP, CLIMB_MS, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
+  const api = { BASE_TOP, CLIMB_MS, VAULT_TOOLS, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
   if (typeof module !== 'undefined') module.exports = api; else root.BAL = api;
 })(this);

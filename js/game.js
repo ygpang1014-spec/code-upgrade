@@ -22,7 +22,7 @@ function newState() {
            coT: 0, desk: false, hack: null,   // coT = 이 회사에서 게임을 켜 둔 시간(초), desk = 매각하고 바탕화면에 있음
            // 핵심기술: tix = 가진 개발권, bench = 연구소에 올려 둔 개발권, core = 얻은 핵심기술
            dev: { tix: 0, bench: false, core: 0 },
-           achOn: {},   // 이번 회사에 적용 중인 업적 (회사 시작 때 S.meta.ach를 복사. 도중에 달성한 건 다음 회사부터)
+           achOn: {}, vaultOn: 0,   // vaultOn = 이번 회사에 적용 중인 저장함 개수 (회사 시작 때 복사)   // 이번 회사에 적용 중인 업적 (회사 시작 때 S.meta.ach를 복사. 도중에 달성한 건 다음 회사부터)
            dc: { power: 0, gpus: [], full: false },   // 데이터센터 (3단계): 연산력, 산 GPU, 풀가동
            // meta = 회사를 바꿔도 남는 것. (credits~techSpent는 예전 졸업용, LEGACY가 꺼져 있으면 안 씀)
            meta: { tips: {}, stat: { researchOk: 0 }, coN: 1, seeds: 0, sales: 0, cos: [], ach: {}, seedUp: {}, deskPos: {}, wall: 'simsimi', hacks: 0, hackDone: {}, credits: 0, grads: 0, up: {}, tech: {}, libs: {}, libEq: [], techSpent: 0,
@@ -94,8 +94,12 @@ const skipP = (i) => Math.round(B.skipPrice(i) * itemDisc());
 // 예전 졸업의 학점 능력치 / 테크트리 (LEGACY가 꺼져 있으면 0 / 닫힘)
 const up = (id) => LEGACY ? S.meta.up[id] || 0 : 0;
 // 회사 시스템에서는 예전 테크트리 기능을 업적으로 엶
-const FEAT = { forge2: 10, macro: 9, synth: 10 };
-const hasTech = (id) => LEGACY ? !!S.meta.tech[id] : FEAT[id] ? achHas(FEAT[id]) : false;
+const FEAT = { forge2: 'forge2', macro: 'macro' };
+const hasTech = (id) => LEGACY ? !!S.meta.tech[id] : FEAT[id] ? vaultHas(FEAT[id]) : false;
+// 저장함 사내 도구: 회사 안에서는 그 회사를 시작할 때의 누적 개수 기준 (바탕화면에선 지금 개수)
+const VT_BY = Object.fromEntries(B.VAULT_TOOLS.map(t => [t.id, t]));
+const vaultN = () => S.desk ? S.meta.vault : S.vaultOn;
+const vaultHas = (id) => vaultN() >= VT_BY[id].n;
 // achGot = 달성함, achHas = 효과 적용 중. 회사 안에서는 그 회사를 시작할 때 달성해 둔 것만 적용 (바탕화면에선 다음 회사 기준)
 function achGot(id) { return !!(S.meta.ach && S.meta.ach[id]); }
 function achHas(id) { return achGot(id) && (S.desk || !!S.achOn[id]); }
@@ -368,6 +372,8 @@ function renderLab() {
   else if (S.dev.tix < 1) { label = '개발권 없음'; dis = true; }
   setHTML(btn, label); btn.disabled = dis;
   $('#labIcon').classList.toggle('idle', S.dev.tix < 1);
+  const vb = $('#btnVault'); vb.hidden = !!S.hack || (!S.meta.vault && S.dev.core < 1 && !S.meta.tips.vault); vb.disabled = S.dev.core < 1 || labBusy;
+  $('#vaultN').textContent = S.meta.vault ? '(' + S.meta.vault + ')' : '';
 }
 function research() {
   if (labBusy || view !== 'lab') return;
@@ -388,7 +394,8 @@ function research() {
       const st = $('#labStamp'); st.textContent = '핵심기술 획득!'; retrigger(st, 'show');
       retrigger(card, 'ok-flash'); sparks(icon, 40);
       if (S.dev.core >= coreCap()) toast('핵심기술 한도 도달');
-      if (!S.meta.tips.sell) { S.meta.tips.sell = 1; setTimeout(() => { renderAll(); whenFxIdle(() => tipStart(SALE_TUT)); }, 900); }
+      if (!S.meta.tips.vault && !S.hack) { S.meta.tips.vault = 1; setTimeout(() => { renderAll(); whenFxIdle(() => tipStart(VAULT_TUT)); }, 900); }
+      else if (!S.meta.tips.sell && S.meta.vault && !S.hack) { S.meta.tips.sell = 1; setTimeout(() => { renderAll(); whenFxIdle(() => tipStart(SALE_TUT)); }, 900); }
     } else if (r < p + d) {
       S.dev.tix--;
       log('연구 실패: 서버 폭발 → 개발권 소멸', 'bad');
@@ -406,7 +413,7 @@ function labTutorial() {
     { el: '#activity [data-view=shop]', text: '<b>아이템</b> 탭으로 가요.', wait: 'view:shop' },
     { view: 'shop', el: '#devItem', text: '<b>개발권</b>은 돈 대신 하스켈 1개로 사요.<br>사 봐요!', wait: 'buydev' },
     { lock: true, view: 'lab', el: '#labTabs', text: '위에 <b>연구소</b> 창이 생겼어요!' },
-    { lock: true, view: 'lab', el: '#labCard', text: '연구에 성공하면 <b>핵심기술 +1</b>.<br>많을수록 회사를 비싸게 팔아요.<br>git 백업은 못 써요.' },
+    { lock: true, view: 'lab', el: '#labCard', text: '<b>연구비</b>를 내고 도전해요.<br>성공하면 <b>핵심기술 +1</b>.<br>git 백업은 못 써요.' },
   ]);
 }
 
@@ -445,6 +452,7 @@ function hackGoalMet(h) {
 function askSellCo() {
   if (S.dev.core < 1 || busy || labBusy || S.desk || S.hack) return;
   const seed = seedFor(S.dev.core), cap = coreCap(), capSeed = seedFor(cap);
+  if (!S.meta.sales) { modal(coName(S.meta.coN) + ' 매각', '<p style="margin:0">회사를 팔고 나갑니다.</p>', [{ t: '취소' }, { t: '매각하기', danger: true, fn: sellCo }]); return; }
   modal(coName(S.meta.coN) + ' 매각',
     '<p style="margin:0"><b class="seed-txt">시드 ' + seed + '개</b> 받고 회사 종료' + (S.dev.core < cap ? '<br><span class="muted">한도(' + cap + '개)까지 모으면 시드 ' + capSeed + '</span>' : '') + '</p>',
     [{ t: '취소' }, { t: '매각하기', danger: true, fn: sellCo }]);
@@ -529,6 +537,9 @@ function startRun(key, hack) {
   if (hack) S.hack = { id: hack.id };
   else S.meta.coN++;
   S.achOn = Object.assign({}, S.meta.ach);   // 지금까지 달성한 업적이 이번 회사부터 적용
+  const vPrev = S.meta.vaultTipAt || 0; S.vaultOn = S.meta.vault; S.meta.vaultTipAt = S.vaultOn;
+  for (const t of B.VAULT_TOOLS) if (t.n > vPrev && t.n <= S.vaultOn && VAULT_TIPS[t.id]) tipLater(VAULT_TIPS[t.id]);
+  if (S.meta.sales) S.meta.tips.achRev = 1;
   for (const id of S.meta.nextTips.splice(0)) if (ACH_TIPS[id] && !(id === 1 && achHas(9))) tipLater(ACH_TIPS[id]);   // 라마가 오면 '사람 출근' 안내는 생략
   if (!hackRule('hand')) { if (achHas(9)) S.ais.llama = 1; else if (achHas(1)) S.ais.human = 1; }
   if (hackRule('server')) S.ais.human = Math.max(1, S.ais.human || 0);
@@ -565,6 +576,7 @@ const DESK_APPS = [
   { k: 'new', name: '새 회사', img: 'factory_3d' },
   { k: 'seed', name: '시드 상점', img: 'seedling_3d' },
   { k: 'ach', name: '업적', img: 'trophy_3d' },
+  { k: 'vault', name: '저장함', img: 'card_file_box_3d' },
   { k: 'hack', name: '해커톤', img: 'laptop_3d', lock: () => !achHas(9) },
 ];
 const WALLS = [
@@ -605,7 +617,12 @@ function deskOpen(k) {
   if (k.startsWith('co')) { const c = S.meta.cos.find(x => 'co' + x.n === k); if (c) openDeskWin(k, coName(c.n) + ' — 읽기 전용', DIMG('file_folder_3d'), coView(c)); return; }
   if (k === 'new') { if (peek) { peekNo('새 회사 차리기'); return; } askNewCo(); return; }
   if (k === 'seed') openDeskWin('seed', '시드 상점', DIMG('seedling_3d'), seedShopHTML());
-  else if (k === 'ach') { openDeskWin('ach', '업적', DIMG('trophy_3d'), achPageHTML()); drawSnake($('#dkWinBody')); }
+  else if (k === 'ach') {
+    openDeskWin('ach', '업적', DIMG('trophy_3d'), achPageHTML()); drawSnake($('#dkWinBody'));
+    if (glitchOn() && S.meta.sales && !peek) { S.meta.tips.achRev = 1; save(); setTimeout(() => glReveal($('#dkWinBody'), () => tutEvent('open:ach')), 450); }
+    else tutEvent('open:ach');
+  }
+  else if (k === 'vault') openDeskWin('vault', '핵심기술 저장함', DIMG('card_file_box_3d'), vaultHTML());
   else if (k === 'hack') openDeskWin('hack', '해커톤', DIMG('laptop_3d'), hackListHTML());
 }
 // 아이콘 끌어서 옮기기 (칸에 딱 맞춰짐, 겹치면 자리 바꿈)
@@ -660,7 +677,7 @@ $('#dkMenu').addEventListener('click', e => {
 });
 // 작업 표시줄
 function renderTaskbar() {
-  const pins = [{ k: 'seed', img: 'seedling_3d', t: '시드 상점' }, { k: 'ach', img: 'trophy_3d', t: '업적' }];
+  const pins = [{ k: 'seed', img: 'seedling_3d', t: '시드 상점' }, { k: 'ach', img: 'trophy_3d', t: '업적' }, { k: 'vault', img: 'card_file_box_3d', t: '저장함' }];
   if (achHas(9)) pins.push({ k: 'hack', img: 'laptop_3d', t: '해커톤' });
   if (deskWin && !pins.some(p => p.k === deskWin.k)) pins.push({ k: deskWin.k, src: deskWin.icon, t: deskWin.title });
   setHTML($('#tkApps'), '<button class="tk-btn" data-tk="lobby" title="로비"><i class="codicon codicon-home"></i></button>' +
@@ -697,6 +714,7 @@ function refreshDeskWin() {
   if (k === 'seed') b.innerHTML = seedShopHTML();
   else if (k === 'ach') { b.innerHTML = achPageHTML(); drawSnake(b); }
   else if (k === 'hack') b.innerHTML = hackListHTML();
+  else if (k === 'vault') b.innerHTML = vaultHTML();
   b.scrollTop = st;
 }
 function closeDeskWin() { deskWin = null; $('#dkWin').hidden = true; if ($('#tkApps')) renderTaskbar(); }
@@ -789,8 +807,8 @@ function effectList() {
   multi('database', '#3b8eea', '보관함', [achHas(15) && [2, A(15), '+2칸'], hackWon('potato') && [1, H('potato'), '+1칸']], v => '+' + v.reduce((a, b) => a + b, 0) + '칸');
   multi('symbol-misc', '#e5c07b', '최고 언어', B.LANG_ACH.map((id, k) => achHas(id) && [1, A(id), '+' + (B.BASE_TOP + k + 1)]), v => '+' + (B.BASE_TOP + v.length));
   // 기능
-  if (achHas(9)) { row('debug-rerun', '#e8a33d', '강화 매크로', '열림', src(A(9))); row('device-desktop', '#3b6fb6', '해커톤', '열림', src(A(9))); }
-  if (achHas(10)) { row('split-horizontal', '#3b8eea', '강화창 2개', '열림', src(A(10))); row('combine', '#c586c0', '연립 (한 칸에 AI 2명)', '열림', src(A(10))); row('bookmark', '#e5c07b', '구매 예약', '열림', src(A(10))); }
+  if (achHas(9)) row('device-desktop', '#3b6fb6', '해커톤', '열림', src(A(9)));
+  for (const t of B.VAULT_TOOLS) if (vaultHas(t.id)) row(t.icon, t.soon ? '#777' : t.color, t.name, t.soon ? '준비 중' : '열림', src('저장함 ' + t.n + '개'), t.soon);
   if (achHas(12)) row('person-add', '#777', '자동 고용', '준비 중', src(A(12)), true);
   if (hackWon('potato')) row('credit-card', '#777', '자동 판매', '준비 중', src(H('potato')), true);
   if (hackWon('timer12')) row('debug-rerun', '#777', '강화 매크로 목표 예약', '준비 중', src(H('timer12')), true);
@@ -803,7 +821,7 @@ const EFF_CAT = { '손 수입': '돈', '아이템 가격': '돈', 'AI 고용비'
 const EFF_ORDER = [['돈', 'credit-card'], ['AI', 'copilot'], ['강화', 'flame'], ['보관함 · 시험', 'database'], ['연구 · 매각', 'beaker'], ['열린 기능', 'unlock']];
 function effectsHTML(compact) {
   const R = effectList();
-  if (!R.length) return '<div class="eff-empty">없음 · 업적·시드 상점·해커톤에서 획득</div>';
+  if (!R.length) return '<div class="eff-empty">없음' + (S.meta.sales ? ' · 업적·시드 상점·해커톤·저장함에서 획득' : '') + '</div>';
   return '<div class="eff-wrap' + (compact ? ' compact' : '') + '">' + EFF_ORDER.map(([cat, ic]) => { const rs = R.filter(r => (EFF_CAT[r.name] || '열린 기능') === cat); return rs.length ? '<div class="eff-cat"><i class="codicon codicon-' + ic + '"></i>' + cat + '<span>' + rs.length + '</span></div>' + effRows(rs, compact) : ''; }).join('') + '</div>';
 }
 function effRows(R, compact) {
@@ -838,12 +856,15 @@ function achProg(id) {
 // 업적 보상이 기능을 열면, 그 화면에 처음 갈 때 심심이가 알려 줌
 const ACH_TIPS = {
   1: [{ view: 'pc', el: '#slots', text: '<b>사람</b> 1명이 출근했어요!<br>보관한 언어에 <b>AI 붙이기</b>를 눌러 봐요.' }],
-  9: [{ view: 'forge', el: '#macroRow', text: '<b>강화 매크로</b>가 열렸어요!<br>목표를 고르고 시작하면 알아서 강화해요.<br>세부 동작은 <b>설정</b>에서.' },
-      { view: 'pc', el: '#slots', text: '이제 새 회사엔 <b>라마</b>가 출근해요.' }],
+  9: [{ view: 'pc', el: '#slots', text: '<b>라마</b>가 출근했어요!' }],
   18: [{ view: 'shop', el: '#shopList', text: '아이템이 전부 <b>20%</b> 싸졌어요!' }],
-  10: [{ view: 'forge', el: '#forgeTabs', text: '강화창이 <b>2개</b>가 됐어요!<br>위 탭으로 바꿔 가며 강화해요.' },
-       { view: 'pc', el: '#slots', text: '같은 언어 2개면 <b>연립</b> 버튼이 생겨요.<br>한 칸에 <b>AI 2명</b>!' },
-       { view: 'shop', el: '#shopList', text: '<b>구매 예약</b>이 열렸어요!<br>마우스를 올리고 <b>R</b> 키.<br>돈이 모이면 자동으로 사 줘요.' }],
+};
+// 저장함 도구가 새로 열린 회사에서 처음 보여 줄 안내
+const VAULT_TIPS = {
+  macro: [{ view: 'forge', el: '#macroRow', text: '<b>강화 매크로</b>가 열렸어요!<br>목표를 고르고 시작하면 알아서 강화해요.<br>세부 동작은 <b>설정</b>에서.' }],
+  union: [{ view: 'pc', el: '#slots', text: '같은 언어 2개면 <b>연립</b> 버튼이 생겨요.<br>한 칸에 <b>AI 2명</b>!' }],
+  resv: [{ view: 'shop', el: '#shopList', text: '<b>구매 예약</b>이 열렸어요!<br>마우스를 올리고 <b>R</b> 키.<br>돈이 모이면 자동으로 사 줘요.' }],
+  forge2: [{ view: 'forge', el: '#forgeTabs', text: '강화창이 <b>2개</b>가 됐어요!<br>위 탭으로 바꿔 가며 강화해요.' }],
 };
 const achQ = [];
 function achCheck() {
@@ -852,7 +873,7 @@ function achCheck() {
     if (achGot(a.id) || !ACH_TEST[a.id]()) continue;
     S.meta.ach[a.id] = Date.now();
     if (ACH_TIPS[a.id]) S.meta.nextTips.push(a.id);   // 효과가 다음 회사부터라 안내도 다음 회사에서
-    log('업적 달성: ' + a.name + (a.reward ? ' → ' + a.reward : ''), 'warn');
+    log('업적 달성: ' + a.name + (a.reward ? ' → ' + (glitchOn() ? scramble(a.reward) : a.reward) : ''), 'warn');
     achQ.push({ kind: 'ach', a });
   }
   if (achQ.length) { save(); fxNext(); renderAll(); if (view === 'ach') renderAchView(); if (!$('#desk').hidden) { renderDesk(); refreshDeskWin(); } }
@@ -870,7 +891,7 @@ function fxNext() {
   el.innerHTML = '<div class="fx-trophy">' + giSvg(isHack ? 'laptop' : 'trophy-cup') + '</div>' +
     '<div class="fx-card"><div class="fx-kind">' + (isHack ? '해커톤 클리어' : '업적 ' + achNo(a.id) + ' 달성 · ' + Object.keys(S.meta.ach).length + ' / ' + B.ACH.length) + '</div><div class="fx-name">' + a.name + '</div>' +
     '<div class="fx-cond"><i class="codicon codicon-pass"></i> ' + (isHack ? a.rule + ' · ' + hackGoalText(a) : a.cond) + '</div>' +
-    '<div class="fx-gain"><div class="fx-gh">' + (isHack ? '영구 보상' : '얻은 것') + (gain.length && !isHack ? '<span class="fx-next">다음 회사부터 적용</span>' : '') + '</div>' + (gain.length ? '' : '<div class="fx-g" style="animation-delay:.9s;opacity:.7">보상 없음</div>') + gain.map((g, i) => '<div class="fx-g" style="animation-delay:' + (0.9 + i * 0.18) + 's"><i class="codicon codicon-add"></i> ' + g + (a.soon && (g.includes('준비') || a.soon === true || g.includes(a.soon)) ? ' <span class="soon">준비 중</span>' : '') + '</div>').join('') + '</div></div>' +
+    '<div class="fx-gain"><div class="fx-gh">' + (isHack ? '영구 보상' : '얻은 것') + (gain.length && !isHack ? '<span class="fx-next">' + gl('다음 회사부터 적용') + '</span>' : '') + '</div>' + (gain.length ? '' : '<div class="fx-g" style="animation-delay:.9s;opacity:.7">보상 없음</div>') + gain.map((g, i) => '<div class="fx-g" style="animation-delay:' + (0.9 + i * 0.18) + 's"><i class="codicon codicon-add"></i> ' + (isHack ? g : gl(g)) + (a.soon && (g.includes('준비') || a.soon === true || g.includes(a.soon)) ? ' <span class="soon">준비 중</span>' : '') + '</div>').join('') + '</div></div>' +
     '<div class="fx-skip">클릭 / Space로 넘기기' + (achQ.length ? ' · 남은 알림 ' + achQ.length + '개' : '') + '</div>';
   document.body.appendChild(el); fxLock = Date.now() + 900 + gain.length * 180 + 350;   // 글씨가 다 나올 때까지 못 넘김 (연타 방지)
   play('success'); setTimeout(() => play('coin', 1.25), 250);
@@ -901,11 +922,11 @@ function drawSnake(root, again) {
   let h = '<svg class="snake-lines"></svg>';
   L.forEach((a, i) => {
     const r = Math.floor(i / cols), k = i % cols, c = r % 2 ? cols - 1 - k : k;
-    const ok = achGot(a.id), next = !ok && i === last + 1, show = ok || i <= last + 1;
+    const ok = achGot(a.id), next = !ok && i === last + 1, show = achShow(i, last);
     h += '<div class="sn-node ' + (ok ? 'own' : next ? 'next' : 'lock') + '" data-ach="' + a.id + '" style="grid-row:' + (r + 1) + ';grid-column:' + (c + 1) + '">' +
       '<div class="sn-top"><span class="sn-n">' + achNo(a.id) + '</span>' + (ok ? '<i class="codicon codicon-pass-filled"></i>' : next ? '<i class="codicon codicon-target"></i>' : '<i class="codicon codicon-lock"></i>') + '</div>' +
       '<div class="sn-name">' + (show ? a.name : '???') + '</div>' +
-      '<div class="sn-r">' + (show ? (a.reward ? a.reward : '보상 없음') : '이전 업적 달성 시 공개') + '</div></div>';
+      '<div class="sn-r">' + (show ? (a.reward ? gl(a.reward) : '보상 없음') : '이전 업적 달성 시 공개') + '</div></div>';
   });
   box.innerHTML = h;
   box.style.gridTemplateRows = 'repeat(' + rows + ', auto)';
@@ -925,19 +946,52 @@ function drawSnake(root, again) {
     svg.innerHTML = out;
   });
 }
+// 이름 공개: 달성했거나 다음 1개. 첫 매각 전에는 매각 뒤 업적을 전부 가림
+const ACH_SALE_I = B.ACH.findIndex(a => a.id === 9);
+const achShow = (i, last) => (achGot(B.ACH[i].id) || i <= last + 1) && (S.meta.sales > 0 || i <= ACH_SALE_I);
+// 첫 매각 전 업적 보상 글자: 깨진 것처럼 (▒▒ 회▓부터 ■■■). 첫 매각 뒤 바탕화면에서 업적을 처음 열면 풀림
+const GL_CH = '▒▓■░█';
+const glitchOn = () => !S.meta.tips.achRev;
+function scramble(t) { let h = 7; return [...t].map((c, i) => { h = (h * 31 + c.charCodeAt(0) + i) % 997; return c === ' ' || c === '+' || h % 5 < 2 ? c : GL_CH[h % GL_CH.length]; }).join(''); }
+const escA = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function gl(t) { return glitchOn() ? '<span class="gl" data-t="' + escA(t) + '">' + scramble(t) + '</span>' : t; }
+// 가끔 한 글자씩 바뀜
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+setInterval(() => {
+  if (document.hidden || calm.matches) return;
+  for (const el of document.querySelectorAll('.gl:not(.rv)')) {
+    if (Math.random() < 0.5 || !el.offsetParent) continue;
+    const t = [...el.dataset.t], cur = [...el.textContent], k = Math.floor(Math.random() * t.length);
+    if (t[k] === ' ') continue;
+    cur[k] = Math.random() < 0.35 ? t[k] : GL_CH[Math.floor(Math.random() * GL_CH.length)];
+    el.textContent = cur.join('');
+  }
+}, 260);
+// 풀리는 연출: 왼쪽 글자부터 차례로 제대로 된 글자로
+function glReveal(root, after) {
+  const els = [...root.querySelectorAll('.gl')]; play('glitch');
+  els.forEach(el => el.classList.add('rv'));
+  const t0 = performance.now(), D = 1100;
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / D);
+    for (const el of els) { const t = [...el.dataset.t], n = Math.floor(t.length * p); el.textContent = t.map((c, i) => i < n || c === ' ' ? c : GL_CH[Math.floor(Math.random() * GL_CH.length)]).join(''); }
+    if (p < 1) requestAnimationFrame(step); else { els.forEach(el => { el.outerHTML = el.dataset.t; }); after && after(); }
+  };
+  requestAnimationFrame(step);
+}
 // 업적 칸 툴팁
 const hoverBox = document.createElement('div'); hoverBox.className = 'hover-box'; hoverBox.hidden = true; document.body.appendChild(hoverBox);
 document.addEventListener('mouseover', e => {
   const n = e.target.closest && e.target.closest('[data-ach]'); if (!n) { hoverBox.hidden = true; return; }
   const a = B.ACH.find(x => x.id === +n.dataset.ach); let last = -1; B.ACH.forEach((x, i) => { if (achGot(x.id)) last = i; });
-  const i = B.ACH.indexOf(a), ok = achGot(a.id), show = ok || i <= last + 1;
+  const i = B.ACH.indexOf(a), ok = achGot(a.id), show = achShow(i, last);
   if (!show) hoverBox.innerHTML = '<b>업적 ' + achNo(a.id) + ' · ???</b><div class="muted">이전 업적 달성 시 공개</div>';
   else {
     const p = achProg(a.id);
     hoverBox.innerHTML = '<b>업적 ' + achNo(a.id) + ' · ' + a.name + '</b>' + (ok ? ' <span class="hv-ok">달성 ' + new Date(S.meta.ach[a.id]).toLocaleDateString('ko-KR') + '</span>' : '') +
       '<div class="hv-row"><span class="k">조건</span>' + a.cond + '</div>' +
       (p && !ok ? '<div class="hv-row"><span class="k">진행</span>' + p + '</div>' : '') +
-      '<div class="hv-row"><span class="k">보상</span><span>' + (a.gain && a.gain.length ? a.gain.join('<br>') : a.reward || '없음') + (a.soon ? ' <span class="soon">준비 중</span>' : '') + '</span></div>';
+      '<div class="hv-row"><span class="k">보상</span><span>' + (a.gain && a.gain.length ? a.gain.map(gl).join('<br>') : a.reward ? gl(a.reward) : '없음') + (a.soon ? ' <span class="soon">준비 중</span>' : '') + '</span></div>';
   }
   hoverBox.hidden = false;
   const r = n.getBoundingClientRect(), bw = hoverBox.offsetWidth, bh = hoverBox.offsetHeight;
@@ -1028,14 +1082,19 @@ function hackEnd(win, why) {
 const DESK_TUT = [
   { lock: true, el: '.dk-ic[data-k^="co"]', text: '회사를 팔았어요! 수고했어요.<br>판 회사는 <b>폴더</b>로 남아요.<br>더블클릭하면 기록을 볼 수 있어요.' },
   { lock: true, el: '.dk-ic[data-k="seed"]', text: '<b>시드</b>는 여기 <b>시드 상점</b>에서 써요.<br>산 건 다음 회사부터 계속 적용돼요.<br>처음엔 <b>핵심기술 한도</b> 추천!' },
-  { lock: true, el: '.dk-ic[data-k="ach"]', text: '<b>업적</b>: 달성 기록과 지금 효과.' },
+  { el: '.dk-ic[data-k="ach"]', text: '<b>업적</b>을 더블클릭해서 열어 봐요.', wait: 'open:ach' },
+  { lock: true, el: '.dk-ic[data-k="vault"]', text: '아까 넣은 핵심기술은 <b>저장함</b>에 쌓여요.<br>쌓일수록 <b>사내 도구</b>가 열려요.<br>매각해도 안 사라져요.' },
   { lock: true, el: '.dk-ic[data-k="hack"]', text: '<b>해커톤</b>: 규칙이 붙은 짧은 도전이에요.<br>시드는 없지만 특별 보상!' },
   { lock: true, el: '.dk-ic[data-k="new"]', text: '준비되면 <b>새 회사</b>를 더블클릭!<br>아이콘은 끌어서 옮기고,<br>오른쪽 클릭으로 배경도 바꿔요.' },
 ];
 // ---------- 회사 매각 탭 ----------
 const SALE_TUT = [
-  { lock: true, view: 'lab', el: '#navSale', text: '핵심기술을 만들었어요!<br>이제 <b>매각</b> 탭에서 회사를 팔 수 있어요.' },
-  { lock: true, view: 'sale', el: '#saleCalc', text: '팔면 <b>시드</b>를 받아요.<br>핵심기술이 많을수록 훨씬 많이!' },
+  { lock: true, view: 'lab', el: '#navSale', text: '핵심기술이 또 생겼어요!<br>이제 <b>매각</b> 탭에서 회사를 팔 수 있어요.' },
+  { lock: true, view: 'sale', el: '#btnSaleGo', text: '준비되면 여기서 <b>매각</b>.' },
+];
+// 첫 핵심기술: 저장함에 하나 넣어 보기 (어떻게 되는지는 첫 매각 뒤에)
+const VAULT_TUT = [
+  { view: 'lab', el: '#btnVault', text: '핵심기술을 만들었어요!<br><b>저장함</b>에 하나 넣어 봐요.<br>넣으면 어떻게 되는지는 나중에 알려 줄게요.', wait: 'vault' },
 ];
 function saleDot() {
   const b = $('#navSale'); let d = b.querySelector('.dot'); const core = S.dev.core, full = core >= 1 && core >= coreCap();
@@ -1046,6 +1105,7 @@ function saleDot() {
 const saleOpen = () => devOpen() && !S.hack && !S.desk;
 function renderSale() {
   const box = $('#saleView'); if (!box) return;
+  if (!S.meta.sales) { renderSale1(box); return; }
   const core = S.dev.core, cap = coreCap(), seed = seedFor(core), r = seedRatio(), full = core >= cap;
   const say = core < 1 ? '핵심기술을 먼저 만들어요.<br>연구소에서 연구!'
     : full ? '핵심기술을 최대까지 모았어요!<br>더 해도 얻을 게 없으니 <b>지금 팔아도 돼요.</b>'
@@ -1062,9 +1122,49 @@ function renderSale() {
     '<div class="sale-say"><img src="assets/ai/simsimi.svg" alt="심심이"><div class="sale-bub">' + say + '</div></div>' +
     '<button class="hub-btn sale-go' + (full && can ? ' ready' : '') + '" id="btnSaleGo"' + (can ? '' : ' disabled') + '>' + tile('briefcase', '#8fd16a', true) +
     '<div class="sg-t"><b>' + (core < 1 ? '핵심기술 1개 이상 필요' : coName(S.meta.coN) + ' 매각') + '</b><span>' + (core < 1 ? '연구소에서 핵심기술 만들기' : '시드 ' + seed + '개 받기') + '</span></div>' +
-    (full && can ? '<em>매각 추천</em>' : '') + '</button></div></div>');
+    (full && can ? '<em>매각 추천</em>' : '') + '</button>' + vaultRowHTML(true) + '</div></div>');
 }
-$('#saleView').addEventListener('click', e => { if (e.target.closest('#btnSaleGo')) askSellCo(); });
+// 첫 회사: 회사를 팔고 나간다는 것만 (시드·다음 회사·바탕화면은 비밀)
+function renderSale1(box) {
+  const core = S.dev.core, can = core >= 1 && !busy && !labBusy;
+  setHTML(box, '<div class="grad sale-page"><div class="grad-top">' + tile('briefcase', '#e5c07b', true) +
+    '<div><div class="muted">회사 매각</div><div class="title-big">' + coName(S.meta.coN) + '</div><div class="muted">' + fmtTime(S.coT) + ' 운영</div></div></div>' +
+    '<div class="sale-wrap">' +
+    '<div class="sale-say"><img src="assets/ai/simsimi.svg" alt="심심이"><div class="sale-bub">' + (core < 1 ? '핵심기술이 있어야 팔 수 있어요.<br>연구소에서 연구!' : '회사를 팔고 나갑니다.') + '</div></div>' +
+    '<button class="hub-btn sale-go' + (can ? ' ready' : '') + '" id="btnSaleGo"' + (can ? '' : ' disabled') + '>' + tile('briefcase', '#8fd16a', true) +
+    '<div class="sg-t"><b>' + (core < 1 ? '핵심기술 1개 이상 필요' : coName(S.meta.coN) + ' 매각') + '</b><span>' + (core < 1 ? '연구소에서 핵심기술 만들기' : '보유 핵심기술 ' + core + '개') + '</span></div></button>' +
+    vaultRowHTML(false) + '</div></div>');
+}
+// 매각 탭 아래: 이번 회사에서 저장함에 넣은 개수 (+ 넣기 버튼, 두 번째 회사부터)
+function vaultRowHTML(btn) {
+  if (!S.meta.vault && !btn) return '';
+  return '<div class="sale-vault" id="saleVault"><img src="' + DIMG('card_file_box_3d') + '" alt=""><span>저장함 <b>' + S.meta.vault + '</b>개' + (S.coVault ? ' <span class="muted">· 이번 회사 +' + S.coVault + '</span>' : '') + '</span>' +
+    (btn ? '<button class="btn small" data-vault' + (S.dev.core < 1 || busy || labBusy ? ' disabled' : '') + '><i class="codicon codicon-archive"></i> 하나 넣기</button>' : '') + '</div>';
+}
+// 핵심기술 저장: 하나씩, 다시 꺼낼 수 없음. 한도 칸이 비어서 다시 연구 가능
+function vaultStore(from) {
+  if (S.dev.core < 1 || S.hack || S.desk || busy || labBusy) return;
+  S.dev.core--; S.meta.vault++; S.coVault = (S.coVault || 0) + 1;
+  log('mv core ~/저장함/  →  저장함 ' + S.meta.vault + '개', 'ok');
+  play('store');
+  // 첫 회사엔 바탕화면 탭이 없으니 매각 탭으로, 그 뒤로는 바탕화면 탭으로 날아감
+  const to = S.meta.sales ? $('#btnPeek') : $('#navSale');
+  flyTo(from, to, giSvg('processor'));
+  save(); renderAll(); tutEvent('vault');
+}
+$('#btnVault').onclick = () => vaultStore($('#labIcon'));
+// 저장함 창 (바탕화면)
+function vaultHTML() {
+  const n = S.meta.vault, next = B.VAULT_TOOLS.find(t => t.n > n);
+  return '<div class="grad vault-page"><div class="grad-top"><img class="vt-big" src="' + DIMG('card_file_box_3d') + '" alt="">' +
+    '<div><div class="muted">핵심기술 저장함</div><div class="title-big">' + n + '개</div><div class="muted">' + (next ? '다음 도구까지 ' + (next.n - n) + '개' : '모든 도구 열림') + '</div></div></div>' +
+    '<div class="vt-list">' + B.VAULT_TOOLS.map(t => { const on = n >= t.n;
+      return '<div class="vt-row' + (on ? ' on' : '') + '"><span class="vt-n">' + t.n + '</span>' + tile(t.icon, on ? t.color : '#5a5a5a') +
+        '<div class="vt-t"><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
+        (on ? (t.soon ? '<span class="soon">준비 중</span>' : '<i class="codicon codicon-pass-filled ok"></i>') : '<i class="codicon codicon-lock"></i>') + '</div>'; }).join('') + '</div>' +
+    '<div class="vt-foot muted">회사 도중 연구소·매각 탭에서 넣기 · 꺼낼 수 없음 · 도구는 다음 회사부터</div></div>';
+}
+$('#saleView').addEventListener('click', e => { if (e.target.closest('#btnSaleGo')) askSellCo(); else if (e.target.closest('[data-vault]')) vaultStore(e.target.closest('[data-vault]')); });
 
 // --- 코파일럿(에이전트): 강화창에 장착 ---
 const copRate = (lvl) => { const c = aiById.copilot_x; return workReward(lvl) * (1 - c.miss * (1 - lib('tensorflow'))) * c.cps * (1 + 0.1 * up('aispd')) * (1 + lib('react')) / avgLen(lvl); };
@@ -1115,7 +1215,7 @@ const macName = (w) => hasTech('forge2') ? '강화 매크로 ' + (w + 1) : '강�
 const wTag = (w) => hasTech('forge2') ? '[build' + (w ? '2' : '') + '.sh] ' : '';
 const anyMacro = () => macros.some(Boolean);
 // ----- 구매 예약: 하나만. 돈이 모이면 자동으로 삼 (강화 매크로는 그동안 돈을 안 씀) -----
-const resvOn = () => !LEGACY && achHas(10);
+const resvOn = () => !LEGACY && vaultHas('resv');
 function resvInfo(r) {
   if (!r) return null;
   if (r.k === 'ai') { const a = aiById[r.id]; return a && { name: a.name + ' 고용', price: hirePrice(a), ok: !hackRule('hand'), buy: () => { S.ais[a.id] = aiOwned(a.id) + 1; } }; }
@@ -1384,10 +1484,11 @@ function storeCurrent() {
   tutEvent('store');
 }
 // 보관: 언어 아이콘이 왼쪽 '내 컴퓨터' 탭으로 날아감
-function flyToPC(from) {
-  const to = document.querySelector('#activity [data-view=pc]'); if (!from || !to || !from.offsetParent) return;
+function flyToPC(from) { flyTo(from, document.querySelector('#activity [data-view=pc]')); }
+function flyTo(from, to, src) {
+  if (!from || !to || !from.offsetParent || !to.offsetParent) return;
   const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
-  const f = document.createElement('img'); f.className = 'fly-ic'; f.src = from.src;
+  const f = document.createElement(src ? 'div' : 'img'); f.className = 'fly-ic' + (src ? ' core' : ''); if (src) f.innerHTML = src; else f.src = from.src;
   const sz = Math.min(a.width, 96); Object.assign(f.style, { left: a.left + a.width / 2 - sz / 2 + 'px', top: a.top + a.height / 2 - sz / 2 + 'px', width: sz + 'px', height: sz + 'px' });
   document.body.appendChild(f);
   const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
@@ -1581,7 +1682,7 @@ function seatHTML(x, n) {
   if (!ai) return n ? '<div class="seat-empty"><span class="sn">' + n + '</span>빈 AI 자리</div>' : '';
   return '<div class="ai-chip">' + (n ? '<span class="sn">' + n + '</span>' : '') + '<img src="assets/' + ai.icon + '" alt=""> ' + ai.name + ' ' + chipText(x, ai) + '</div>' + (ai.id === 'claude_x' ? modelSelect(x) : '') + '<div class="ai-line" data-line="' + x.id + '"></div>';
 }
-const canUnion = (s) => !LEGACY && achHas(10) && !s.sub && S.slots.some(o => o !== s && !o.sub && o.lvl === s.lvl);
+const canUnion = (s) => !LEGACY && vaultHas('union') && !s.sub && S.slots.some(o => o !== s && !o.sub && o.lvl === s.lvl);
 function chipText(s, ai) {
   if (ai.id === 'simsimi_hot') return `독촉 중 <span class="muted">· 양옆 AI +${Math.round(ai.boost * 100)}%</span>`;
   if (s.sleep) return '<span class="zz">졸고 있음</span>';
@@ -2691,5 +2792,5 @@ if (lobbyPref) openLobby(); else { $('#lobby').hidden = true; enterGame(); }
 setInterval(tick, 100);
 setInterval(save, 5000);
 window.addEventListener('beforeunload', save);
-if (/[?&]debug/.test(location.search)) window.__game = { get S() { return S; }, set S(v) { S = v; }, renderAll, show, tutShow, sellCo, startRun, hackEnd, achCheck, achHas, achGot, labCost, startLv, pOf, sellOf, TOP, costOf, fxEnd, renderDesk, get fx() { return fxEl; }, get exam() { return exam; }, get macro() { return macros[S.fw]; }, macros, doUnion, workers };
+if (/[?&]debug/.test(location.search)) window.__game = { get S() { return S; }, set S(v) { S = v; }, renderAll, show, tutShow, sellCo, startRun, hackEnd, achCheck, achHas, achGot, vaultStore, buyDev, storeCurrent, research, deskOpen, askSellCo, vaultHas, get tipQ() { return tipQ; }, labCost, startLv, pOf, sellOf, TOP, costOf, fxEnd, renderDesk, get fx() { return fxEl; }, get exam() { return exam; }, get macro() { return macros[S.fw]; }, macros, doUnion, workers };
 })();

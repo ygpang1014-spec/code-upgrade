@@ -1098,3 +1098,30 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 
 /* v4.0: 업적 팝업 '다음 회사부터 적용' */
 .fx-gh .fx-next { margin-left: 8px; font-size: 11px; color: #8a8a8a; font-weight: normal; }
+
+/* v4.1: 핵심기술 저장함 */
+.vault-btn { margin-top: 10px; }
+.vault-btn .muted { margin-left: 2px; }
+.fly-ic.core { color: #4fc1ff; }
+.fly-ic.core svg { width: 100%; height: 100%; display: block; }
+.sale-vault { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--side); border: 1px solid var(--line2); border-radius: 6px; }
+.sale-vault img { width: 28px; height: 28px; flex: none; }
+.sale-vault > span { flex: 1; }
+.sale-vault b { color: #4fc1ff; }
+.vault-page .vt-big { width: 56px; height: 56px; }
+.vt-list { display: flex; flex-direction: column; border: 1px solid var(--line2); border-radius: 6px; overflow: hidden; margin-top: 14px; }
+.vt-row { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--side); border-top: 1px solid var(--line2); color: var(--dim); }
+.vt-row:first-child { border-top: 0; }
+.vt-row.on { color: var(--text); }
+.vt-n { width: 34px; text-align: right; font-family: var(--mono, Consolas, monospace); font-size: 13px; color: #6b6b6b; flex: none; }
+.vt-row.on .vt-n { color: #4fc1ff; }
+.vt-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.vt-t b { font-weight: 600; }
+.vt-row:not(.on) .vt-t b { color: var(--dim); }
+.vt-t span { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vt-row .ok { color: #23d18b; }
+.vt-foot { margin-top: 10px; font-size: 12px; }
+/* 첫 매각 전 업적 보상: 깨진 글자 */
+.gl { color: #8a8a8a; letter-spacing: .5px; }
+.gl.rv { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .fly-ic { display: none; } }
