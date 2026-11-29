@@ -1291,7 +1291,7 @@ const DESK_TUT = [
   { lock: true, el: '.dk-ic[data-k="seed"]', text: '<b>시드</b>는 여기 <b>시드 상점</b>에서 써요.<br>산 건 다음 회사부터 계속 적용돼요.<br>처음엔 <b>핵심기술 한도</b> 추천!' },
   { el: '.dk-ic[data-k="ach"]', text: '<b>업적</b>을 더블클릭해서 열어 봐요.', wait: 'open:ach' },
   { lock: true, el: '.dk-ic[data-k="vault"]', text: '아까 넣은 핵심기술은 <b>저장함</b>에 쌓여요.<br>쌓일수록 <b>사내 도구</b>가 열려요.<br>매각해도 안 사라져요.' },
-  { lock: true, el: '.dk-ic[data-k="hack"]', text: '<b>해커톤</b>: 규칙이 붙은 짧은 도전이에요.<br>시드는 없지만 특별 보상!' },
+  { lock: true, el: '.dk-ic[data-k="hack"]', text: '<b>해커톤</b>: 첫 회사처럼 맨몸으로 하는 짧은 도전.<br>우승하면 <b>라이브러리</b>를 받아요.' },
   { lock: true, el: '.dk-ic[data-k="new"]', text: '준비되면 <b>새 회사</b>를 더블클릭!<br>아이콘은 끌어서 옮기고,<br>오른쪽 클릭으로 배경도 바꿔요.' },
 ];
 // ---------- 사내 도구 자동화 ----------
@@ -3035,11 +3035,11 @@ const TUT = [
   { el: '#btnEnhance', text: '<b>강화</b>를 눌러요. (Space)', wait: 'enhance' },
   { el: '#backupRow', text: '파괴가 무서우면 <b>git 백업</b>.<br>돈이 더 들지만 파괴돼도 안전해요.' },
   { el: '.btns', text: '<b>보관</b>은 내 컴퓨터로, <b>판매</b>는 바로 돈으로.<br>둘 다 실행파일부터 다시 시작해요.' },
-  { el: '#activity [data-view=exam]', text: '<b>시험</b>: 같은 언어 2개로 응시.<br>합격하면 그 언어 수입 ×3!' },
+  { el: '#activity [data-view=exam]', text: '<b>시험</b>: 같은 언어 ' + B.EXAM_FEE + '개로 응시.<br>합격하면 그 언어 수입 ×' + B.MASTER_MULT + '!' },
   { el: '#activity [data-view=hire]', text: '<b>고용</b>: AI가 대신 코드를 쳐요.<br>저도 거기 있어요. 일은 좀 못하지만요.' },
-  { el: '#activity [data-view=shop]', text: '<b>아이템</b>: AI 안경, 스킵권, 컴퓨터.' },
-  { el: '#activity [data-view=ach]', text: '<b>업적</b>: 달성하면 영구 보상!' },
-  { el: null, text: '목표는 <b>최고 언어(+' + B.BASE_TOP + ')</b>에서 <b>핵심기술</b>을 만들어<br><b>회사를 매각</b>하는 거예요.<br>끝나면 선물로 <b>사람 1명</b>! 화이팅!' },
+  { el: '#activity [data-view=shop]', text: '<b>아이템</b>: AI 안경, 스킵권, 컴퓨터 등.' },
+  { el: '#activity [data-view=ach]', text: '<b>업적</b>: 처음 해 보는 일마다 달성.<br>보상이 붙은 업적도 있어요.' },
+  { el: null, text: '목표는 <b>최고 언어(+' + B.BASE_TOP + ')</b>에서 <b>핵심기술</b>을 만들어<br><b>회사를 매각</b>하는 거예요. 화이팅!' },
 ];
 function tutShow() {
   if (tipQ) return;
@@ -3138,7 +3138,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v4.7', 'dim');
+  log('언어 강화하기 v4.8', 'dim');
   log('강화할수록 언어 변화 · 다음 언어는 직접 발견', 'dim');
   log('보관한 언어 → [내 컴퓨터]에서 코드 입력으로 수익', 'dim');
   log('');
