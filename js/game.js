@@ -1121,10 +1121,10 @@ function drawSnake(root, again) {
   L.forEach((a, i) => {
     const r = Math.floor(i / cols), k = i % cols, c = r % 2 ? cols - 1 - k : k;
     const ok = achGot(a.id), next = !ok && i === last + 1, show = achShow(i, last);
-    h += '<div class="sn-node ' + (ok ? 'own' : next ? 'next' : 'lock') + (a.mini ? ' mini' : '') + '" data-ach="' + a.id + '" style="grid-row:' + (r + 1) + ';grid-column:' + (c + 1) + '">' +
-      '<div class="sn-top"><span class="sn-n">' + achNo(a.id) + '</span>' + (a.mini ? '<i class="codicon codicon-circle-' + (ok ? 'filled' : 'outline') + '"></i>' : ok ? '<i class="codicon codicon-pass-filled"></i>' : next ? '<i class="codicon codicon-target"></i>' : '<i class="codicon codicon-lock"></i>') + '</div>' +
+    h += '<div class="sn-node ' + (ok ? 'own' : next ? 'next' : 'lock') + '" data-ach="' + a.id + '" style="grid-row:' + (r + 1) + ';grid-column:' + (c + 1) + '">' +
+      '<div class="sn-top"><span class="sn-n">' + achNo(a.id) + '</span>' + (ok ? '<i class="codicon codicon-pass-filled"></i>' : next ? '<i class="codicon codicon-target"></i>' : '<i class="codicon codicon-lock"></i>') + '</div>' +
       '<div class="sn-name">' + (show ? a.name : '???') + '</div>' +
-      '<div class="sn-r">' + (show ? (a.mini ? a.cond : glA(a)(a.reward)) : a.mini ? '' : '이전 업적 달성 시 공개') + '</div></div>';
+      '<div class="sn-r">' + (show ? (a.reward ? glA(a)(a.reward) : '<span class="sn-none">보상 없음</span>') : '이전 업적 달성 시 공개') + '</div></div>';
   });
   box.innerHTML = h;
   box.style.gridTemplateRows = 'repeat(' + rows + ', auto)';

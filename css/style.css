@@ -813,6 +813,7 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 .sn-node.next .codicon { color: #e5c07b; }
 .sn-node.lock .sn-name { color: #6b6b6b; letter-spacing: 2px; }
 .sn-node.lock .sn-r { color: #5a5a5a; }
+.sn-none { color: #6b6b6b; }
 .ach-page .grad-top .tile svg { color: #e5c07b; }
 
 /* 마우스 올리면 나오는 설명 (VS Code 호버 창 모양) */
@@ -1314,16 +1315,6 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 .lb-row > .tile { width: 36px; height: 36px; flex: none; }
 
 /* v4.6: 보상 없는 진행 업적은 지도에 작게 */
-.sn-node.mini { min-height: 0; align-self: center; margin: 0 14px; padding: 6px 10px 7px; border-radius: 6px; border-style: dashed; background: var(--side); }
-.sn-node.mini .sn-name { font-size: 12px; font-family: var(--mono); }
-.sn-node.mini .sn-r { font-size: 11px; color: #6b6b6b; }
-.sn-node.mini .sn-n { font-size: 10px; }
-.sn-node.mini .codicon { font-size: 10px; color: #6b6b6b; }
-.sn-node.mini.own { border-style: solid; border-color: #3c3c3c; }
-.sn-node.mini.own .codicon { color: #8a8a8a; }
-.sn-node.mini.next { box-shadow: none; border-color: #8a8a8a; }
-.sn-node.mini.next .codicon { color: #8a8a8a; }
-.sn-node.mini.lock .sn-name { letter-spacing: 1px; }
 
 /* v4.7: 업적 화면 = 적용 중인 영구 효과 위, 진행 업적 아래 */
 .ak-tabs + .sec-mini { margin-top: 4px; }

@@ -120,7 +120,7 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   // 진행 업적 보상은 다음 회사부터 적용
   const P = (id, name, cond, gain, x) => Object.assign({ id, kind: 'prog', name, cond, reward: gain.join(' · '), gain }, x);
   const H = (id, name, cond, stars) => ({ id, kind: 'hack', name, cond, stars, reward: '★' + stars, gain: ['해커 스타 ★' + stars] });
-  // 작은 진행 업적: 보상 없이 처음 해 보는 일 (지도에 작게, 달성하면 작은 알림)
+  // 보상 없는 진행 업적: 처음 해 보는 일 (지도에선 같은 크기, 달성하면 작은 알림)
   const X = (id, name, cond) => ({ id, kind: 'prog', mini: true, name, cond, reward: '', gain: [] });
   const ACH = [
     P('tut',     '첫 출근',          '튜토리얼 끝내기',                ['사람 1명 데리고 시작']),
@@ -184,30 +184,20 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'simlove', kind: 'hidden', name: '심심이 사랑',   cond: '심심이만 고용하고 매각', reward: '심심이 왕관', gain: ['심심이 왕관'] },
     { id: 'ace10',   kind: 'hidden', name: '만점 장인',     cond: '시험 만점 10번',        reward: '배경 화면: 별이 빛나는 밤', gain: ['배경 화면: 별이 빛나는 밤'] },
     // 새 경험: 보상 없음, 처음 해 보는 일마다
-    X('e_enh', 'Hello, World!', '첫 강화'),
     X('e_boom', 'Segmentation fault', '첫 파괴'),
-    X('e_store', 'git add .', '첫 보관'),
-    X('e_sell', 'npm publish', '첫 판매'),
     X('e_hire', '페어 프로그래밍', '첫 AI 고용'),
-    X('e_pc', 'sudo apt upgrade', '첫 컴퓨터 구매'),
     X('e_exam', '코딩 테스트', '첫 시험 응시'),
     X('e_bk', 'git commit -m "wip"', '첫 git 백업'),
-    X('e_skip', 'git checkout', '첫 스킵권'),
     X('e_glass', '오픈북 시험', '첫 AI 안경'),
     X('e_caught', '부정행위 감지됨', '첫 안경 적발'),
-    X('e_dev', 'Jira 티켓 발급', '첫 개발권'),
     X('e_labfail', 'It works on my machine', '첫 연구 실패'),
-    X('e_core', '특허 출원', '첫 핵심기술'),
     X('e_vault', 'Ctrl+S', '첫 저장'),
     X('e_desk', 'C:\\Users\\Desktop', '바탕화면 첫 방문'),
-    X('e_folder', '레거시 코드 열람', '컴퍼니 폴더 열어 보기'),
     X('e_seed', '시리즈 A', '시드 첫 구매'),
     X('e_co2', 'v2.0 출시', '두 번째 회사 세우기'),
     X('e_gpu', 'RTX ON', '첫 GPU'),
     X('e_full', '전기 요금 고지서', '첫 풀가동'),
     X('e_ext', '리버스 엔지니어링', '첫 기술 추출'),
-    X('e_perf', 'KPI 달성', '연구 성과 첫 구매'),
-    X('e_vault2', '백업은 생활', '저장함 첫 직접 저장'),
     X('e_hack', '무박 2일', '첫 해커톤 참가'),
     X('e_lib', 'npm install', '라이브러리 첫 장착'),
     X('e_macro', 'while (true)', '강화 매크로 첫 사용'),
@@ -219,9 +209,9 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { k: 'hidden', name: '히든',    icon: 'question',   color: '#c586c0' },
   ];
   // 진행 업적 지도 순서: 튜토리얼 → 첫 회사 → 첫 매각 뒤 처음 해 보는 것 → 회사를 거듭하며 (실제 플레이 순서)
-  const PROG_ORDER = ['e_store', 'e_enh', 'tut', 'e_sell', 'e_boom', 'e_bk', 'e_hire', 'e_pc', 'e_exam', 'cert', 'e_skip', 'e_glass', 'e_caught',
-    'go', 'e_dev', 'e_labfail', 'e_core', 'e_vault', 'sale1', 'e_desk', 'e_folder', 'e_seed', 'e_co2', 'e_macro', 'e_gpu', 'gpu3',
-    'e_full', 'e_perf', 'perf2', 'dc1', 'e_hack', 'hack1', 'e_lib', 'sale2', 'e_vault2', 'e_union', 'e_ext', 'dc2', 'sale3',
+  const PROG_ORDER = ['tut', 'e_boom', 'e_bk', 'e_hire', 'e_exam', 'cert', 'e_glass', 'e_caught',
+    'go', 'e_labfail', 'e_vault', 'sale1', 'e_desk', 'e_seed', 'e_co2', 'e_macro', 'e_gpu', 'gpu3',
+    'e_full', 'perf2', 'dc1', 'e_hack', 'hack1', 'e_lib', 'sale2', 'e_union', 'e_ext', 'dc2', 'sale3',
     'sec', 'sale4', 'hack3', 'gpu5', 'perf4', 'lab30', 'dc3', 'poly', 'hackAll', 'fast15', 'mine50', 'ext10', 'rack3',
     'rack5', 'myth'];
   ACH.sort((a, b) => (a.kind === 'prog' ? PROG_ORDER.indexOf(a.id) : 999) - (b.kind === 'prog' ? PROG_ORDER.indexOf(b.id) : 999));
