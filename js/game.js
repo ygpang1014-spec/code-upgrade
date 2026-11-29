@@ -1084,7 +1084,7 @@ function achPageHTML() {
   const tabs = B.ACH_KINDS.map(k => { const L = achList(k.k), n = L.filter(a => achGot(a.id)).length;
     return '<button class="ak-tab' + (achTab === k.k ? ' on' : '') + '" data-achtab="' + k.k + '" style="--c:' + k.color + '"><i class="codicon codicon-' + (k.k === 'prog' ? 'star-empty' : k.icon) + '"></i>' + k.name + '<span>' + n + ' / ' + L.length + '</span></button>'; }).join('');
   let body = '';
-  if (achTab === 'prog') body = '<div class="snake" data-snake></div><div class="sec-mini"><i class="codicon codicon-pass-filled"></i> 적용 중인 영구 효과</div>' + effectsHTML();
+  if (achTab === 'prog') body = '<div class="sec-mini"><i class="codicon codicon-pass-filled"></i> 적용 중인 영구 효과</div>' + effectsHTML() + '<div class="sec-mini"><i class="codicon codicon-star-empty"></i> 진행 업적</div><div class="snake" data-snake></div>';
   else body = '<div class="ak-grid k-' + achTab + '">' + achCards(achTab) + '</div>';
   return '<div class="grad ach-page"><div class="grad-top">' + tile('trophy-cup', '#e5c07b', true) + '<div><div class="muted">업적</div><div class="title-big">' + all + ' / ' + B.ACH.length + ' 달성</div>' +
     '<div class="muted ak-sub"><span class="ak-star"><i class="codicon codicon-star-full"></i> ' + (S.meta.stars || 0) + '</span>' + (S.meta.title ? ' · 칭호 <b>' + S.meta.title + '</b>' : '') + ' · 마우스를 올리면 상세 정보</div></div></div>' +
@@ -2995,7 +2995,7 @@ $('#devPanel').addEventListener('click', (e) => {
 $('#btnTut').onclick = () => { S.tut = 0; save(); show('forge'); tutShow(); };
 function wipe() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-  S = newState(); editing = null; exam = null; macros[0] = macros[1] = null; for (const k in workers) delete workers[k];
+  S = newState(); load(); editing = null; exam = null;   // load(): 빠진 칸(meta.flag 등) 채움 macros[0] = macros[1] = null; for (const k in workers) delete workers[k];
   closeDeskWin(); $('#desk').hidden = true; $('#app').hidden = false;
   term.innerHTML = ''; intro(); show('forge'); renderEditor(); save();
 }
@@ -3120,7 +3120,7 @@ function tipStart(steps) {
 }
 function tipStep() {
   const st = tipQ && tipQ.steps[tipQ.i];
-  if (!st) { tipQ = null; $('#tutRing').hidden = true; $('#tutBubble').hidden = true; $('#tutBlock').hidden = true; $('#tutSkip').textContent = '튜토리얼 건너뛰기'; $('#tutSkip').hidden = false; return; }
+  if (!st) { tipQ = null; $('#tutRing').hidden = true; $('#tutBubble').hidden = true; $('#tutBlock').hidden = true; $('#tutSkip').textContent = '튜토리얼 건너뛰기'; $('#tutSkip').hidden = false; tutShow(); return; }
   if (st.view && view !== st.view) show(st.view);
   $('#tutRing').hidden = false; $('#tutBubble').hidden = false;
   $('#tutText').innerHTML = st.text;
@@ -3138,7 +3138,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v4.6', 'dim');
+  log('언어 강화하기 v4.7', 'dim');
   log('강화할수록 언어 변화 · 다음 언어는 직접 발견', 'dim');
   log('보관한 언어 → [내 컴퓨터]에서 코드 입력으로 수익', 'dim');
   log('');
@@ -3288,5 +3288,5 @@ if (lobbyPref) openLobby(); else { $('#lobby').hidden = true; enterGame(); }
 setInterval(tick, 100);
 setInterval(save, 5000);
 window.addEventListener('beforeunload', save);
-if (/[?&]debug/.test(location.search)) window.__game = { get S() { return S; }, set S(v) { S = v; }, renderAll, show, tutShow, sellCo, startRun, hackEnd, achCheck, achHas, achGot, hlib, libEquip, libUp, autoTick, autoSeeds, buyGpu, dcFull, buyExtract, buyPerf, dcRate, vaultStore, buyDev, storeCurrent, research, deskOpen, askSellCo, vaultHas, get tipQ() { return tipQ; }, labCost, startLv, pOf, sellOf, TOP, costOf, fxEnd, renderDesk, get fx() { return fxEl; }, get exam() { return exam; }, get macro() { return macros[S.fw]; }, macros, doUnion, workers };
+if (/[?&]debug/.test(location.search)) window.__game = { get busy() { return busy + ':' + climbing; }, get S() { return S; }, set S(v) { S = v; }, renderAll, show, tutShow, sellCo, startRun, hackEnd, achCheck, achHas, achGot, hlib, libEquip, libUp, autoTick, autoSeeds, buyGpu, dcFull, buyExtract, buyPerf, dcRate, vaultStore, buyDev, storeCurrent, research, deskOpen, askSellCo, vaultHas, get tipQ() { return tipQ; }, labCost, startLv, pOf, sellOf, TOP, costOf, fxEnd, renderDesk, get fx() { return fxEl; }, get exam() { return exam; }, get macro() { return macros[S.fw]; }, macros, doUnion, workers };
 })();

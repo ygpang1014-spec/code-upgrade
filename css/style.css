@@ -1324,3 +1324,7 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 .sn-node.mini.next { box-shadow: none; border-color: #8a8a8a; }
 .sn-node.mini.next .codicon { color: #8a8a8a; }
 .sn-node.mini.lock .sn-name { letter-spacing: 1px; }
+
+/* v4.7: 업적 화면 = 적용 중인 영구 효과 위, 진행 업적 아래 */
+.ak-tabs + .sec-mini { margin-top: 4px; }
+.sec-mini .codicon-star-empty { color: #e5c07b; }
