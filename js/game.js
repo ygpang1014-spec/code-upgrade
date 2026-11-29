@@ -1510,6 +1510,8 @@ function renderDC() {
   setHTML(box, '<div class="dc-wrap"><div class="dc-left"><div class="rack' + (S.dc.full && !S.dc.short ? ' hot' : '') + '"><div class="rack-top"><span>RACK-01</span><span class="rack-pw"><i></i>' + (S.dc.full ? (S.dc.short ? '전력 부족' : '풀가동') : '가동') + '</span></div>' + rack + '<div class="rack-foot"></div></div></div>' +
     '<div class="dc-right">' +
     '<div class="dc-stat"><div><div class="muted">연산력</div><div class="dc-num" id="dcPow">' + fmtN(S.dc.power) + '</div></div><div class="dc-rate"><span id="dcRate">+' + dcRate().toFixed(1) + '/초</span><span class="muted" id="dcMined">이번 회사 ' + fmtN(S.dc.mined) + '</span></div></div>' +
+    '<div class="mine" id="dcMine"><div class="mine-top"><span class="mine-pick"><i class="codicon codicon-loading codicon-modifier-spin"></i></span><b data-mt>채굴 중</b><span class="mine-blk muted">블록 <span data-mb>#' + (mine.n + 1) + '</span></span></div>' +
+    '<div class="mine-hash" data-mh>&nbsp;</div><div class="mine-bar"><i data-mp></i></div><div class="mine-chain" data-mc></div></div>' +
     '<label class="dc-full' + (S.dc.full ? ' on' : '') + '"><input type="checkbox" id="dcFullChk"' + (S.dc.full ? ' checked' : '') + '><span class="sw"></span><span><b>풀가동</b> 채굴 ×' + B.DC.fullMult + '</span><span class="dc-bill' + (S.dc.short ? ' short' : '') + '" id="dcBill">전기세 ' + won(bill) + '/초' + (S.dc.short ? ' · 돈 부족' : '') + '</span></label>' +
     '<div class="sec-head" style="--c:#8fd16a">' + tile('circuit-board', '#8fd16a') + '<b>GPU</b><span class="muted">' + g.length + ' / ' + B.GPUS.length + (full ? ' · 전부 장착' : ' · 다음 값 ' + cn + ' ' + c.n + '개 (내 컴퓨터에 ' + have + '개)') + '</span></div>' + rows +
     '<div class="sec-head" style="--c:#4fc1ff">' + tile('server', '#4fc1ff') + '<b>연산력 상점</b><span class="muted">이번 회사 동안</span></div>' +
@@ -1518,6 +1520,39 @@ function renderDC() {
       (pp != null ? '<button class="btn" data-dcb="perf" data-pw="' + pp + '"' + (S.dc.power < pp ? ' disabled' : '') + '>' + fmtN(pp) + '</button>' : '<span class="own">최대</span>') + '</div>' +
     '</div></div>');
 }
+// ---------- 채굴 연출: 블록 하나를 해시로 캐서 다 차면 연산력 +N이 위 숫자로 날아감 ----------
+const mine = { n: Math.floor(Math.random() * 9000) + 1000, t: 0, last: 0, chain: [], hashT: 0 };
+const HEXC = '0123456789abcdef';
+const hexStr = (k) => { let s = ''; for (let i = 0; i < k; i++) s += HEXC[Math.floor(Math.random() * 16)]; return s; };
+function mineFrame(now) {
+  requestAnimationFrame(mineFrame);
+  const dt = mine.last ? Math.min(0.1, (now - mine.last) / 1000) : 0; mine.last = now;
+  const el = view === 'dc' && !$('#app').hidden && document.getElementById('dcMine'); if (!el) return;
+  const rate = dcRate(), hot = S.dc.full && !S.dc.short, blockSec = hot ? 0.9 : 2.2;
+  el.classList.toggle('hot', hot); el.classList.toggle('idle', !(rate > 0));
+  if (!(rate > 0)) { el.querySelector('[data-mt]').textContent = '멈춤'; return; }
+  el.querySelector('[data-mt]').textContent = hot ? '풀가동 채굴 중' : '채굴 중';
+  mine.t += dt / blockSec;
+  if (now - mine.hashT > (calm.matches ? 400 : 60)) { mine.hashT = now; el.querySelector('[data-mh]').textContent = 'nonce ' + Math.floor(Math.random() * 1e7) + '  hash 0x' + hexStr(4) + '…' + hexStr(8); }
+  if (mine.t >= 1) {
+    mine.t = 0; mine.n++;
+    const got = rate * blockSec, gc = S.dc.gpus.length ? GPU_BY[S.dc.gpus[Math.floor(Math.random() * S.dc.gpus.length)]].color : '#4fc1ff';
+    mine.chain.push(gc); if (mine.chain.length > 14) mine.chain.shift();
+    el.querySelector('[data-mh]').textContent = '블록 #' + mine.n + ' 찾음  hash 0x0000' + hexStr(10);
+    mine.hashT = now + 350;
+    el.querySelector('[data-mb]').textContent = '#' + (mine.n + 1);
+    retrigger(el, 'found');
+    const pw = $('#dcPow');
+    if (pw && !calm.matches) { const b = el.querySelector('.mine-bar').getBoundingClientRect(), t = pw.getBoundingClientRect();
+      const f = document.createElement('div'); f.className = 'mine-fly'; f.textContent = '+' + fmtN(got);
+      Object.assign(f.style, { left: b.right - 60 + 'px', top: b.top - 12 + 'px' }); document.body.appendChild(f);
+      f.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${t.left + 30 - (b.right - 60)}px, ${t.top - (b.top - 12)}px) scale(.85)`, opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.4,0,.6,1)' }).onfinish = () => { f.remove(); retrigger(pw, 'got'); }; }
+  }
+  el.querySelector('[data-mp]').style.width = (mine.t * 100).toFixed(1) + '%';
+  const mc = el.querySelector('[data-mc]'), want = mine.chain.join(',');
+  if (mc.dataset.h !== want) { mc.dataset.h = want; mc.innerHTML = mine.chain.map((c, i) => '<i style="--c:' + c + '"' + (i === mine.chain.length - 1 ? ' class="new"' : '') + '></i>').join('') + (mine.chain.length ? '<span class="muted">최근 블록</span>' : ''); }
+}
+requestAnimationFrame(mineFrame);
 // 숫자만 자주 바꿈 (버튼을 다시 그리면 누르는 중에 사라져서)
 function dcLive() {
   const p = $('#dcPow'); if (!p) return;
@@ -3156,7 +3191,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v4.11', 'dim');
+  log('언어 강화하기 v4.12', 'dim');
   log('강화할수록 언어 변화 · 다음 언어는 직접 발견', 'dim');
   log('보관한 언어 → [내 컴퓨터]에서 코드 입력으로 수익', 'dim');
   log('');

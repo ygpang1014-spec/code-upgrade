@@ -1346,3 +1346,32 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 .ak-tab.ak-eff { margin-left: auto; }
 .eff-note { font-size: 12px; margin: 0 0 12px; }
 @media (max-width: 600px) { .ak-tab.ak-eff { margin-left: 0; } }
+
+/* v4.12: 업적 화면 영구 효과 탭은 다른 탭 옆에 */
+.ak-tab.ak-eff { margin-left: 0; }
+
+/* v4.12: 데이터센터 채굴 연출 */
+.mine { margin: 0 16px 12px; padding: 12px 14px; background: #141414; border: 1px solid #2c2c2c; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.mine-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.mine-top b { color: var(--bright); font-weight: 600; }
+.mine-pick .codicon { color: #4fc1ff; }
+.mine.hot .mine-pick .codicon { color: #e8a33d; }
+.mine.idle .mine-pick .codicon { animation: none; color: #5a5a5a; }
+.mine-blk { margin-left: auto; font: 12px var(--mono); }
+.mine-hash { font: 12px var(--mono); color: #3ddc84; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; opacity: .85; }
+.mine.idle .mine-hash { color: #5a5a5a; }
+.mine-bar { height: 8px; background: #222; border-radius: 4px; overflow: hidden; }
+.mine-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #1f6feb, #4fc1ff); border-radius: 4px; }
+.mine.hot .mine-bar i { background: linear-gradient(90deg, #c2701f, #e8a33d); }
+.mine-chain { display: flex; align-items: center; gap: 4px; margin-top: 10px; min-height: 14px; }
+.mine-chain i { width: 12px; height: 12px; border-radius: 2px; background: var(--c); opacity: .75; }
+.mine-chain i.new { animation: mineNew .45s cubic-bezier(.2,.9,.3,1.4); opacity: 1; box-shadow: 0 0 6px var(--c); }
+.mine-chain span { font-size: 11px; margin-left: 6px; }
+.mine.found { animation: mineFound .4s ease; }
+.mine-fly { position: fixed; z-index: 60; pointer-events: none; font: 600 13px var(--mono); color: #4fc1ff; text-shadow: 0 0 6px rgba(79,193,255,.6); }
+#dcPow.got { animation: powGot .3s ease; }
+@keyframes mineNew { from { transform: scale(0); } }
+@keyframes mineFound { 30% { border-color: #4fc1ff; box-shadow: 0 0 0 1px rgba(79,193,255,.35) inset; } }
+@keyframes powGot { 40% { transform: scale(1.08); color: #9fe2ff; } }
+@media (max-width: 900px) { .mine { margin: 0 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .mine-chain i.new, .mine.found, #dcPow.got { animation: none; } }
