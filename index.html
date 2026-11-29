@@ -65,6 +65,7 @@
       <button data-view="desk" id="btnPeek" title="바탕화면 (보기만)" hidden><i class="codicon codicon-device-desktop"></i><span>바탕화면</span></button>
       <div class="spacer"></div>
       <button data-view="sale" id="navSale" title="회사 매각" hidden><i class="codicon codicon-briefcase"></i><span>매각</span></button>
+      <button data-view="auto" id="navAuto" title="사내 도구" hidden><i class="codicon codicon-tools"></i><span>사내 도구</span></button>
       <button data-view="settings" title="설정"><i class="codicon codicon-settings-gear"></i><span>설정</span></button>
     </nav>
 
@@ -216,12 +217,16 @@
       <div class="list" id="saleView"></div>
     </section>
 
+    <!-- 사내 도구 (저장함에 핵심기술을 넣으면 생김) -->
+    <section class="view" id="view-auto">
+      <div class="tabs"><div class="tab on"><i class="codicon codicon-tools"></i>사내 도구</div></div>
+      <div class="list auto-list"><div id="autoSet"></div></div>
+    </section>
+
     <!-- 설정 -->
     <section class="view" id="view-settings">
       <div class="tabs"><div class="tab on"><i class="codicon codicon-settings-gear"></i>설정</div></div>
       <div class="settings">
-        <div id="autoSet"></div>
-        <div class="as-head">일반</div>
         <label class="row"><input type="checkbox" id="optSound" checked> 효과음</label>
         <label class="row"><input type="checkbox" id="optKey" checked> 타자 소리</label>
         <div class="row"><span class="muted">최고 기록</span> <b id="bestInfo">-</b></div>

@@ -1337,3 +1337,7 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 .exp-toast b { font-size: 14px; }
 @keyframes expIn { from { opacity: 0; transform: translateX(24px); } }
 @media (prefers-reduced-motion: reduce) { .exp-toast { animation: none; } }
+
+/* v4.10: 설정은 화면 안에서 스크롤 (상태 표시줄을 넘지 않게), 사내 도구는 따로 탭 */
+.settings { flex: 1; min-height: 0; overflow: auto; }
+.auto-list { padding: 8px 16px 24px; }

@@ -1010,7 +1010,7 @@ const ACH_TIPS = {
 };
 // 저장함 도구가 새로 열린 회사에서 처음 보여 줄 안내
 const VAULT_TIPS = {
-  macro: [{ view: 'forge', el: '#macroRow', text: '<b>강화 매크로</b>가 열렸어요!<br>목표를 고르고 시작하면 알아서 강화해요.<br>세부 동작은 <b>설정</b>에서.' }],
+  macro: [{ view: 'forge', el: '#macroRow', text: '<b>강화 매크로</b>가 열렸어요!<br>목표를 고르고 시작하면 알아서 강화해요.<br>세부 동작은 오른쪽 위 <b>설정</b> 버튼에서.' }],
   union: [{ view: 'pc', el: '#slots', text: '같은 언어 2개면 <b>연립</b> 버튼이 생겨요.<br>한 칸에 <b>AI 2명</b>!' }],
   resv: [{ view: 'shop', el: '#shopList', text: '<b>구매 예약</b>이 열렸어요!<br>마우스를 올리고 <b>R</b> 키.<br>돈이 모이면 자동으로 사 줘요.' }],
   forge2: [{ view: 'forge', el: '#forgeTabs', text: '강화창이 <b>2개</b>가 됐어요!<br>위 탭으로 바꿔 가며 강화해요.' }],
@@ -1303,7 +1303,7 @@ function autoDef() {
 }
 const AUTO_TOOL = { sell: 'autosell', hire: 'autohire', macropre: 'macropre', exam: 'autoexam', lab: 'autolab', co: 'autoco' };
 const autoOn = (k) => vaultHas(AUTO_TOOL[k]) && !!S.meta.auto[k].on;
-const autoTip = (t) => [{ view: 'settings', el: '#as-' + t.id, text: '<b>' + t.name + '</b> 도구가 열렸어요!<br>설정에서 켜면 알아서 해요.' }];
+const autoTip = (t) => [{ view: 'auto', el: '#as-' + t.id, text: '<b>' + t.name + '</b> 도구가 열렸어요!<br>여기 <b>사내 도구</b> 탭에서 켜면 알아서 해요.' }];
 let autoAcc = 0, autoCoRun = false;
 function autoTick() {
   if (S.hack || S.desk || deskBusy || exam || !$('#lobby').hidden || !$('#modal').hidden) return;
@@ -1401,7 +1401,7 @@ function autoSetHTML() {
   const lvOpts = []; for (let i = 1; i <= TOP(); i++) lvOpts.push([i, lvName(i) + ' 아래만']);
   const order = A.co.order.concat(B.SEED_UP.map(u => u.id).filter(id => !A.co.order.includes(id)));
   const mt = MS(0).target;
-  return '<div class="as-wrap"><div class="as-search"><i class="codicon codicon-search"></i><input type="search" class="as-q" placeholder="설정 검색" value="' + asQ + '"></div>' +
+  return '<div class="as-wrap"><div class="as-search"><i class="codicon codicon-search"></i><input type="search" class="as-q" placeholder="사내 도구 검색" value="' + asQ + '"></div>' +
     '<div class="as-head">사내 도구 <span class="muted">저장함 ' + vaultN() + '개 · 해커톤 중엔 꺼짐 · 1초마다 확인</span></div>' +
     item('sell', d => chk('sell.on', '보관함이 차면 가장 낮은 언어를 판매', d) + row('판매할 언어', sel('sell.below', lvOpts, d))) +
     item('hire', d => chk('hire.on', 'AI 없는 언어에 쉬는 AI를 붙이고, 없으면 살 수 있는 가장 좋은 AI를 고용', d) + row('돈 하한 (이만큼은 남김)', num('hire.floor', d))) +
@@ -1428,7 +1428,7 @@ function renderAutoSet(force) {
   const h = autoSetHTML(); if (h === asLast && b.innerHTML) return;
   asLast = h; b.innerHTML = h; asFilter(b);
 }
-function autoRefresh() { asLast = ''; if (view === 'settings') renderAutoSet(true); if (deskWin && deskWin.k === 'auto') { $('#dkWinBody').innerHTML = autoSetHTML(); asFilter($('#dkWinBody')); } }
+function autoRefresh() { asLast = ''; if (view === 'auto') renderAutoSet(true); if (deskWin && deskWin.k === 'auto') { $('#dkWinBody').innerHTML = autoSetHTML(); asFilter($('#dkWinBody')); } }
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-as]');
   if (el) {
@@ -2938,7 +2938,6 @@ function renderStatus() {
   }
 }
 function renderSettings() {
-  renderAutoSet();
   $('#optSound').checked = S.sound; $('#optKey').checked = S.keySound;
   $('#bestInfo').textContent = `최고 단계 +${S.best.lvl} (${LV[S.best.lvl].name}) · 최고 총자산 ${won(S.best.total)} · 강화 ${S.stats.tries}번 · 폭발 ${S.stats.booms}번 · 확률 뚫기 ${S.stats.lucky}번`;
 }
@@ -3010,6 +3009,8 @@ function renderAll() {
   if (view === 'hire') renderHire();
   if (view === 'shop') renderShop();
   if (view === 'settings') renderSettings();
+  if (view === 'auto') renderAutoSet();
+  $('#navAuto').hidden = !S.meta.vault; if (view === 'auto' && !S.meta.vault && !S.desk) show('forge');
   if (view === 'lab') renderLab();
   $('#navDc').hidden = !dcOpen(); if (view === 'dc') { if (dcOpen()) renderDC(); else if (!S.desk) show('forge'); }
   $('#navSale').hidden = !saleOpen(); saleDot(); if (view === 'sale') { if (saleOpen()) renderSale(); else if (!S.desk) show('forge'); }
@@ -3139,7 +3140,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v4.9', 'dim');
+  log('언어 강화하기 v4.10', 'dim');
   log('강화할수록 언어 변화 · 다음 언어는 직접 발견', 'dim');
   log('보관한 언어 → [내 컴퓨터]에서 코드 입력으로 수익', 'dim');
   log('');
