@@ -53,7 +53,7 @@ for (const [ai, master] of [[false, false], [true, false], [true, true]]) {
 // ---------- 회사 시스템: 회사 1~14 ----------
 // 한 회사: 최고 언어(하스켈)까지 강화 → 하스켈 보관본으로 개발권 → 연구 → 핵심기술
 // 핵심기술은 한도까지 모은 만큼(store)을 저장함에 넣고, 다시 한도까지 모아 매각. 받은 시드는 한도 → (나머지 중 싼 것) 순서로 삼
-// 넣은 것: 강화창 +1(저장함 20개부터 강화 2배 빠르게), 시드 상점, 진행 업적(사람 출근·HTML 숙달·컴퓨터 유지·연산력 채굴 배수·연구 30번 연산력), 데이터센터 기술 추출, 저장함 자동 시험
+// 넣은 것: 강화창 +1(저장함 도구가 열리면 강화 2배 빠르게), 시드 상점, 진행 업적(사람 출근·HTML 숙달·컴퓨터 유지·연산력 채굴 배수·연구 30번 연산력), 데이터센터 기술 추출, 저장함 자동 시험
 // 연산력: 연구 성과(연구 1번 성공에 핵심기술 2→3→4개)를 먼저, 남으면 기술 추출
 // 안 넣은 것: 해커톤·라이브러리, GPU(대신 회사 2부터 GPU 3개 업적 = 시작 언어 +2로 가정), 풀가동
 const STORE = process.argv[2] || 'cap';   // 회사마다 저장함에 넣는 개수: cap = 한도만큼, half = 한도의 절반
@@ -65,9 +65,9 @@ function runCompany(rnd, P) {
   const dcMul = A('dc3') ? 8 : A('dc2') ? 4 : A('dc1') ? 2 : 1, dcOn = A('sale1');
   let t = 0, money = 0, lvl = start, tier = A('go') ? P.tier : 0, tix = 0, core = 0, stored = 0, power = A('lab30') ? 500 : 0, ext = 0, ok = 0, perf = 0;
   const box = [], passed = new Set(A('cert') ? [0, 1, 2, 3, 4, 5] : []);
-  const avgLen = 30, human = (len) => len / 3.5 + 1.5, examT = P.vault >= 110 ? 0 : 40, step = P.vault >= 20 ? 0.5 : 1;   // 강화창 +1 = 강화 두 배 빠름
+  const avgLen = 30, human = (len) => len / 3.5 + 1.5, VT = (id) => P.vault >= B.VAULT_TOOLS.find(x => x.id === id).n, examT = VT('autoexam') ? 0 : 40, step = VT('forge2') ? 0.5 : 1;   // 강화창 +1 = 강화 두 배 빠름
   const pass = (dt) => { t += dt; if (dcOn) { power += dcMul * dt; P.mined += dcMul * dt; }
-    for (const s of box) if (s.ai != null) { const a = AIS[s.ai]; money += typeReward(s.lvl) * B.HAND_MULT * (passed.has(s.lvl) ? MASTER_MULT : 1) * (1 - a.miss) * a.cps * a.mult * spd / avgLen * dt; } };
+    for (const s of box) if (s.ai != null) { const a = AIS[s.ai]; money += typeReward(s.lvl) * B.HAND_MULT * (passed.has(s.lvl) ? MASTER_MULT : 1) * (1 - a.miss) * a.cps * B.AI_SPEED * a.mult * spd / avgLen * dt; } };
   const work = () => { if (!box.length) return false; const best = Math.max(...box.map(s => s.lvl)); pass(human(avgLen)); money += typeReward(best) * B.HAND_MULT * hand * (passed.has(best) ? MASTER_MULT : 1); return true; };
   let freeHuman = A('tut') ? 1 : 0, target = start;
   while (t < 6 * 3600) {

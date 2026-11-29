@@ -206,7 +206,7 @@ function aiPerf(slot) {
   if (a.id === 'claude_x') { const m = CM[slot.model] || CM.sonnet; cps = m.cps; miss = m.miss; mult = m.mult; tok = m.tok; }
   const si = S.slots.indexOf(slot);
   const hot = a.id === 'simsimi_hot' || si < 0 ? 0 : [si - 1, si + 1].filter(j => S.slots[j] && S.slots[j].ai === 'simsimi_hot' && !S.slots[j].sleep).length;
-  cps *= seedVal('aispd') * (gpuOn('ws') ? 1 + GPU_BY.ws.v : 1) * (1 + 0.1 * up('aispd')) * (1 + aiById.simsimi_hot.boost * hot) * (1 + lib('react'));
+  cps *= B.AI_SPEED * seedVal('aispd') * (gpuOn('ws') ? 1 + GPU_BY.ws.v : 1) * (1 + 0.1 * up('aispd')) * (1 + aiById.simsimi_hot.boost * hot) * (1 + lib('react'));
   miss *= 1 - lib('tensorflow');
   return { a, cps, miss, mult, tok };
 }
@@ -1608,7 +1608,7 @@ function vaultHTML() {
 $('#saleView').addEventListener('click', e => { if (e.target.closest('#btnSaleGo')) askSellCo(); else if (e.target.closest('[data-vault]')) vaultStore(e.target.closest('[data-vault]')); });
 
 // --- 코파일럿(에이전트): 강화창에 장착 ---
-const copRate = (lvl) => { const c = aiById.copilot_x; return workReward(lvl) * (1 - c.miss * (1 - lib('tensorflow'))) * c.cps * (1 + 0.1 * up('aispd')) * (1 + lib('react')) / avgLen(lvl); };
+const copRate = (lvl) => { const c = aiById.copilot_x; return workReward(lvl) * (1 - c.miss * (1 - lib('tensorflow'))) * c.cps * B.AI_SPEED * (1 + 0.1 * up('aispd')) * (1 + lib('react')) / avgLen(lvl); };
 function renderCop() {
   const row = $('#copRow'); row.hidden = !hasTech('evo_copilot');
   if (row.hidden) return;
@@ -1631,7 +1631,7 @@ function copTick(now, dt) {
     let w = workers[key];
     if (!w || w.lvl !== lvl) w = workers[key] = Object.assign(newJob({ lvl }), { lvl });
     if (w.missUntil) { if (now >= w.missUntil) delete workers[key]; continue; }
-    w.pos += c.cps * (1 + 0.1 * up('aispd')) * (1 + lib('react')) * dt;
+    w.pos += c.cps * B.AI_SPEED * (1 + 0.1 * up('aispd')) * (1 + lib('react')) * dt;
     if (w.pos >= w.len) {
       if (Math.random() < c.miss * (1 - lib('tensorflow'))) { const l = AI_MISS.copilot; w.missMsg = l[Math.floor(Math.random() * l.length)]; w.missUntil = now + 1500; }
       else {
@@ -2566,7 +2566,7 @@ function renderHire() {
     }
     el.innerHTML = '<img src="assets/' + a.icon + '" alt="">' +
       '<div class="body"><div class="t">' + a.name + (showEvo ? ' <span class="evo-tag">진화</span>' : '') + '</div><div class="d">' + a.tag + '</div>' +
-      '<div class="st">' + (a.stat || ('속도 ' + a.cps + '타/초 · 실수 ' + Math.round(a.miss * 100) + '% · <b class="q">수입 ' + Math.round((a.mult ?? 1) * 100) + '%</b>')) + '</div>' + tok + '</div>' +
+      '<div class="st">' + (a.stat || ('속도 ' + Math.round(a.cps * B.AI_SPEED * 10) / 10 + '타/초 · 실수 ' + Math.round(a.miss * 100) + '% · <b class="q">수입 ' + Math.round((a.mult ?? 1) * 100) + '%</b>')) + '</div>' + tok + '</div>' +
       sw + (own ? '<span class="own">보유 ' + own + ' (작업 ' + used + ')</span>' : '') +
       '<button class="btn buy" data-price="' + hp + '">' + (hp < a.price ? '<s class="muted">' + won(a.price) + '</s> ' : '') + won(hp) + '</button>';
     el.querySelectorAll('.form-sw button').forEach(b => b.onclick = () => {
@@ -3137,7 +3137,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v3.0', 'dim');
+  log('언어 강화하기 v4.5', 'dim');
   log('강화할수록 언어 변화 · 다음 언어는 직접 발견', 'dim');
   log('보관한 언어 → [내 컴퓨터]에서 코드 입력으로 수익', 'dim');
   log('');
