@@ -120,7 +120,8 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   // 진행 업적 보상은 다음 회사부터 적용
   const P = (id, name, cond, gain, x) => Object.assign({ id, kind: 'prog', name, cond, reward: gain.join(' · '), gain }, x);
   const H = (id, name, cond, stars) => ({ id, kind: 'hack', name, cond, stars, reward: '★' + stars, gain: ['해커 스타 ★' + stars] });
-  const X = (id, name, cond) => ({ id, kind: 'exp', name, cond, reward: '', gain: [] });
+  // 작은 진행 업적: 보상 없이 처음 해 보는 일 (지도에 작게, 달성하면 작은 알림)
+  const X = (id, name, cond) => ({ id, kind: 'prog', mini: true, name, cond, reward: '', gain: [] });
   const ACH = [
     P('tut',     '첫 출근',          '튜토리얼 끝내기',                ['사람 1명 데리고 시작']),
     P('cert',    '자격증',           '처음으로 숙달',                  ['HTML까지 숙달하고 시작']),
@@ -147,7 +148,7 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     P('ext10',   '추출 장인',         '한 회사에서 기술 추출 10번',     ['시작 언어 +6단계']),
     P('rack3',   '랙 이전',          'GPU 5종 전부 구매 3번',          ['GPU 1개 골라서 유지']),
     P('rack5',   '데이터센터 이전',   'GPU 5종 전부 구매 5번',          ['GPU 전부 유지']),
-    P('myth',    '창업 신화',         '한국어 도달 + 저장함 200개',     ['다음 장 준비 중'], { soon: true }),
+    P('myth',    '창업 신화',         '한국어 도달 + 저장함 200개',     ['다음 장 준비 중'], { soon: true, mini: true }),
     // 해커 업적: 어려움, 보상은 스타 (라이브러리 레벨업에 씀)
     H('kb1', '키보드 워리어 I',   '분당 250타',                        1),
     H('kb2', '키보드 워리어 II',  '분당 350타',                        2),
@@ -216,8 +217,12 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { k: 'prog',   name: '진행',    icon: 'trophy-cup', color: '#e5c07b' },
     { k: 'hack',   name: '해커',    icon: 'star-full',  color: '#c0c6cf' },
     { k: 'hidden', name: '히든',    icon: 'question',   color: '#c586c0' },
-    { k: 'exp',    name: '새 경험', icon: 'circle-filled', color: '#8a8a8a' },
   ];
+  // 진행 업적 지도 순서: 보상 있는 업적 사이에 작은 업적을 해 볼 법한 순서대로
+  const PROG_ORDER = ['e_enh', 'e_store', 'e_sell', 'e_boom', 'e_bk', 'tut', 'e_hire', 'e_pc', 'e_exam', 'cert', 'e_skip', 'e_glass', 'e_caught', 'e_macro', 'go',
+    'e_dev', 'e_labfail', 'e_core', 'e_vault', 'sale1', 'e_desk', 'e_folder', 'e_seed', 'e_co2', 'e_union', 'sale2', 'e_vault2', 'sale3', 'sale4', 'e_hack', 'hack1', 'e_lib',
+    'e_perf', 'perf2', 'e_gpu', 'e_full', 'dc1', 'e_ext', 'dc2', 'dc3', 'gpu3', 'hack3', 'sec', 'gpu5', 'perf4', 'lab30', 'poly', 'hackAll', 'fast15', 'mine50', 'ext10', 'rack3', 'rack5', 'myth'];
+  ACH.sort((a, b) => (a.kind === 'prog' ? PROG_ORDER.indexOf(a.id) : 999) - (b.kind === 'prog' ? PROG_ORDER.indexOf(b.id) : 999));
   // 업적 예전 번호(v4.0~4.1) → 새 id
   const ACH_OLD = { 1: 'tut', 3: 'cert', 6: 'go', 9: 'sale1', 10: 'sale2', 11: 'sale3', 17: 'sale4' };
   // 진행 업적 '시작 언어' 보상 (가장 높은 것 하나)

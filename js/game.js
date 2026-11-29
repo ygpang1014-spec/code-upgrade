@@ -1027,7 +1027,7 @@ function achCheck() {
     if (achGot(a.id)) continue;
     const test = ACH_TEST[a.id]; if (!(test ? test() : F(a.id))) continue;
     S.meta.ach[a.id] = Date.now(); any = true;
-    if (a.kind === 'exp') { expToast(a); continue; }
+    if (a.mini) { expToast(a); continue; }
     if (a.kind === 'hack') S.meta.stars = (S.meta.stars || 0) + a.stars;
     if (a.id === 'unlucky') S.meta.title = '불운의 개발자';
     if (a.id === 'simlove') S.meta.crown = 1;
@@ -1041,7 +1041,7 @@ function achCheck() {
 const expBox = document.createElement('div'); expBox.className = 'exp-stack'; document.body.appendChild(expBox);
 function expToast(a) {
   const el = document.createElement('div'); el.className = 'exp-toast';
-  el.innerHTML = '<i class="codicon codicon-circle-filled"></i><div><span>새 경험 · ' + a.cond + '</span><b>' + a.name + '</b></div>';
+  el.innerHTML = '<i class="codicon codicon-circle-filled"></i><div><span>업적 ' + achNo(a.id) + ' · ' + a.cond + '</span><b>' + a.name + '</b></div>';
   expBox.appendChild(el); play('click', 1.4);
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, 2600);
 }
@@ -1117,10 +1117,10 @@ function drawSnake(root, again) {
   L.forEach((a, i) => {
     const r = Math.floor(i / cols), k = i % cols, c = r % 2 ? cols - 1 - k : k;
     const ok = achGot(a.id), next = !ok && i === last + 1, show = achShow(i, last);
-    h += '<div class="sn-node ' + (ok ? 'own' : next ? 'next' : 'lock') + '" data-ach="' + a.id + '" style="grid-row:' + (r + 1) + ';grid-column:' + (c + 1) + '">' +
-      '<div class="sn-top"><span class="sn-n">' + achNo(a.id) + '</span>' + (ok ? '<i class="codicon codicon-pass-filled"></i>' : next ? '<i class="codicon codicon-target"></i>' : '<i class="codicon codicon-lock"></i>') + '</div>' +
+    h += '<div class="sn-node ' + (ok ? 'own' : next ? 'next' : 'lock') + (a.mini ? ' mini' : '') + '" data-ach="' + a.id + '" style="grid-row:' + (r + 1) + ';grid-column:' + (c + 1) + '">' +
+      '<div class="sn-top"><span class="sn-n">' + achNo(a.id) + '</span>' + (a.mini ? '<i class="codicon codicon-circle-' + (ok ? 'filled' : 'outline') + '"></i>' : ok ? '<i class="codicon codicon-pass-filled"></i>' : next ? '<i class="codicon codicon-target"></i>' : '<i class="codicon codicon-lock"></i>') + '</div>' +
       '<div class="sn-name">' + (show ? a.name : '???') + '</div>' +
-      '<div class="sn-r">' + (show ? (a.reward ? gl(a.reward) : '보상 없음') : '이전 업적 달성 시 공개') + '</div></div>';
+      '<div class="sn-r">' + (show ? (a.mini ? a.cond : gl(a.reward)) : a.mini ? '' : '이전 업적 달성 시 공개') + '</div></div>';
   });
   box.innerHTML = h;
   box.style.gridTemplateRows = 'repeat(' + rows + ', auto)';
@@ -1133,7 +1133,7 @@ function drawSnake(root, again) {
       const a = nodes[i].getBoundingClientRect(), b = nodes[i + 1].getBoundingClientRect();
       const st = achGot(L[i + 1].id) ? 'own' : achGot(L[i].id) || i === -1 ? 'open' : 'lock';
       let d;
-      if (Math.abs(a.top - b.top) < 4) { const y = a.top + a.height / 2 - W.top; d = b.left > a.left ? 'M' + (a.right - W.left) + ',' + y + ' H' + (b.left - W.left) : 'M' + (a.left - W.left) + ',' + y + ' H' + (b.right - W.left); }
+      if (Math.floor(i / cols) === Math.floor((i + 1) / cols)) { const y = a.top + a.height / 2 - W.top; d = b.left > a.left ? 'M' + (a.right - W.left) + ',' + y + ' H' + (b.left - W.left) : 'M' + (a.left - W.left) + ',' + y + ' H' + (b.right - W.left); }
       else { const x = a.left + a.width / 2 - W.left; d = 'M' + x + ',' + (a.bottom - W.top) + ' V' + (b.top - W.top); }
       out += '<path class="ln ' + st + '" d="' + d + '"/>';
     }
@@ -1942,8 +1942,9 @@ function climbCheck() {
 }
 function storedStat(lvl) { S.co.stores++; xp('e_store'); const m = S.meta.stat.storedLv = S.meta.stat.storedLv || {}; m[lvl] = 1; }
 function storeCurrent() {
-  if (busy) return;
-  if (S.slots.length >= slotsMax()) { toast('보관함 꽉 참 · 컴퓨터 업그레이드 또는 정리', true); return; }
+  if (busy && !climbing) return;
+  if (busy) { setTimeout(storeCurrent, 150); return; }   // 시작 언어로 올라가는 중이면 끝나고 보관
+  if (S.slots.length >= slotsMax()) { toast('보관함 꽉 참 · 컴퓨터 업그레이드 또는 정리', true); tutEvent('store'); return; }
   const L = LV[S.lvl];
   S.slots.push({ id: S.nextId++, lvl: S.lvl, ai: null }); storedStat(S.lvl);
   log(`cp ${L.id} ~/내컴퓨터/  →  ${L.name}(+${S.lvl}) 보관 완료`, 'ok');
@@ -3082,7 +3083,7 @@ function tutFace(bub, left, vw, bw) {
   return left;
 }
 function tutEvent(ev) {
-  if (tipQ) { const t = tipQ.steps[tipQ.i]; if (t && t.wait === ev) { tipQ.i++; tipStep(); } return; }
+  if (tipQ) { const t = tipQ.steps[tipQ.i]; if (t && t.wait === ev) { tipQ.i++; tipStep(); return; } }
   if (!(S.tut >= 0 && S.tut < TUT.length)) return;
   const st = TUT[S.tut];
   if (st.wait !== ev) return;
@@ -3137,7 +3138,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v4.5', 'dim');
+  log('언어 강화하기 v4.6', 'dim');
   log('강화할수록 언어 변화 · 다음 언어는 직접 발견', 'dim');
   log('보관한 언어 → [내 컴퓨터]에서 코드 입력으로 수익', 'dim');
   log('');
@@ -3179,6 +3180,7 @@ async function cloudCreate(then) {
       if (ok) { setCode(c); cloudLast = JSON.stringify(S); cloudAt = Date.now(); showCode(then); return; }
     } catch (e) { toast('온라인 저장 코드를 못 만들었어요 · 이 컴퓨터에만 저장돼요', true); then && then(); return; }
   }
+  toast('온라인 저장 코드를 못 만들었어요 · 잠시 뒤 다시 해 주세요', true);
   then && then();
 }
 function showCode(then) {
@@ -3195,7 +3197,7 @@ function askCode() {
     try {
       const data = await rpc('get_save', { p_code: c });
       if (!data) { msg.textContent = '그런 코드가 없어요'; return; }
-      if (data.ver !== 3) { msg.textContent = '예전 버전 기록이라 불러올 수 없어요'; return; }
+      if (!(data.ver >= 3)) { msg.textContent = '예전 버전 기록이라 불러올 수 없어요'; return; }
       if (myCode && myCode !== c) await cloudSave();
       closeModal(); loadData(data); setCode(c); cloudLast = JSON.stringify(S); cloudAt = Date.now();
       toast('코드 ' + fmtCode(c) + ' 기록을 불러왔어요'); enterGame();
@@ -3217,6 +3219,7 @@ function deleteRecord() {
     } }]);
 }
 function renderCodeInfo() {
+  const cr = $('#codeRow'); if (cr) cr.hidden = !cloudOn;   // 서버 설정(js/cloud.js)이 없으면 저장 코드 줄을 숨김
   const t = !cloudOn ? '' : !myCode ? '<span class="muted">아직 없음</span>' :
     '<b class="code-txt">' + fmtCode(myCode) + '</b> <button class="link-btn" data-copycode>복사</button> <span class="muted">' + (cloudErr ? '· 저장 실패' : cloudAt ? '· 온라인에 저장됨' : '') + '</span>';
   document.querySelectorAll('.code-info').forEach(el => setHTML(el, t));

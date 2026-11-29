@@ -1090,8 +1090,10 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 #navSale.ready { color: #8fd16a; }
 #navSale.ready .dot { background: #8fd16a; animation: saleGlow 1.6s ease-in-out infinite; }
 @keyframes saleGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(143,209,106,.6); } 50% { box-shadow: 0 0 0 5px rgba(143,209,106,0); } }
-.slot kbd.hk { display: none; }
-.slot:hover kbd.hk { display: inline; }
+/* 단축키는 버튼 모서리에 떠서 보임: 칸 크기가 안 바뀌게 */
+.slot .acts .btn { position: relative; }
+.slot kbd.hk { position: absolute; top: -8px; right: -6px; margin: 0; padding: 0 4px; font-size: 10px; line-height: 15px; color: var(--bright); background: #2d2d2d; border: 1px solid #555; border-bottom-width: 2px; border-radius: 3px; opacity: 0; transform: translateY(2px); transition: opacity .15s, transform .15s; pointer-events: none; z-index: 2; }
+.slot:hover kbd.hk { opacity: 1; transform: none; }
 .sg-t { display: flex; flex-direction: column; gap: 2px; }
 .sg-t b { font-size: 18px; color: var(--bright); }
 .sg-t span { color: var(--dim); }
@@ -1122,8 +1124,20 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 .vt-row .ok { color: #23d18b; }
 .vt-foot { margin-top: 10px; font-size: 12px; }
 /* 첫 매각 전 업적 보상: 깨진 글자 */
-.gl { color: #8a8a8a; letter-spacing: .5px; }
-.gl.rv { color: inherit; }
+/* 첫 매각 전 보상 글자: 일부러 잠가 둔 느낌 (초록 단말기 글자가 지지직) */
+.gl { display: inline-block; max-width: 100%; color: #3ddc84; font-family: var(--mono); letter-spacing: .5px;
+  text-shadow: 0 0 6px rgba(61,220,132,.5), 1px 0 rgba(255,70,110,.35), -1px 0 rgba(70,200,255,.35); animation: glz 3.2s steps(1) infinite; }
+.gl:nth-child(2n) { animation-delay: -1.3s; }
+@keyframes glz {
+  0%, 84%, 100% { transform: none; opacity: 1; clip-path: none; }
+  86% { transform: translateX(2px) skewX(-12deg); opacity: .75; }
+  88% { transform: translateX(-2px); clip-path: inset(0 0 45% 0); }
+  90% { transform: translateX(1px); opacity: .5; clip-path: inset(40% 0 0 0); }
+  92% { transform: none; opacity: 1; clip-path: none; }
+  95% { transform: translateX(-1px) skewX(8deg); opacity: .85; }
+}
+.gl.rv { color: inherit; font-family: inherit; text-shadow: none; animation: none; }
+@media (prefers-reduced-motion: reduce) { .gl { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .fly-ic { display: none; } }
 
 /* v4.2: 데이터센터 */
@@ -1298,3 +1312,15 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 .lib-page .vt-big { width: 56px; height: 56px; flex: none; }
 @media (max-width: 600px) { .lib-page .grad-top { flex-wrap: wrap; } .lib-page .grad-top .spacer { display: none; } }
 .lb-row > .tile { width: 36px; height: 36px; flex: none; }
+
+/* v4.6: 보상 없는 진행 업적은 지도에 작게 */
+.sn-node.mini { min-height: 0; align-self: center; margin: 0 14px; padding: 6px 10px 7px; border-radius: 6px; border-style: dashed; background: var(--side); }
+.sn-node.mini .sn-name { font-size: 12px; font-family: var(--mono); }
+.sn-node.mini .sn-r { font-size: 11px; color: #6b6b6b; }
+.sn-node.mini .sn-n { font-size: 10px; }
+.sn-node.mini .codicon { font-size: 10px; color: #6b6b6b; }
+.sn-node.mini.own { border-style: solid; border-color: #3c3c3c; }
+.sn-node.mini.own .codicon { color: #8a8a8a; }
+.sn-node.mini.next { box-shadow: none; border-color: #8a8a8a; }
+.sn-node.mini.next .codicon { color: #8a8a8a; }
+.sn-node.mini.lock .sn-name { letter-spacing: 1px; }
