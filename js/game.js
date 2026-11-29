@@ -89,9 +89,42 @@ const SFX = {};
   const a = new Audio(`assets/sfx/${n}.ogg`); a.preload = 'auto'; SFX[n] = a;
 });
 const VOL = { key: .25, glitch: .25, build: .35, coin: .45, boom2: .7 };
-function play(n, rate = 1) {
+// 웹 오디오: 소리를 한 번만 풀어 두고 재생할 때마다 가볍게 꺼내 씀
+// (오디오 태그를 매번 복제하면 아이패드 사파리에서 연타할 때 화면이 멈춤). 사파리는 ogg를 못 읽을 수 있어 wav로
+let actx = null; const SBUF = {};
+// 조작 방식: PC / 패드 (기기마다 따로 저장, 로비·설정에서 고름)
+let padMode = false; try { padMode = localStorage.getItem('lang-upgrade-input') === 'pad'; } catch (e) {}
+try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+if (actx && location.protocol !== 'file:') {
+  const ext = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'wav';
+  Object.keys(SFX).forEach(n => fetch(`assets/sfx/${n}.${ext}`).then(r => r.arrayBuffer())
+    .then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => { SBUF[n] = buf; }).catch(() => {}));
+  const wake = () => { if (actx.state !== 'running') actx.resume().catch(() => {}); };
+  document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true);
+}
+// 너무 긴 소리는 앞부분만 (강화 결과가 0.42초 만에 나옴)
+const SFX_CUT = { build: .45 };
+function play(n, rate = 1, vol = 1) {
   if (!S.sound || (n === 'key' && !S.keySound)) return;
-  try { const a = SFX[n].cloneNode(); a.volume = VOL[n] ?? .6; a.playbackRate = rate; a.play().catch(() => {}); } catch (e) {}
+  try {
+    const buf = SBUF[n], v = (VOL[n] ?? .6) * vol, cut = SFX_CUT[n];
+    if (buf) {
+      if (actx.state !== 'running') actx.resume().catch(() => {});
+      const s = actx.createBufferSource(), g = actx.createGain(), t = actx.currentTime;
+      s.buffer = buf; s.playbackRate.value = rate; g.gain.value = v;
+      s.connect(g); g.connect(actx.destination); s.start();
+      if (cut) { g.gain.setValueAtTime(v, t + cut * .6); g.gain.linearRampToValueAtTime(0, t + cut); s.stop(t + cut + .02); }
+      return;
+    }
+    const a = SFX[n].cloneNode(); a.volume = Math.min(1, v); a.playbackRate = rate; a.play().catch(() => {});
+    if (cut) setTimeout(() => a.pause(), cut * 1000);
+  } catch (e) {}
+}
+// AI가 코드 하나 끝낼 때: 작은 동전 소리 (여럿이 일하면 겹쳐서 짤랑짤랑, 너무 붙으면 건너뜀)
+let coinAt = 0;
+function aiCoin() {
+  const now = performance.now(); if (now - coinAt < 70) return; coinAt = now;
+  play('coin', 1.25 + Math.random() * .35, .45);
 }
 
 // ---------- 계산 ----------
@@ -2103,12 +2136,14 @@ function typingBox(container, snip, onDone) {
   const hint = document.createElement('div'); hint.className = 'ed-hint'; hint.textContent = 'Tab = 들여쓰기 · 붙여넣기 금지';
   container.append(pre, ta, hint);
   const esc = (c) => c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '&' ? '&amp;' : c;
+  // 마지막 글자가 아직 조합 중인 한글이면 (안 → 아, ㅇ) 틀린 걸로 치지 않음
+  const pend = (v, i) => i === v.length - 1 && v[i] !== snip[i] && hgPrefix(v[i], snip[i], snip[i + 1]);
   const paint = (v) => {
     let html = '';
     for (let i = 0; i < snip.length; i++) {
       const c = snip[i]; const shown = c === '\n' ? '↵\n' : esc(c);
-      if (i < v.length) html += `<span class="${v[i] === c ? 't-ok' : 't-bad'}">${shown}</span>`;
-      else if (i === v.length) html += `<span class="t-cur t-rest">${shown}</span>`;
+      if (i < v.length && !pend(v, i)) html += `<span class="${v[i] === c ? 't-ok' : 't-bad'}">${shown}</span>`;
+      else if (i === v.length || (i < v.length && pend(v, i))) html += `<span class="t-cur t-rest">${shown}</span>`;
       else html += `<span class="t-rest">${shown}</span>`;
     }
     pre.innerHTML = html;
@@ -2125,9 +2160,17 @@ function typingBox(container, snip, onDone) {
     }
     last = v.length; paint(v);
     if (!t0 && v.length) t0 = performance.now();
-    for (let i = 0; i < v.length && !typo; i++) if (v[i] !== snip[i]) typo = true;
-    if (v === snip) { done = true; ta.blur(); typedStat(snip.length, performance.now() - t0, typo, auto); onDone(ta); }
+    for (let i = 0; i < v.length && !typo; i++) if (v[i] !== snip[i] && !pend(v, i)) typo = true;
+    if (v === snip) { done = true; ta.blur(); if (kbCur === ctl) padKbHide(); typedStat(snip.length, performance.now() - t0, typo, auto); onDone(ta); }
+    else if (kbCur === ctl) padKbAuto();
   };
+  // 패드 모드: 화면 키보드 대신 게임 키보드 (입력 칸을 누르면 아래에서 올라옴)
+  const ctl = { ta, snip, check, done: () => done };
+  if (padMode) {
+    ta.readOnly = true; ta.setAttribute('inputmode', 'none');
+    ta.addEventListener('click', () => padKbShow(ctl));
+    setTimeout(() => { if (ta.isConnected && !done) padKbShow(ctl); }, 0);
+  }
   paint('');
   ta.addEventListener('paste', e => e.preventDefault());
   ta.addEventListener('drop', e => e.preventDefault());
@@ -2142,9 +2185,123 @@ function typingBox(container, snip, onDone) {
   });
   ta.addEventListener('input', check);
   ta.addEventListener('compositionend', check);
-  setTimeout(() => ta.focus(), 0);
+  if (!padMode) setTimeout(() => ta.focus(), 0);
   return { step() { if (done) return; auto = true; const v = ta.value.replace(/\r/g, ''); let k = 0; while (k < v.length && v[k] === snip[k]) k++; ta.value = snip.slice(0, k + 1); play('key'); check(); } };
 }
+// ---------- 한글 조합 (패드 키보드) ----------
+const HG_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', HG_JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ', HG_JONG = ' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+const HG_VV = { 'ㅗㅏ': 'ㅘ', 'ㅗㅐ': 'ㅙ', 'ㅗㅣ': 'ㅚ', 'ㅜㅓ': 'ㅝ', 'ㅜㅔ': 'ㅞ', 'ㅜㅣ': 'ㅟ', 'ㅡㅣ': 'ㅢ' };
+const HG_CC = { 'ㄱㅅ': 'ㄳ', 'ㄴㅈ': 'ㄵ', 'ㄴㅎ': 'ㄶ', 'ㄹㄱ': 'ㄺ', 'ㄹㅁ': 'ㄻ', 'ㄹㅂ': 'ㄼ', 'ㄹㅅ': 'ㄽ', 'ㄹㅌ': 'ㄾ', 'ㄹㅍ': 'ㄿ', 'ㄹㅎ': 'ㅀ', 'ㅂㅅ': 'ㅄ' };
+const HG_UNVV = Object.fromEntries(Object.entries(HG_VV).map(([k, v]) => [v, k])), HG_UNCC = Object.fromEntries(Object.entries(HG_CC).map(([k, v]) => [v, k]));
+const hgSyl = (c) => !!c && c >= '가' && c <= '힣';
+const hgSplit = (c) => { const k = c.charCodeAt(0) - 0xAC00; return [Math.floor(k / 588), Math.floor(k % 588 / 28), k % 28]; };
+const hgJoin = (a, b, c = 0) => String.fromCharCode(0xAC00 + a * 588 + b * 28 + c);
+// 글자를 자모로 풀기 (겹받침·겹모음도 낱자로)
+function hgJamo(c) {
+  if (!c) return '';
+  if (!hgSyl(c)) return HG_UNVV[c] || HG_UNCC[c] || c;
+  const [a, b, j] = hgSplit(c), V = HG_JUNG[b], J = j ? HG_JONG[j] : '';
+  return HG_CHO[a] + (HG_UNVV[V] || V) + (HG_UNCC[J] || J);
+}
+// 조합 중인 글자 c가 목표 글자(다음 글자 첫 자음이 받침처럼 붙은 경우 포함)로 가는 중인지
+function hgPrefix(c, want, next) {
+  if (!c || !want || !(hgSyl(c) || HG_CHO.includes(c) || HG_JUNG.includes(c))) return false;
+  const a = hgJamo(c), b = hgJamo(want) + (hgSyl(next) ? HG_CHO[hgSplit(next)[0]] : '');
+  return hgSyl(want) && b.startsWith(a) && a.length < b.length;
+}
+function hgAdd(v, j) {
+  const last = v.slice(-1), head = v.slice(0, -1), isV = HG_JUNG.includes(j);
+  if (hgSyl(last)) {
+    const [a, b, c] = hgSplit(last);
+    if (!isV) {
+      if (!c) { const k = HG_JONG.indexOf(j); if (k > 0) return head + hgJoin(a, b, k); }
+      else { const cc = HG_CC[HG_JONG[c] + j]; if (cc) return head + hgJoin(a, b, HG_JONG.indexOf(cc)); }
+      return v + j;
+    }
+    if (c) {   // 받침이 다음 글자로 넘어감
+      const jc = HG_JONG[c], pair = HG_UNCC[jc];
+      if (pair) return head + hgJoin(a, b, HG_JONG.indexOf(pair[0])) + hgJoin(HG_CHO.indexOf(pair[1]), HG_JUNG.indexOf(j));
+      return head + hgJoin(a, b) + hgJoin(HG_CHO.indexOf(jc), HG_JUNG.indexOf(j));
+    }
+    const vv = HG_VV[HG_JUNG[b] + j]; if (vv) return head + hgJoin(a, HG_JUNG.indexOf(vv));
+    return v + j;
+  }
+  if (isV && last && HG_CHO.includes(last)) return head + hgJoin(HG_CHO.indexOf(last), HG_JUNG.indexOf(j));
+  return v + j;
+}
+function hgBack(v) {
+  const last = v.slice(-1), head = v.slice(0, -1);
+  if (!hgSyl(last)) return head;
+  const [a, b, c] = hgSplit(last);
+  if (c) { const p = HG_UNCC[HG_JONG[c]]; return head + hgJoin(a, b, p ? HG_JONG.indexOf(p[0]) : 0); }
+  const p = HG_UNVV[HG_JUNG[b]]; if (p) return head + hgJoin(a, HG_JUNG.indexOf(p[0]));
+  return head + HG_CHO[a];
+}
+
+// ---------- 패드 키보드: 코드에 실제로 나오는 글자만 ----------
+const KB_NEED = new Set();
+for (const list of Object.values(SNIPPETS)) for (const s of list) if (typeof s === 'string') for (const c of s) { KB_NEED.add(c); for (const j of hgJamo(c)) KB_NEED.add(j); }
+const KB_EN = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+const KB_KO = ['ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ', 'ㅁㄴㅇㄹㅎㅗㅓㅏㅣ', 'ㅋㅌㅊㅍㅠㅜㅡ'];
+const KB_KO_SH = { 'ㅂ': 'ㅃ', 'ㅈ': 'ㅉ', 'ㄷ': 'ㄸ', 'ㄱ': 'ㄲ', 'ㅅ': 'ㅆ', 'ㅐ': 'ㅒ', 'ㅔ': 'ㅖ' };
+const KB_SYM = [...'1234567890()[]{}<>=+-*/%;:,."\'_!?&|#\\^~@$`'].filter(c => KB_NEED.has(c));
+let kbCur = null, kbKo = false, kbShift = false;
+const kbEl = document.createElement('div'); kbEl.className = 'pad-kb'; kbEl.id = 'padKb'; kbEl.hidden = true; document.body.appendChild(kbEl);
+function padKbRender() {
+  const esc = (c) => c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '&' ? '&amp;' : c === '"' ? '&quot;' : c;
+  const key = (c) => { const ch = kbKo ? (kbShift && KB_KO_SH[c]) || c : kbShift ? c.toUpperCase() : c;
+    return KB_NEED.has(ch) ? '<button data-k="' + esc(ch) + '">' + esc(ch) + '</button>' : '<button class="off" disabled></button>'; };
+  const rows = (kbKo ? KB_KO : KB_EN).map((r, i) => '<div class="kb-row">' +
+    (i === 2 ? '<button class="w15' + (kbShift ? ' on' : '') + '" data-f="shift"><i class="codicon codicon-arrow-up"></i></button>' : '') +
+    [...r].map(key).join('') + (i === 2 ? '<button class="w15" data-f="back"><i class="codicon codicon-arrow-left"></i></button>' : '') + '</div>').join('');
+  kbEl.innerHTML = '<div class="kb-main">' + rows +
+    '<div class="kb-row"><button class="w15" data-f="lang">' + (kbKo ? '한 · <span>A</span>' : 'A · <span>한</span>') + '</button><button class="w15" data-f="tab">Tab</button>' +
+    '<button class="w4" data-k=" ">space</button><button class="w15" data-f="enter">↵</button><button class="w15" data-f="hide"><i class="codicon codicon-chevron-down"></i></button></div></div>' +
+    '<div class="kb-sym" style="grid-template-columns:repeat(' + Math.ceil(KB_SYM.length / 4) + ',1fr)">' + KB_SYM.map(c => '<button data-k="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>';
+}
+function padKbShow(c) {
+  if (!padMode || !c || c.done()) return;
+  kbCur = c; kbShift = false; padKbAuto(true);
+  kbEl.hidden = false; document.body.classList.add('kb-open');
+  document.body.style.setProperty('--kbh', kbEl.offsetHeight + 'px');
+  setTimeout(() => c.ta.scrollIntoView({ block: 'nearest' }), 30);
+}
+function padKbHide() { kbCur = null; kbEl.hidden = true; document.body.classList.remove('kb-open'); }
+// 다음에 칠 글자가 한글이면 한글, 영어면 영어 자판으로
+function padKbAuto(force) {
+  if (!kbCur) return;
+  const v = kbCur.ta.value, s = kbCur.snip, i = v.length && hgPrefix(v[v.length - 1], s[v.length - 1], s[v.length]) ? v.length - 1 : v.length;
+  const c = s[i], ko = hgSyl(c) ? true : /[A-Za-z]/.test(c || '') ? false : kbKo;
+  if (ko !== kbKo || force) { kbKo = ko; padKbRender(); }
+}
+// 자모: 보통은 앞 글자와 조합, 그러면 코드와 어긋나고 따로 쓰면 맞을 때만 따로 (냐 + ㅋ → 냐ㅋ)
+function kbJamo(v, k) {
+  const s = kbCur.snip, ok = (x) => s.startsWith(x) || (s.startsWith(x.slice(0, -1)) && hgPrefix(x.slice(-1), s[x.length - 1], s[x.length]));
+  const a = hgAdd(v, k), b = v + k;
+  return ok(a) || !ok(b) ? a : b;
+}
+function kbType(fn) {
+  const c = kbCur; if (!c || c.done()) return;
+  c.ta.value = fn(c.ta.value.replace(/\r/g, '')); play('key'); c.check();
+  if (kbShift && kbCur === c) { kbShift = false; padKbRender(); }
+}
+kbEl.addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); e.preventDefault(); if (!b || b.disabled) return;
+  b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 90);
+  if (b.dataset.k != null) { const k = b.dataset.k; kbType(v => HG_CHO.includes(k) || HG_JUNG.includes(k) ? kbJamo(v, k) : v + k); return; }
+  const f = b.dataset.f;
+  if (f === 'shift') { kbShift = !kbShift; padKbRender(); }
+  else if (f === 'lang') { kbKo = !kbKo; kbShift = false; padKbRender(); }
+  else if (f === 'back') { const c = kbCur; if (c && !c.done()) { c.ta.value = hgBack(c.ta.value); play('key'); c.check(); } }
+  else if (f === 'enter') kbType(v => v + '\n');
+  else if (f === 'tab') kbType(v => { let n = 0; while (kbCur.snip[v.length + n] === ' ') n++; return v + ' '.repeat(n || 4); });
+  else if (f === 'hide') padKbHide();
+});
+// 패드: 구매 예약은 R 키 대신 표시를 눌러서
+document.addEventListener('click', e => { const t = padMode && e.target.closest('.resv-tag'); const row = t && t.closest('[data-resv]'); if (row) { e.stopPropagation(); resvToggle(JSON.parse(row.dataset.resv)); } }, true);
+// 입력 칸이 사라지면 (다른 탭, 시험 끝) 키보드도 내림
+setInterval(() => { if (kbCur && (!kbCur.ta.isConnected || !kbCur.ta.offsetParent)) padKbHide(); }, 300);
+
 function blockBox(container, blocks, isEntry, onDone) {
   const grid = document.createElement('div'); grid.className = 'blocks';
   const pal = document.createElement('div'); pal.className = 'blk-area palette'; pal.innerHTML = '<h4>블록 꾸러미</h4>';
@@ -2405,7 +2562,7 @@ function tick() {
         if (view === 'pc') play('glitch');
       } else {
         const r = workReward(s.lvl) * f.mult * daemonMul(); earn(r); S.co.aiEarn[a.id] = 1;
-        if (view === 'pc') { const el = document.querySelector(`[data-line="${s.id}"]`); if (el) { const b = el.getBoundingClientRect(); floatText('+' + won(r), b.right - 70, b.top - 4); } }
+        if (view === 'pc') { aiCoin(); const el = document.querySelector(`[data-line="${s.id}"]`); if (el) { const b = el.getBoundingClientRect(); floatText('+' + won(r), b.right - 70, b.top - 4); } }
         workers[s.id] = newJob(s);
       }
     }
@@ -3357,6 +3514,15 @@ $('#lbDel').onclick = deleteRecord;
 $('#lbNew').onclick = () => modal('새로 시작', '처음부터 새로 시작해요. 새 저장 코드가 생겨요.' + (myCode ? '<br><span class="muted">지금 코드(' + fmtCode(myCode) + ')의 기록은 온라인에 그대로 남아서, 나중에 그 코드로 다시 이어할 수 있어요.</span>' : '<br>이 컴퓨터의 기록은 지워져요.'), [{ t: '취소' }, { t: '새로 시작', danger: true, fn: () => { setCode(null); cloudLast = ''; wipe(); hadSave = false; cloudCreate(enterGame); } }]);
 $('#lbTut').onclick = () => { S.tut = 0; save(); show('forge'); if (cloudOn && !myCode) cloudCreate(enterGame); else enterGame(); };
 $('#lbSet').onclick = () => { show('settings'); $('#lobby').hidden = true; if (!started) { started = true; } };
+function setPad(on) {
+  padMode = on; try { localStorage.setItem('lang-upgrade-input', on ? 'pad' : 'pc'); } catch (e) {}
+  document.body.classList.toggle('pad', on);
+  document.querySelectorAll('[data-input]').forEach(b => b.classList.toggle('on', (b.dataset.input === 'pad') === on));
+  if (!on) padKbHide();
+  if (view === 'pc' && !$('#app').hidden) renderEditor();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-input]'); if (b && (b.dataset.input === 'pad') !== padMode) { setPad(b.dataset.input === 'pad'); play('click'); } });
+setPad(padMode);
 $('#lbShow').onchange = (e) => { lobbyPref = e.target.checked; try { localStorage.setItem('lang-upgrade-lobby', lobbyPref ? '1' : '0'); } catch (er) {} };
 $('#btnLobby').onclick = () => { save(); openLobby(); };
 

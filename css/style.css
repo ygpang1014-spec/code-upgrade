@@ -1366,3 +1366,38 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 @keyframes powGot { 40% { transform: scale(1.08); color: #9fe2ff; } }
 @media (max-width: 900px) { .mine { margin: 0 0 12px; } }
 @media (prefers-reduced-motion: reduce) { .mg-rig, .mg-spin, .mg-led, #dcPow.got { animation: none; } }
+
+/* 터치: 두 번 눌러 확대 막기, 길게 눌러 글자 선택 막기 */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+button, .btn, .activity, .tab, .slot, .item { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+* { -webkit-tap-highlight-color: transparent; }
+
+/* 조작 선택 (로비·설정) */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.seg button { display: flex; align-items: center; gap: 6px; padding: 5px 12px; background: transparent; border: 0; color: var(--text); font: inherit; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; }
+.lb-input { display: flex; align-items: center; gap: 10px; margin-top: 16px; color: #8a8a8a; }
+
+/* 패드 모드 */
+body.pad kbd, body.pad .buy-key { display: none; }
+body.pad .item > .resv-tag { opacity: 1; cursor: pointer; }
+body.pad .btn { min-height: 34px; }
+body.pad .typein { caret-color: transparent; }
+body.pad .ed-hint { display: none; }
+body.kb-open #app { height: calc(100dvh - var(--kbh, 0px)); }
+.pad-kb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; gap: 10px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: #252526; border-top: 1px solid #3c3c3c; touch-action: none; -webkit-user-select: none; user-select: none; }
+.pad-kb[hidden] { display: none; }
+.pad-kb button { flex: 1 1 0; min-width: 0; height: 46px; border: 0; border-bottom: 2px solid #1a1a1a; border-radius: 5px; background: #3c3c3c; color: #e8e8e8; font: 18px var(--mono); padding: 0; cursor: pointer; }
+.pad-kb button.down { background: #5a5a5a; }
+.pad-kb button.off { visibility: hidden; }
+.pad-kb button[data-f] { background: #2d2d2d; font: 14px var(--ui); color: #c8c8c8; }
+.pad-kb button[data-f] span { color: #6b6b6b; }
+.pad-kb button[data-f].on { background: var(--accent); color: #fff; }
+.pad-kb .w15 { flex-grow: 1.5; }
+.pad-kb .w4 { flex-grow: 4; font: 14px var(--ui); color: #9a9a9a; }
+.kb-main { flex: 1.7; display: flex; flex-direction: column; gap: 6px; }
+.kb-row { display: flex; gap: 5px; }
+.kb-sym { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; align-content: start; }
+.kb-sym button { height: 46px; }
+@media (max-width: 760px) { .pad-kb { flex-direction: column; } .kb-sym { grid-template-columns: repeat(10, 1fr); } .pad-kb button { height: 40px; } }

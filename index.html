@@ -23,6 +23,7 @@
           <button class="btn primary big" id="lbPlay"><i class="codicon codicon-debug-start"></i><span id="lbPlayText">이어하기</span></button>
           <button class="btn big" id="lbNew"><i class="codicon codicon-new-file"></i><span>새로 시작</span></button>
         </div>
+        <div class="lb-input"><span>조작</span><div class="seg"><button data-input="pc"><i class="codicon codicon-device-desktop"></i>PC</button><button data-input="pad"><i class="codicon codicon-device-mobile"></i>패드</button></div></div>
       </div>
       <div class="lb-card" id="lbCard"></div>
     </div>
@@ -229,6 +230,7 @@
       <div class="settings">
         <label class="row"><input type="checkbox" id="optSound" checked> 효과음</label>
         <label class="row"><input type="checkbox" id="optKey" checked> 타자 소리</label>
+        <div class="row"><span class="muted">조작</span> <div class="seg"><button data-input="pc"><i class="codicon codicon-device-desktop"></i>PC</button><button data-input="pad"><i class="codicon codicon-device-mobile"></i>패드</button></div></div>
         <div class="row"><span class="muted">최고 기록</span> <b id="bestInfo">-</b></div>
         <div class="row" id="codeRow"><span class="muted">저장 코드</span> <span class="code-info"></span> <button class="btn small" id="btnShowCode">코드 보기</button></div>
         <div class="row"><button class="btn" id="btnLobby"><i class="codicon codicon-home"></i> 로비로 가기</button></div>
