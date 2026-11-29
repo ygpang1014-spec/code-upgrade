@@ -1328,3 +1328,12 @@ select { font: inherit; background: #313131; color: var(--text); border: 1px sol
 /* v4.7: 업적 화면 = 적용 중인 영구 효과 위, 진행 업적 아래 */
 .ak-tabs + .sec-mini { margin-top: 4px; }
 .sec-mini .codicon-star-empty { color: #e5c07b; }
+
+/* v4.9: 보상 없는 업적 알림을 조금 더 눈에 띄게 */
+.exp-stack { z-index: 140; }
+.exp-toast { padding: 10px 16px 10px 12px; gap: 12px; min-width: 220px; max-width: 320px; border-left: 3px solid #e5c07b; box-shadow: 0 6px 18px rgba(0,0,0,.45); animation: expIn .35s cubic-bezier(.2,.9,.3,1.2); }
+.exp-toast .codicon { font-size: 18px; color: #e5c07b; }
+.exp-toast span { font-size: 11.5px; }
+.exp-toast b { font-size: 14px; }
+@keyframes expIn { from { opacity: 0; transform: translateX(24px); } }
+@media (prefers-reduced-motion: reduce) { .exp-toast { animation: none; } }

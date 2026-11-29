@@ -1041,9 +1041,10 @@ function achCheck() {
 const expBox = document.createElement('div'); expBox.className = 'exp-stack'; document.body.appendChild(expBox);
 function expToast(a) {
   const el = document.createElement('div'); el.className = 'exp-toast';
-  el.innerHTML = '<i class="codicon codicon-circle-filled"></i><div><span>업적 ' + achNo(a.id) + ' · ' + a.cond + '</span><b>' + a.name + '</b></div>';
-  expBox.appendChild(el); play('click', 1.4);
-  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, 2600);
+  el.innerHTML = '<i class="codicon codicon-pass-filled"></i><div><span>업적 ' + achNo(a.id) + ' 달성 · ' + a.cond + '</span><b>' + a.name + '</b></div>';
+  expBox.appendChild(el); while (expBox.children.length > 4) expBox.firstChild.remove();
+  play('coin', 1.3); log('업적 달성: ' + a.name + ' (' + a.cond + ')', 'dim');
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, 4200);
 }
 // 심심이 왕관 (히든 업적)
 const SIMG = () => 'assets/ai/simsimi' + (S.meta.crown ? '_crown' : '') + '.svg';
@@ -3138,7 +3139,7 @@ function tipPending(v) {
 
 // ---------- 시작 ----------
 function intro() {
-  log('언어 강화하기 v4.8', 'dim');
+  log('언어 강화하기 v4.9', 'dim');
   log('강화할수록 언어 변화 · 다음 언어는 직접 발견', 'dim');
   log('보관한 언어 → [내 컴퓨터]에서 코드 입력으로 수익', 'dim');
   log('');

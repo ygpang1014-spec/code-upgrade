@@ -218,10 +218,12 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { k: 'hack',   name: '해커',    icon: 'star-full',  color: '#c0c6cf' },
     { k: 'hidden', name: '히든',    icon: 'question',   color: '#c586c0' },
   ];
-  // 진행 업적 지도 순서: 보상 있는 업적 사이에 작은 업적을 해 볼 법한 순서대로
-  const PROG_ORDER = ['e_enh', 'e_store', 'e_sell', 'e_boom', 'e_bk', 'tut', 'e_hire', 'e_pc', 'e_exam', 'cert', 'e_skip', 'e_glass', 'e_caught', 'e_macro', 'go',
-    'e_dev', 'e_labfail', 'e_core', 'e_vault', 'sale1', 'e_desk', 'e_folder', 'e_seed', 'e_co2', 'e_union', 'sale2', 'e_vault2', 'sale3', 'sale4', 'e_hack', 'hack1', 'e_lib',
-    'e_perf', 'perf2', 'e_gpu', 'e_full', 'dc1', 'e_ext', 'dc2', 'dc3', 'gpu3', 'hack3', 'sec', 'gpu5', 'perf4', 'lab30', 'poly', 'hackAll', 'fast15', 'mine50', 'ext10', 'rack3', 'rack5', 'myth'];
+  // 진행 업적 지도 순서: 튜토리얼 → 첫 회사 → 첫 매각 뒤 처음 해 보는 것 → 회사를 거듭하며 (실제 플레이 순서)
+  const PROG_ORDER = ['e_store', 'e_enh', 'tut', 'e_sell', 'e_boom', 'e_bk', 'e_hire', 'e_pc', 'e_exam', 'cert', 'e_skip', 'e_glass', 'e_caught',
+    'go', 'e_dev', 'e_labfail', 'e_core', 'e_vault', 'sale1', 'e_desk', 'e_folder', 'e_seed', 'e_co2', 'e_macro', 'e_gpu', 'gpu3',
+    'e_full', 'e_perf', 'perf2', 'dc1', 'e_hack', 'hack1', 'e_lib', 'sale2', 'e_vault2', 'e_union', 'e_ext', 'dc2', 'sale3',
+    'sec', 'sale4', 'hack3', 'gpu5', 'perf4', 'lab30', 'dc3', 'poly', 'hackAll', 'fast15', 'mine50', 'ext10', 'rack3',
+    'rack5', 'myth'];
   ACH.sort((a, b) => (a.kind === 'prog' ? PROG_ORDER.indexOf(a.id) : 999) - (b.kind === 'prog' ? PROG_ORDER.indexOf(b.id) : 999));
   // 업적 예전 번호(v4.0~4.1) → 새 id
   const ACH_OLD = { 1: 'tut', 3: 'cert', 6: 'go', 9: 'sale1', 10: 'sale2', 11: 'sale3', 17: 'sale4' };
