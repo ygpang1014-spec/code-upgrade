@@ -510,7 +510,11 @@ const HACK_BY = Object.fromEntries(B.HACKS.map(h => [h.id, h]));
 const HK = () => S.hack ? HACK_BY[S.hack.id] : null;
 const hackRule = (id) => !!(S.hack && S.hack.id === id);     // 지금 이 해커톤 중인가
 const hackWon = (id) => !!(S.meta.hackDone && S.meta.hackDone[id]);
-const hackOpen = (h) => achHas(h.need);
+const hackOpen = (h) => h.need === 'gacha' ? (S.meta.hackGacha || []).includes(h.id) : achHas(h.need);
+const hDiff = (h) => B.HACK_DIFF[h.diff || 1];
+const diffChip = (h) => '<span class="hk-diff" style="--dc:' + hDiff(h).color + '">' + hDiff(h).name + '</span>';
+const rarChip = (h) => '<span class="hk-rar" style="--dc:' + hDiff(h).color + '">' + hDiff(h).rar + '</span>';
+const hlUp = (id, lv) => hDiff(HACK_BY[HL_BY[id].hack]).up[lv];
 const hackGoalLvl = (h) => h.goal.top ? TOP() : h.goal.lvl;
 function hackGoalText(h) {
   if (h.goal.pass) return '언어 ' + h.goal.pass + '개 숙달';
@@ -630,6 +634,8 @@ function startRun(key, hack) {
   if (!hack) for (const id of S.meta.nextTips.splice(0)) if (ACH_TIPS[id]) tipLater(ACH_TIPS[id]);
   startBonus(hack);
   if (hackRule('server')) S.ais.human = Math.max(1, S.ais.human || 0);
+  if (hackRule('grumpy')) tipLater([{ view: 'forge', el: '#hxSim', text: '<b>심술난 심심이</b>예요. 화가 아래부터 빨갛게 차요.<br>다 차면 사고를 쳐요. <b>클릭</b>해서 달래요!' }]);
+  if (hackRule('cat')) tipLater([{ view: 'forge', el: '#btnEnhance', text: '가끔 <b>고양이</b>가 강화 버튼 위에 앉아요.<br><b>쓰다듬어서</b>(클릭 4번) 비키게 해요.<br>오래 두면 커피를 쏟아요!' }]);
   editing = null; exam = null; macros[0] = macros[1] = null; for (const k in workers) delete workers[k];
   closeDeskWin(); save();
   term.innerHTML = ''; intro();
@@ -856,6 +862,7 @@ $('#dkTb').addEventListener('pointerup', () => { wdrag = null; });
 $('#dkWinBody').addEventListener('click', e => {
   const su = e.target.closest('[data-su]'); if (su) { buySeedUp(su.dataset.su, su); return; }
   const hk = e.target.closest('[data-hack]'); if (hk) askHack(hk.dataset.hack);
+  if (e.target.closest('[data-hkgacha]')) { hackGacha(); return; }
   const hs = e.target.closest('[data-hksel]'); if (hs && hs.dataset.hksel !== hkSel) { hkSel = hs.dataset.hksel; play('click'); refreshDeskWin(); }
   const le = e.target.closest('[data-libeq]'); if (le) libEquip(le.dataset.libeq);
   const lu = e.target.closest('[data-libup]'); if (lu) libUp(lu.dataset.libup, lu);
@@ -869,9 +876,9 @@ function libHTML() {
     '<div class="muted">해커톤 우승 보상 · 해커 스타로 레벨업 · 해커톤 중엔 꺼짐</div></div><span class="spacer"></span><div class="credit-box"><div class="muted">해커 스타</div><div class="credit huge star">★' + st + '</div></div></div>' +
     '<div class="lb-slots">' + [0, 1, 2].map(slot).join('') + '</div><div class="lb-list">';
   for (const L of B.HLIBS) {
-    const k = HACK_BY[L.hack], lv = hlLv(L.id), own = lv > 0, eq = on.includes(L.id), c = B.HLIB_UP[lv], max = lv >= 5;
+    const k = HACK_BY[L.hack], lv = hlLv(L.id), own = lv > 0, eq = on.includes(L.id), c = hlUp(L.id, lv), max = lv >= 5;
     h += '<div class="lb-row' + (own ? '' : ' lock') + (eq ? ' eq' : '') + '" style="--c:' + k.color + '">' + tile(k.icon, own ? k.color : '#5a5a5a') +
-      '<div class="lb-t"><div class="lb-n"><b>' + (own ? L.name : '???') + '</b>' + (own ? '<span class="lb-pips">' + [1, 2, 3, 4, 5].map(n => '<i class="' + (n <= lv ? 'on' : '') + '"></i>').join('') + '</span><span class="muted">Lv.' + lv + '</span>' : '') + '</div>' +
+      '<div class="lb-t"><div class="lb-n"><b>' + (own ? L.name : '???') + '</b>' + rarChip(k) + (own ? '<span class="lb-pips">' + [1, 2, 3, 4, 5].map(n => '<i class="' + (n <= lv ? 'on' : '') + '"></i>').join('') + '</span><span class="muted">Lv.' + lv + '</span>' : '') + '</div>' +
       (own ? '<div class="lb-d">' + L.desc(L.vals[lv - 1], lv) + (max ? '' : ' <span class="muted">→ Lv.' + (lv + 1) + ': ' + L.desc(L.vals[lv], lv + 1) + '</span>') + '</div>'
         : '<div class="lb-d muted">해커톤 ' + (hackOpen(k) ? k.name : '???') + ' 우승 시 획득</div>') + '</div>' +
       (own ? '<div class="lb-btns">' + (max ? '<span class="own">최대</span>' : '<button class="btn small" data-libup="' + L.id + '"' + (st < c ? ' disabled' : '') + '>★' + c + ' 레벨업</button>') +
@@ -888,7 +895,7 @@ function libEquip(id) {
 }
 function libUp(id, btn) {
   if (peek) { peekNo('라이브러리 레벨업'); return; }
-  const lv = hlLv(id), c = B.HLIB_UP[lv]; if (!lv || lv >= 5 || (S.meta.stars || 0) < c) return;
+  const lv = hlLv(id), c = hlUp(id, lv); if (!lv || lv >= 5 || (S.meta.stars || 0) < c) return;
   S.meta.stars -= c; S.meta.libLv[id] = lv + 1; play('buy'); sparks(btn, 18, ['#d7dce3', '#fff']);
   toast(HL_BY[id].name + ' Lv.' + (lv + 1)); log('라이브러리 ' + HL_BY[id].name + ' Lv.' + (lv + 1) + ' (★' + c + ')', 'ok');
   save(); refreshDeskWin();
@@ -1253,8 +1260,8 @@ window.addEventListener('resize', () => { if (view === 'ach' && !$('#app').hidde
 const HELP = {
   ach: ['업적', '조건을 채우면 달성돼요.', '<b>진행</b> 업적 보상은 <b>다음 회사부터</b> 적용돼요.', '<b>해커</b> 업적은 어려운 대신 <b>해커 스타</b>를 줘요. 라이브러리 레벨업에 써요.', '<b>히든</b> 업적은 달성하기 전까지 ???로 보여요.'],
   seed: ['시드 상점', '회사를 <b>매각</b>하면 시드를 받아요.', '시드로 산 강화는 <b>영구</b>라서 다음 회사부터 계속 적용돼요.', '처음엔 <b>핵심기술 한도</b>를 올리는 게 좋아요. 한도가 크면 매각 때 시드를 훨씬 많이 받아요.'],
-  hack: ['해커톤', '규칙이 붙은 <b>챌린지용 임시 회사</b>예요.', '돈 0원, 실행파일부터 시작해요. <b>첫 회사와 같은 맨몸 상태</b>라서 업적·시드 상점·라이브러리·사내 도구가 모두 꺼져요.', '목표를 달성하면 클리어. 언제든 포기할 수 있어요.', '시드는 없고, 보상은 <b>라이브러리</b>예요. 해커톤마다 1번만 클리어할 수 있어요.'],
-  lib: ['라이브러리', '해커톤을 클리어하면 얻는 <b>영구 능력</b>이에요.', '<b>3칸</b>까지 장착하면 회사에서 켜져요. 해커톤 중엔 꺼져요.', '해커 업적으로 모은 <b>해커 스타</b>로 Lv5까지 올려요.'],
+  hack: ['해커톤', '규칙이 붙은 <b>챌린지용 임시 회사</b>예요.', '돈 0원, 실행파일부터 시작해요. <b>첫 회사와 같은 맨몸 상태</b>라서 업적·시드 상점·라이브러리·사내 도구가 모두 꺼져요.', '목표를 달성하면 클리어. 언제든 포기할 수 있어요.', '난이도 <b>쉬움·보통·어려움</b>에 따라 보상 라이브러리가 <b>노멀·레어·에픽</b>이에요.', '<b>해커 스타 뽑기</b>로 숨은 해커톤을 열 수 있어요.', '시드는 없고, 해커톤마다 1번만 클리어할 수 있어요.'],
+  lib: ['라이브러리', '해커톤을 클리어하면 얻는 <b>영구 능력</b>이에요.', '<b>3칸</b>까지 장착하면 회사에서 켜져요. 해커톤 중엔 꺼져요.', '해커 업적으로 모은 <b>해커 스타</b>로 Lv5까지 올려요.', '등급 <b>노멀·레어·에픽</b>: 높을수록 효과가 독특한 대신 레벨업 스타가 조금 더 들어요.'],
   vault: ['핵심기술 저장함', '회사 도중 <b>매각 탭</b>에서 핵심기술을 넣어 두는 곳이에요.', '넣은 개수가 쌓이면 <b>사내 도구(자동화)</b>가 하나씩 열려요. 다음 회사부터 적용돼요.', '넣은 핵심기술은 <b>꺼낼 수 없지만</b> 매각해도 사라지지 않아요.', '대신 넣은 만큼 이번 매각 시드가 줄어요. (시드 = 핵심기술²)'],
   auto: ['사내 도구', '저장함에 핵심기술이 쌓일수록 열리는 <b>자동화</b>예요.', '켜 두면 1초마다 알아서 해 줘요. (보관·시험·고용·연구 등)', '해커톤 중엔 꺼져요.'],
   dc: ['데이터센터', '회사 안에서 <b>연산력</b>을 계속 채굴해요.', '연산력으로 <b>기술 추출</b>(개발권)과 <b>연구 성과</b>(연구 성공 시 핵심기술 +)를 사요.', '<b>GPU</b>는 보관본 언어로 꽂고, 하나마다 효과가 있어요.', '<b>풀가동</b>은 채굴 ×3 대신 전기세가 나가요.', '연산력·GPU는 매각하면 초기화돼요. (업적으로 일부 유지)'],
@@ -1289,12 +1296,13 @@ function hackListHTML() {
   // 왼쪽 목록: 열리는 매각 횟수마다 묶음
   let L = '<div class="hk-side"><div class="hk-sum"><span>해커톤</span><b>' + done + ' / ' + B.HACKS.length + ' 클리어</b></div>';
   for (const need of [...new Set(B.HACKS.map(h => h.need))]) {
-    const g = B.HACKS.filter(h => h.need === need), on = achHas(need);
+    const g = B.HACKS.filter(h => h.need === need), on = need === 'gacha' ? gachaOpen() : achHas(need);
     L += '<div class="hk-grp"><i class="codicon codicon-chevron-down"></i>' + B.HACK_NEED[need] + (on ? '' : ' <span class="muted">· 잠김</span>') + '<span class="n">' + g.filter(h => hackWon(h.id)).length + '/' + g.length + '</span></div>';
+    if (need === 'gacha') L += gachaRowHTML(g);
     for (const k of g) {
       const open = hackOpen(k), won_ = hackWon(k.id);
       L += '<div class="hk-row' + (k.id === hkSel ? ' sel' : '') + (open ? '' : ' lock') + '" data-hksel="' + k.id + '">' + tile(k.icon, open ? k.color : '#5a5a5a') +
-        '<div class="hk-rt"><b>' + (open ? k.name : '???') + '</b><span>' + (open ? k.rule : B.HACK_NEED[k.need] + ' 시 해금') + '</span></div>' +
+        '<div class="hk-rt"><b>' + (open ? k.name : '???') + ' ' + diffChip(k) + '</b><span>' + (open ? k.rule : k.need === 'gacha' ? '뽑기로 해금' : B.HACK_NEED[k.need] + ' 시 해금') + '</span></div>' +
         (won_ ? '<i class="codicon codicon-pass-filled ok"></i>' : open ? '' : '<i class="codicon codicon-lock"></i>') + '</div>';
     }
   }
@@ -1302,8 +1310,8 @@ function hackListHTML() {
   // 오른쪽 자세히
   const k = HACK_BY[hkSel], open = hackOpen(k), won_ = hackWon(k.id);
   let D = '<div class="hk-main"><div class="hk-hero">' + tile(k.icon, open ? k.color : '#5a5a5a', true) + '<div class="hk-ht"><div class="hk-name">' + (open ? k.name : '???') + '</div>' +
-    '<div class="hk-meta">해커톤 · ' + B.HACK_NEED[k.need] + ' 시 해금' + (k.limit ? ' · 제한 시간 ' + (k.limit / 60) + '분' : '') + '</div>';
-  if (!open) D += '<div class="hk-state lock"><i class="codicon codicon-lock"></i> ' + B.HACK_NEED[k.need] + ' 업적 달성 시 해금</div></div></div>';
+    '<div class="hk-meta">' + diffChip(k) + ' 해커톤 · ' + (k.need === 'gacha' ? '해커 스타 뽑기로 해금' : B.HACK_NEED[k.need] + ' 시 해금') + (k.limit ? ' · 제한 시간 ' + (k.limit / 60) + '분' : '') + '</div>';
+  if (!open) D += '<div class="hk-state lock"><i class="codicon codicon-lock"></i> ' + (k.need === 'gacha' ? '해커 스타 뽑기에서 나오면 해금' : B.HACK_NEED[k.need] + ' 업적 달성 시 해금') + '</div></div></div>';
   else if (won_) D += '<div class="hk-state ok"><i class="codicon codicon-pass-filled"></i> 클리어 · ' + fmtTime(S.meta.hackDone[k.id].time) + ' · 보상 적용 중</div></div></div>';
   else D += '<button class="btn primary" data-hack="' + k.id + '"><i class="codicon codicon-debug-start"></i> 도전하기</button></div></div>';
   D += '<div class="hk-tabs"><span class="on">자세히</span></div>';
@@ -1319,8 +1327,38 @@ function hackListHTML() {
 // 해커톤 보상: 라이브러리 네모 그림 + 이름 + Lv1 효과
 function hackRewardHTML(k) {
   const L = HL_BY[k.lib];
-  return '<div class="hk-rlib" style="--c:' + k.color + '">' + tile(k.icon, k.color, true) + '<div><b>라이브러리 ' + L.name + ' 획득</b>' + (k.soon ? ' <span class="soon">' + (k.soon === true ? '준비 중' : k.soon + ' 준비 중') + '</span>' : '') +
-    '<span class="hk-reff">Lv1 · ' + L.desc(L.vals[0], 1) + '</span><span class="muted">장착하면 회사에서 켜짐 · 해커 스타로 Lv5까지</span></div></div>';
+  return '<div class="hk-rlib" style="--c:' + k.color + '">' + tile(k.icon, k.color, true) + '<div><b>라이브러리 ' + L.name + ' 획득 ' + rarChip(k) + '</b>' + (k.soon ? ' <span class="soon">' + (k.soon === true ? '준비 중' : k.soon + ' 준비 중') + '</span>' : '') +
+    '<span class="hk-reff">Lv1 · ' + L.desc(L.vals[0], 1) + '</span><span class="muted">장착하면 회사에서 켜짐 · 해커 스타로 Lv5까지 (★' + hDiff(k).up.slice(1).join('·') + ')</span></div></div>';
+}
+// ---------- 해커 스타 뽑기 ----------
+const gachaOpen = () => achHas('hack1');
+const gachaPool = () => B.HACKS.filter(h => h.need === 'gacha' && !(S.meta.hackGacha || []).includes(h.id));
+const gachaCost = () => B.HACK_GACHA.base + B.HACK_GACHA.step * (S.meta.hackGacha || []).length;
+function gachaRowHTML(g) {
+  const left = gachaPool().length, c = gachaCost(), st = S.meta.stars || 0;
+  if (!gachaOpen()) return '<div class="hk-gacha lock"><i class="codicon codicon-lock"></i> 해커톤 첫 우승 시 뽑기 열림</div>';
+  return '<div class="hk-gacha"><img src="assets/hx/game_die.png" alt=""><div><b>해커톤 뽑기</b><span>남은 ' + left + '개 · 보유 ★' + st + '</span></div>' +
+    (left ? '<button class="btn small primary" data-hkgacha' + (st < c ? ' disabled' : '') + '>★' + c + ' 뽑기</button>' : '<span class="own">다 뽑음</span>') + '</div>';
+}
+function hackGacha() {
+  if (peek) { peekNo('해커톤 뽑기'); return; }
+  const pool = gachaPool(), c = gachaCost();
+  if (!pool.length || (S.meta.stars || 0) < c) return;
+  S.meta.stars -= c; const pick = pool[Math.floor(Math.random() * pool.length)];
+  (S.meta.hackGacha = S.meta.hackGacha || []).push(pick.id); save();
+  log('해커톤 뽑기 (★' + c + ') → ' + pick.name + ' 해금', 'ok');
+  const all = B.HACKS.filter(h => h.need === 'gacha');
+  modal('해커톤 뽑기', '<div class="gacha-reel" id="gachaReel"></div><div class="gacha-res" id="gachaRes"></div>', [{ t: '보러 가기', primary: true, fn: () => { hkSel = pick.id; refreshDeskWin(); } }]);
+  const reel = $('#gachaReel'), res = $('#gachaRes'), btn = document.querySelector('#modalBox .mf .btn'); btn.disabled = true;
+  const face = (h) => tile(h.icon, h.color, true) + '<b>' + h.name + '</b>';
+  let i = 0, wait = 50; play('click');
+  const spin = () => {
+    const h = wait > 260 ? pick : all[i++ % all.length]; reel.innerHTML = face(h); retrigger(reel, 'tick');
+    if (wait > 260) { reel.classList.add('done'); play('success'); sparks(reel, 26, [pick.color, '#fff', '#ffd700']); btn.disabled = false;
+      res.innerHTML = diffChip(pick) + ' <span>' + pick.rule + '</span><br><span class="muted">보상: 라이브러리 ' + HL_BY[pick.lib].name + ' ' + rarChip(pick) + '</span>'; return; }
+    wait *= 1.16; setTimeout(spin, wait);
+  };
+  spin(); refreshDeskWin();
 }
 function askHack(id) {
   if (peek) { peekNo('해커톤 도전'); return; }
@@ -1363,6 +1401,117 @@ function hackEnd(win, why) {
   });
   if (win) { fxNext(); whenFxIdle(go); } else go();
 }
+
+// ---------- 해커톤 이벤트: 그 해커톤에서만 나오는 새 요소 + 라이브러리(착한 버전) ----------
+// 상태는 S.hx (회사마다 새로). 강화창(#forgeCard) 위에 그림을 얹어서 보여줌
+const hxS = () => S.hx || (S.hx = {});
+const rnd = (a, b) => a + Math.random() * (b - a);
+const HX = {
+  cat: { first: 15, gap: [25, 45], pets: 4, wait: 15, spill: 0.15 },
+  grumpy: { rate: 2.4, fail: 6, boom: 15, calm: 6, cd: 0.3, after: 30 },
+};
+const hxBox = document.createElement('div'); hxBox.id = 'hxLayer';
+hxBox.innerHTML = '<div class="hx-cat" id="hxCat" hidden><img src="assets/hx/cat.png" alt="고양이" draggable="false"><span class="hx-tag" id="hxCatT"></span></div>' +
+  '<div class="hx-sim" id="hxSim" hidden><div class="hx-face"><img id="hxSimImg" alt="심심이" draggable="false"><i class="hx-fill" id="hxSimFill"></i></div><span class="hx-tag" id="hxSimT"></span></div>';
+$('#forgeCard').appendChild(hxBox);
+let hxAcc = 0;
+function hxTick(dt) {
+  if (S.desk || !$('#lobby').hidden) return;
+  if ((hxAcc += dt) < 0.2) return;
+  const d = hxAcc; hxAcc = 0;
+  const h = hxS(), t = S.coT;
+  // 사무실 고양이
+  if (hackRule('cat')) {
+    if (h.catNext == null) h.catNext = t + HX.cat.first;
+    if (!h.cat && t >= h.catNext) { h.cat = { at: t, pets: 0 }; log('고양이가 들어와서 강화 버튼 위에 앉았어요. 쓰다듬어서 비키게 하기', 'warn'); if (view !== 'forge') toast('강화창에 고양이가 왔어요!', true); }
+    if (h.cat && t - h.cat.at >= HX.cat.wait) {
+      const lost = Math.floor(S.money * HX.cat.spill); S.money -= lost;
+      log('고양이가 심심해서 커피를 쏟았어요. 돈 -' + won(lost), 'bad'); toast('고양이가 커피를 쏟았어요 · -' + won(lost), true); play('fail'); catGo();
+    }
+  } else if (hlOn('catlib') && !h.nap) {
+    if (h.napNext == null) h.napNext = t + hlib('catlib') * 60;
+    if (t >= h.napNext) { h.nap = true; log('고양이 집사: 고양이가 강화창에 와서 낮잠. 자는 동안 파괴 1번을 막아 줘요', 'p'); }
+  }
+  // 심술난 심심이: 화가 아래부터 빨갛게 참
+  if (hackRule('grumpy')) {
+    h.anger = Math.min(100, (h.anger || 0) + HX.grumpy.rate * d);
+    if (h.anger >= 100) grumpyBlow();
+  } else if (hlOn('kindsim') && !h.gift) {
+    h.joy = Math.min(100, (h.joy || 0) + 100 / (hlib('kindsim') * 60) * d);
+    if (h.joy >= 100) { h.gift = true; log('친절한 심심이: 선물이 준비됐어요. 강화창 심심이 클릭!', 'p'); }
+  }
+  hxRender();
+}
+function hxRender() {
+  const h = hxS(), cat = $('#hxCat'), sim = $('#hxSim'), card = $('#forgeCard');
+  const showCat = !!(h.cat || h.nap);
+  cat.hidden = !showCat;
+  if (showCat) {
+    cat.classList.toggle('nap', !h.cat);
+    if (h.cat) {
+      const b = $('#btnEnhance').getBoundingClientRect(), c = card.getBoundingClientRect();
+      cat.style.left = (b.left - c.left + card.scrollLeft + b.width / 2) + 'px'; cat.style.top = (b.top - c.top + card.scrollTop + b.height) + 'px';
+      const left = Math.max(0, Math.ceil(HX.cat.wait - (S.coT - h.cat.at)));
+      $('#hxCatT').textContent = '쓰다듬기 ' + h.cat.pets + '/' + HX.cat.pets + ' · ' + left + '초';
+      cat.classList.toggle('angry', left <= 5);
+    } else { cat.style.left = cat.style.top = ''; $('#hxCatT').textContent = '쿨쿨 · 파괴 1번 막음'; cat.classList.remove('angry'); }
+  }
+  const grumpy = hackRule('grumpy'), kind = !grumpy && hlOn('kindsim');
+  sim.hidden = !(grumpy || kind);
+  if (!sim.hidden) {
+    const img = $('#hxSimImg'), src = SIMG(); if (!img.src.endsWith(src)) img.src = src;
+    sim.classList.toggle('kind', kind); sim.classList.toggle('ready', kind && !!h.gift);
+    const v = grumpy ? h.anger || 0 : h.joy || 0;
+    $('#hxSimFill').style.height = v + '%';
+    sim.classList.toggle('hot', grumpy && v >= 75);
+    $('#hxSimT').textContent = grumpy ? (v >= 75 ? '폭발 직전!' : '화 ' + Math.floor(v) + '%') : h.gift ? '선물!' : '선물까지 ' + Math.floor(v) + '%';
+  }
+}
+function catGo() { const h = hxS(); h.cat = null; h.catNext = S.coT + rnd(...HX.cat.gap); hxRender(); }
+function catPet(el) {
+  const h = hxS(); if (!h.cat) return;
+  h.cat.pets++; play('click'); retrigger(el, 'pet'); sparks(el, 6, ['#ff7eb6', '#ffd1e3']);
+  if (h.cat.pets >= HX.cat.pets) { log('고양이가 만족하고 나갔어요', 'ok'); catGo(); } else hxRender();
+}
+// 파괴를 고양이가 막는가 (고양이 집사 낮잠 중)
+function napSave() { const h = hxS(); if (!h.nap) return false; h.nap = false; h.napNext = S.coT + hlib('catlib') * 60; return true; }
+function grumpyCalm(el) {
+  const h = hxS(), now = performance.now(); if (now - (h.calmAt || 0) < HX.grumpy.cd * 1000) return;
+  h.calmAt = now; h.anger = Math.max(0, (h.anger || 0) - HX.grumpy.calm); play('click'); retrigger(el, 'pet'); hxRender();
+}
+function grumpyAdd(k) { if (hackRule('grumpy')) { const h = hxS(); h.anger = Math.min(100, (h.anger || 0) + HX.grumpy[k]); } }
+function grumpyBlow() {
+  const h = hxS(); h.anger = HX.grumpy.after;
+  const ev = [];
+  const ais = seats().filter(x => x.ai && x.ai !== 'simsimi');
+  if (ais.length) ev.push(() => { const x = ais[Math.floor(Math.random() * ais.length)], a = aiById[x.ai];
+    S.ais[x.ai] = Math.max(0, aiOwned(x.ai) - 1); S.ais.simsimi = aiOwned('simsimi') + 1; x.ai = 'simsimi'; delete workers[x.id];
+    return a.name + '을(를) 심심이로 바꿔 버렸어요'; });
+  if (S.items.glasses > 0) ev.push(() => { const n = S.items.glasses; S.items.glasses = 0; return 'AI 안경 ' + n + '개를 신고해서 압수당했어요'; });
+  if (S.lvl > 0 && !busy) ev.push(() => { S.lvl--; return '강화 중인 언어를 한 단계 망가뜨렸어요 (' + LV[S.lvl].name + ')'; });
+  if (S.money > 0) ev.push(() => { const l = Math.floor(S.money * 0.2); S.money -= l; return '돈 ' + won(l) + '을 용돈으로 가져갔어요'; });
+  if (!ev.length) return;
+  const msg = '심술난 심심이: ' + ev[Math.floor(Math.random() * ev.length)]();
+  log(msg, 'bad'); toast(msg, true); play('boom');
+  retrigger($('#hxSim'), 'blow'); retrigger($('.statusbar'), 'boom');
+  save(); renderAll();
+}
+function kindGift(el) {
+  const h = hxS(); if (!h.gift) return;
+  h.gift = false; h.joy = 0;
+  const g = [
+    () => { const m = Math.max(50, costOf(S.lvl) * 5); earn(m); return '용돈 ' + won(m); },
+    () => { S.pity = (S.pity || 0) + 10; return '다음 강화 성공 +10%p'; },
+    () => { S.co.freeBk = (S.co.freeBk || 0) + 2; return 'git 백업 2번 무료'; },
+  ];
+  const msg = g[Math.floor(Math.random() * g.length)]();
+  log('친절한 심심이의 선물: ' + msg, 'ok'); toast('심심이 선물 · ' + msg); play('success'); sparks(el, 22, ['#23d18b', '#ffd700', '#fff']);
+  save(); renderAll(); hxRender();
+}
+hxBox.addEventListener('click', e => {
+  const c = e.target.closest('#hxCat'); if (c && hxS().cat) { catPet(c); return; }
+  const m = e.target.closest('#hxSim'); if (m) { if (hackRule('grumpy')) grumpyCalm(m); else kindGift(m); }
+});
 
 // ---------- 처음 바탕화면에 왔을 때 안내 ----------
 const DESK_TUT = [
@@ -2018,6 +2167,7 @@ function insure(l) { const p = Math.round(sellOf(l) * hlib('insure') / 100); if 
 function xp(id) { if (!S.meta.flag[id]) S.meta.flag[id] = 1; }
 function enhance() {
   if (busy || S.lvl >= TOP()) return;
+  if (hxS().cat) { toast('고양이가 강화 버튼 위에 앉아 있어요 · 쓰다듬기', true); retrigger($('#hxCat'), 'pet'); return; }
   const useB = $('#backupChk').checked && LV[S.lvl].d > 0 && !hackRule('nobackup');
   const cost = costOf(S.lvl) + (useB ? backupOf(S.lvl) : 0);
   if (S.money < cost) { toast('돈 부족 · 내 컴퓨터에서 벌기', true); return; }
@@ -2040,8 +2190,8 @@ function enhance() {
       if (isNew) { log(`새 언어 발견: ${LV[S.lvl].name}  (도감 추가)`, 'warn'); }
       if (S.lvl === MAX && !S.sawKo) { S.sawKo = true; macroStop(); setTimeout(koEnding, 900); }
       else if (S.lvl >= DEV_LV && !S.sawTop) { S.sawTop = true; macroStop(); setTimeout(topReached, 900); }
-    } else if (r < P + D) {
-      S.stats.booms++; S.pity = 0;
+    } else if (r < P + D && !(!useB && napSave() && (log('자고 있던 고양이가 몸으로 막았어요! 파괴 → 실패 (고양이 집사)', 'ok'), true))) {
+      S.stats.booms++; S.pity = 0; grumpyAdd('boom');
       enhStat(S.lvl, P, useB ? 'saved' : 'boom', useB);
       log(BOOM_MSGS[L.id], 'bad');
       if (useB) {
@@ -2061,7 +2211,7 @@ function enhance() {
         save(); renderStatus(); tutEvent('enhance'); return;
       }
     } else {
-      enhStat(S.lvl, P, 'fail', useB);
+      enhStat(S.lvl, P, 'fail', useB); grumpyAdd('fail');
       log('Build failed: ' + FAIL_MSGS[Math.floor(Math.random() * FAIL_MSGS.length)], 'warn');
       if (lib('redux')) { S.pity = (S.pity || 0) + lib('redux'); log('Redux: 다음 성공 확률 +' + S.pity + '%', 'dim'); }
       play('fail');
@@ -2597,6 +2747,7 @@ function tick() {
   if ($('#lobby').hidden) { S.coT += dt; dcTick(dt); }
   climbCheck();
   if (S.hack) { hackTick(); renderHackBar(); if (S.desk) return; }
+  hxTick(dt);
   if ((autoAcc += dt) >= B.AUTO.tick) { autoAcc = 0; autoTick(); if (S.desk) return; }
   for (const s of seats()) {
     const f = aiPerf(s); if (!f) continue;
@@ -2830,7 +2981,7 @@ function examEnd(pass, why) {
 // ---------- 아이콘 ----------
 // game-icons.net 그림 (js/icons.js) 또는 codicon을 색 있는 네모 칸에
 const giSvg = (n) => '<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d="' + GI[n] + '"/></svg>';
-const tile = (icon, color, big) => '<span class="tile' + (big ? ' big' : '') + '" style="--c:' + color + '">' + (GI[icon] ? giSvg(icon) : '<i class="codicon codicon-' + icon + '"></i>') + '</span>';
+const tile = (icon, color, big) => '<span class="tile' + (big ? ' big' : '') + (icon.startsWith('hx:') ? ' img' : '') + '" style="--c:' + color + '">' + (icon.startsWith('hx:') ? '<img src="assets/hx/' + icon.slice(3) + '.png" alt="">' : GI[icon] ? giSvg(icon) : '<i class="codicon codicon-' + icon + '"></i>') + '</span>';
 $('#labIcon').innerHTML = giSvg('processor');
 $('#achNavPath').setAttribute('d', GI['trophy-cup']);
 
@@ -3612,5 +3763,5 @@ setInterval(() => {
 }, 400);
 setInterval(save, 5000);
 window.addEventListener('beforeunload', save);
-if (/[?&]debug/.test(location.search)) window.__game = { get busy() { return busy + ':' + climbing; }, get S() { return S; }, set S(v) { S = v; }, renderAll, show, tutShow, sellCo, startRun, hackEnd, achCheck, achHas, achGot, hlib, libEquip, libUp, autoTick, autoSeeds, buyGpu, dcFull, buyExtract, buyPerf, dcRate, vaultStore, buyDev, storeCurrent, research, deskOpen, askSellCo, vaultHas, get tipQ() { return tipQ; }, labCost, startLv, pOf, sellOf, TOP, costOf, fxEnd, renderDesk, get fx() { return fxEl; }, get exam() { return exam; }, get macro() { return macros[S.fw]; }, macros, doUnion, workers };
+if (/[?&]debug/.test(location.search)) window.__game = { get busy() { return busy + ':' + climbing; },  hxS, hxRender, enhance, HACK_BY, get view() { return view; }, get S() { return S; }, set S(v) { S = v; }, renderAll, show, tutShow, sellCo, startRun, hackEnd, achCheck, achHas, achGot, hlib, libEquip, libUp, autoTick, autoSeeds, buyGpu, dcFull, buyExtract, buyPerf, dcRate, vaultStore, buyDev, storeCurrent, research, deskOpen, askSellCo, vaultHas, get tipQ() { return tipQ; }, labCost, startLv, pOf, sellOf, TOP, costOf, fxEnd, renderDesk, get fx() { return fxEl; }, get exam() { return exam; }, get macro() { return macros[S.fw]; }, macros, doUnion, workers };
 })();

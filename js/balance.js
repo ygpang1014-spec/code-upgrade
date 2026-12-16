@@ -108,7 +108,7 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   const SEED_UP = [
     { id: 'cap',   name: '핵심기술 한도', icon: 'processor', color: '#4fc1ff', max: 4, val: n => CORE_CAP[n], cost: n => [1, 2, 8, 32][n], fmt: v => v + '개', rec: true, desc: '회사당 핵심기술 최대 수' },
     { id: 'ratio', name: '시드 비율',     icon: 'two-coins', color: '#8fd16a', max: Infinity, val: n => 1 + 0.5 * n, cost: geo(2, 5),   fmt: v => '×' + v, desc: '시드 = 핵심기술² × 비율' },
-    { id: 'hand',  name: '손 수입',       icon: 'keyboard',  color: '#ce9178', max: Infinity, val: n => Math.pow(2, n), cost: geo(1, 4), fmt: v => '×' + fmtBig(v), desc: '직접 작업 수입' },
+    { id: 'hand', diff: 1,  name: '손 수입',       icon: 'keyboard',  color: '#ce9178', max: Infinity, val: n => Math.pow(2, n), cost: geo(1, 4), fmt: v => '×' + fmtBig(v), desc: '직접 작업 수입' },
     { id: 'aispd', name: 'AI 속도',       icon: 'copilot',   color: '#c586c0', max: Infinity, val: n => Math.pow(1.5, n), cost: geo(2, 3.5), fmt: v => '×' + fmtBig(v), desc: 'AI 타자 속도' },
     { id: 'hire',  name: 'AI 고용비 할인', icon: 'tag',      color: '#e5c07b', max: 5, val: n => 15 * n, cost: n => [1, 5, 20, 80, 300][n], fmt: v => v ? '-' + v + '%' : '없음', desc: '고용상점 AI 가격' },
   ];
@@ -243,16 +243,27 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'quantum', name: '양자 코프로세서',  color: '#4fc1ff', desc: '연구 성공 시 25% 확률로 핵심기술 +1', v: 0.25 },
   ];
   // ---------- 해커톤: 규칙이 붙은 임시 회사. 시드 없음, 클리어하면 영구 보상. need = 열어 주는 진행 업적 ----------
-  const HACK_NEED = { sale1: '첫 매각', hack1: '해커톤 첫 우승', hack3: '해커톤 단골' };
+  const HACK_NEED = { sale1: '첫 매각', hack1: '해커톤 첫 우승', hack3: '해커톤 단골', gacha: '해커 스타 뽑기' };
+  // 난이도 → 라이브러리 등급. up[n] = Lv n → n+1 에 드는 해커 스타 (등급이 높을수록 조금 비쌈)
+  const HACK_DIFF = {
+    1: { name: '쉬움',   rar: '노멀', color: '#89d185', up: [0, 1, 2, 3, 5] },
+    2: { name: '보통',   rar: '레어', color: '#4fc1ff', up: [0, 2, 3, 5, 8] },
+    3: { name: '어려움', rar: '에픽', color: '#c586c0', up: [0, 3, 5, 8, 12] },
+  };
+  // 해커 스타 뽑기: 아직 안 열린 '뽑기' 해커톤 중 하나가 열림. 뽑을 때마다 비싸짐
+  const HACK_GACHA = { base: 4, step: 2 };
   const HACKS = [
     { id: 'hand',     name: '손코딩 대회',   need: 'sale1', icon: 'keyboard',       color: '#ce9178', rule: 'AI 고용·사용 금지',                  goal: { lvl: 12 },  lib: 'vim', reward: '라이브러리 Vim', gain: ['라이브러리 Vim Lv1'] },
-    { id: 'potato',   name: '동아리방 똥컴', need: 'sale1', icon: 'vm',             color: '#3b8eea', rule: '보관함 3칸 고정 (컴퓨터 못 바꿈)',     goal: { lvl: 12 },  lib: 'lite', reward: '라이브러리 Lite', gain: ['라이브러리 Lite Lv1'] },
-    { id: 'nobackup', name: '백업 없는 밤',  need: 'sale1', icon: 'git-commit',     color: '#f48771', rule: 'git 백업 금지',                      goal: { lvl: 14 },  lib: 'undo', reward: '라이브러리 Undo', gain: ['라이브러리 Undo Lv1'] },
-    { id: 'timer12',  name: '12시간 해커톤', need: 'hack1', icon: 'watch',          color: '#dcdcaa', rule: '제한 시간 12분', limit: 720,          goal: { top: true }, lib: 'sprint', reward: '라이브러리 Sprint', gain: ['라이브러리 Sprint Lv1'] },
-    { id: 'server',   name: '서버 다운',     need: 'hack1', icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 · 사람 1명 지급', goal: { lvl: 14 }, lib: 'daemon', reward: '라이브러리 Daemon', gain: ['라이브러리 Daemon Lv1'] },
-    { id: 'bugbomb',  name: '버그 폭탄',     need: 'hack1', icon: 'bug',            color: '#f14c4c', rule: '파괴 확률 ×2',                       goal: { top: true }, lib: 'insure', reward: '라이브러리 Insurance', gain: ['라이브러리 Insurance Lv1'] },
-    { id: 'nocheat',  name: '컨닝 금지',     need: 'hack3', icon: 'eye-closed',     color: '#c586c0', rule: 'AI 안경 금지 · 시험 시간 -30%',       goal: { pass: 5 },  lib: 'linter', reward: '라이브러리 Linter', gain: ['라이브러리 Linter Lv1'] },
-    { id: 'race',     name: '기술 경쟁',     need: 'hack3', icon: 'beaker',         color: '#4fc1ff', rule: '연구 성공 확률 절반 (핵심기술 한도 최소 2)', goal: { core: 2 }, lib: 'retry', reward: '라이브러리 Retry', gain: ['라이브러리 Retry Lv1'] },
+    { id: 'potato', diff: 1,   name: '동아리방 똥컴', need: 'sale1', icon: 'vm',             color: '#3b8eea', rule: '보관함 3칸 고정 (컴퓨터 못 바꿈)',     goal: { lvl: 12 },  lib: 'lite', reward: '라이브러리 Lite', gain: ['라이브러리 Lite Lv1'] },
+    { id: 'nobackup', diff: 2, name: '백업 없는 밤',  need: 'sale1', icon: 'git-commit',     color: '#f48771', rule: 'git 백업 금지',                      goal: { lvl: 14 },  lib: 'undo', reward: '라이브러리 Undo', gain: ['라이브러리 Undo Lv1'] },
+    { id: 'timer12', diff: 2,  name: '12시간 해커톤', need: 'hack1', icon: 'watch',          color: '#dcdcaa', rule: '제한 시간 12분', limit: 720,          goal: { top: true }, lib: 'sprint', reward: '라이브러리 Sprint', gain: ['라이브러리 Sprint Lv1'] },
+    { id: 'server', diff: 2,   name: '서버 다운',     need: 'hack1', icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 · 사람 1명 지급', goal: { lvl: 14 }, lib: 'daemon', reward: '라이브러리 Daemon', gain: ['라이브러리 Daemon Lv1'] },
+    { id: 'bugbomb', diff: 3,  name: '버그 폭탄',     need: 'hack1', icon: 'bug',            color: '#f14c4c', rule: '파괴 확률 ×2',                       goal: { top: true }, lib: 'insure', reward: '라이브러리 Insurance', gain: ['라이브러리 Insurance Lv1'] },
+    { id: 'nocheat', diff: 2,  name: '컨닝 금지',     need: 'hack3', icon: 'eye-closed',     color: '#c586c0', rule: 'AI 안경 금지 · 시험 시간 -30%',       goal: { pass: 5 },  lib: 'linter', reward: '라이브러리 Linter', gain: ['라이브러리 Linter Lv1'] },
+    { id: 'race', diff: 3,     name: '기술 경쟁',     need: 'hack3', icon: 'beaker',         color: '#4fc1ff', rule: '연구 성공 확률 절반 (핵심기술 한도 최소 2)', goal: { core: 2 }, lib: 'retry', reward: '라이브러리 Retry', gain: ['라이브러리 Retry Lv1'] },
+    // ---- 새 요소가 나오는 해커톤 (그 해커톤에서만 보이는 것) ----
+    { id: 'cat',    diff: 1, name: '사무실 고양이', need: 'hack1', icon: 'hx:cat',          color: '#e5c07b', rule: '고양이가 강화 버튼 위에 앉음 · 쓰다듬으면 비킴', goal: { lvl: 12 }, lib: 'catlib', reward: '라이브러리 고양이 집사', gain: ['라이브러리 고양이 집사 Lv1'] },
+    { id: 'grumpy', diff: 2, name: '심술난 심심이', need: 'hack1', icon: 'hx:pouting_face', color: '#f14c4c', rule: '심심이 화가 다 차면 사고를 침 · 클릭해서 달래기', goal: { lvl: 14 }, lib: 'kindsim', reward: '라이브러리 친절한 심심이', gain: ['라이브러리 친절한 심심이 Lv1'] },
   ];
   // ---------- 해커톤 라이브러리: 우승하면 Lv1. 바탕화면에서 최대 3개 장착, 해커 스타로 레벨업 ----------
   // Lv2~4는 Lv1과 Lv5 사이를 고르게
@@ -265,6 +276,8 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'daemon',  hack: 'server',   name: 'Daemon',    vals: even(1.4, 3, 1), desc: v => '직접 안 칠 때 AI 수입 ×' + v },
     { id: 'insure',  hack: 'bugbomb',  name: 'Insurance', vals: even(20, 100),  desc: v => '파괴되면 판매가의 ' + v + '% 보험금' },
     { id: 'linter',  hack: 'nocheat',  name: 'Linter',    vals: even(20, 100),  desc: v => '시험 오타 ' + v + '% 자동 수정' },
+    { id: 'catlib',  hack: 'cat',      name: '고양이 집사', vals: even(4, 2, 1), desc: v => v + '분마다 고양이가 강화창에서 낮잠 · 자는 동안 파괴 1번을 몸으로 막음' },
+    { id: 'kindsim', hack: 'grumpy',   name: '친절한 심심이', vals: even(5, 2.5, 1), desc: v => '강화창 심심이가 ' + v + '분마다 선물 (돈·확률·백업 중 하나)' },
     { id: 'retry',   hack: 'race',     name: 'Retry',     vals: [5, 4, 4, 3, 2], cut: even(0, 50), desc: (v, lv) => '연구 ' + v + '번 연속 실패하면 다음은 확정 성공' + (lv > 1 ? ' · 연구비 -' + even(0, 50)[lv - 1] + '%' : '') },
   ];
   const HLIB_UP = [0, 1, 2, 3, 5];   // HLIB_UP[n] = Lv n → Lv n+1 에 드는 해커 스타
@@ -392,6 +405,6 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   const FSKIP_COST = [2, 3, 4, 6, 8];
   for (let n = 1; n <= 5; n++) TECH.push({ id: 'fskip' + n, lane: 'item', r: n - 1, c: 1, name: '무료 스킵 +' + n, icon: 'debug-step-over', cost: FSKIP_COST[n - 1], need: n > 1 ? ['fskip' + (n - 1)] : [], desc: '+' + n + '까지 공짜·무제한' });
 
-  const api = { AI_SPEED, HLIBS, HLIB_UP, HLIB_SLOTS, HLIB_IDLE, AUTO, SEED_START_OLD, BASE_TOP, CLIMB_MS, VAULT_TOOLS, ACH_KINDS, ACH_OLD, ACH_START, DC_MULT, DC, GPUS, HACK_NEED, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
+  const api = { HACK_DIFF, HACK_GACHA, AI_SPEED, HLIBS, HLIB_UP, HLIB_SLOTS, HLIB_IDLE, AUTO, SEED_START_OLD, BASE_TOP, CLIMB_MS, VAULT_TOOLS, ACH_KINDS, ACH_OLD, ACH_START, DC_MULT, DC, GPUS, HACK_NEED, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
   if (typeof module !== 'undefined') module.exports = api; else root.BAL = api;
 })(this);
