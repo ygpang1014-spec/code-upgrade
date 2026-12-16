@@ -1456,7 +1456,8 @@ body.kb-open #app { height: calc(100dvh - var(--kbh, 0px)); }
 .help-pop .hp-t { display: block; color: #fff; font-size: 14px; margin-bottom: 6px; }
 .help-pop p { margin: 0 0 6px; } .help-pop p:last-child { margin: 0; }
 .help-pop b { color: #e5c07b; }
-.hk-how1 { margin-top: 16px; padding: 10px 12px; border-top: 1px solid #2b2b2b; display: flex; align-items: center; gap: 8px; color: #b0b0b0; font-size: 12.5px; }
+.hk-how1 { margin: 0 0 16px; padding: 10px 14px; border: 1px solid #3c3c3c; border-left: 3px solid #e5c07b; border-radius: 6px; background: rgba(229,192,123,.07); display: flex; align-items: center; gap: 10px; color: #d4d4d4; font-size: 14.5px; }
+.hk-how1 img { width: 26px; height: 26px; } .hk-how1 > span { flex: 1; }
 .hk-how1 b { color: var(--bright); }
 .win-line { margin: 0 0 14px; padding: 8px 12px; border-left: 3px solid #4fc1ff; background: rgba(79,193,255,.06); font-size: 13px; }
 

@@ -247,8 +247,8 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   // 난이도 → 라이브러리 등급. up[n] = Lv n → n+1 에 드는 해커 스타 (등급이 높을수록 조금 비쌈)
   const HACK_DIFF = {
     1: { name: '쉬움',   rar: '노멀', color: '#89d185', up: [0, 1, 2, 3, 5] },
-    2: { name: '보통',   rar: '레어', color: '#4fc1ff', up: [0, 2, 3, 5, 8] },
-    3: { name: '어려움', rar: '에픽', color: '#c586c0', up: [0, 3, 5, 8, 12] },
+    2: { name: '보통',   rar: '레어', color: '#4fc1ff', up: [0, 1, 2, 3, 5] },
+    3: { name: '어려움', rar: '에픽', color: '#c586c0', up: [0, 2, 3, 5, 8] },
   };
   // 해커 스타 뽑기: 아직 안 열린 '뽑기' 해커톤 중 하나가 열림. 뽑을 때마다 비싸짐
   const HACK_GACHA = { base: 4, step: 2 };

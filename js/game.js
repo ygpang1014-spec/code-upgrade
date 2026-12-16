@@ -1320,7 +1320,7 @@ function hackListHTML() {
   L += '</div>';
   // 오른쪽 자세히
   const k = HACK_BY[hkSel], open = hackOpen(k), won_ = hackWon(k.id);
-  let D = '<div class="hk-main"><div class="hk-hero">' + tile(k.icon, open ? k.color : '#5a5a5a', true) + '<div class="hk-ht"><div class="hk-name">' + (open ? k.name : '???') + '</div>' +
+  let D = '<div class="hk-main"><div class="hk-how1"><img src="assets/hx/light_bulb.png" alt=""><span><b>해커톤이란?</b> 규칙이 붙은 챌린지 · 클리어하면 <b>라이브러리</b> 획득</span>' + helpBtn('hack') + '</div><div class="hk-hero">' + tile(k.icon, open ? k.color : '#5a5a5a', true) + '<div class="hk-ht"><div class="hk-name">' + (open ? k.name : '???') + '</div>' +
     '<div class="hk-meta">' + diffChip(k) + ' 해커톤 · ' + (k.need === 'gacha' ? '해커 스타 뽑기로 해금' : B.HACK_NEED[k.need] + ' 시 해금') + (k.limit ? ' · 제한 시간 ' + (k.limit / 60) + '분' : '') + '</div>';
   if (!open) D += '<div class="hk-state lock"><i class="codicon codicon-lock"></i> ' + (k.need === 'gacha' ? '해커 스타 뽑기에서 나오면 해금' : B.HACK_NEED[k.need] + ' 업적 달성 시 해금') + '</div></div></div>';
   else if (won_) D += '<div class="hk-state ok"><i class="codicon codicon-pass-filled"></i> 클리어 · ' + fmtTime(S.meta.hackDone[k.id].time) + ' · 보상 적용 중</div></div></div>';
@@ -1332,14 +1332,14 @@ function hackListHTML() {
       '<tr><th><i class="codicon codicon-target"></i> 목표</th><td>' + hackGoalText(k) + '</td></tr>' +
       '<tr><th><i class="codicon codicon-gift"></i> 보상</th><td class="rew">' + hackRewardHTML(k) + '</td></tr></table>';
   } else D += '<p class="muted hk-lockmsg">잠김</p>';
-  D += '<div class="hk-how1"><b>해커톤이란?</b> 규칙이 붙은 챌린지 · 클리어하면 라이브러리 획득 ' + helpBtn('hack') + '</div></div>';
+  D += '</div>';
   return '<div class="hk-wrap">' + L + D + '</div>';
 }
 // 해커톤 보상: 라이브러리 네모 그림 + 이름 + Lv1 효과
 function hackRewardHTML(k) {
   const L = HL_BY[k.lib];
   return '<div class="hk-rlib" style="--c:' + k.color + '">' + tile(k.icon, k.color, true) + '<div><b>라이브러리 ' + L.name + ' 획득 ' + rarChip(k) + '</b>' + (k.soon ? ' <span class="soon">' + (k.soon === true ? '준비 중' : k.soon + ' 준비 중') + '</span>' : '') +
-    '<span class="hk-reff">Lv1 · ' + L.desc(L.vals[0], 1) + '</span><span class="muted">장착하면 회사에서 켜짐 · 해커 스타로 Lv5까지 (★' + hDiff(k).up.slice(1).join('·') + ')</span></div></div>';
+    '<span class="hk-reff">Lv1 · ' + L.desc(L.vals[0], 1) + '</span></div></div>';
 }
 // ---------- 해커 스타 뽑기 ----------
 const gachaOpen = () => achHas('hack1');
