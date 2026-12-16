@@ -1483,8 +1483,8 @@ function tokGet(id, n, drop) {
   S.aiTok = S.aiTok || {}; S.aiTok[id] = tokN(id) + n;
   if (drop) { log(aiById[id].name + '이(가) 일하다 토큰을 주웠어요 (+1)', 'p'); if (view === 'pc') toast(aiById[id].name + ' 토큰 +1'); }
   if (!S.meta.tips.tok) { S.meta.tips.tok = 1; toast('AI 토큰 획득! 고용 탭에서 AI에게 줘요');
-    tipLater([{ view: 'hire', el: '#hireList .ag', text: '<b>AI 토큰</b>을 AI에게 주면 스탯이 올라요.<br>버튼 숫자 = <b>다음에 오를 양</b> (찍을 때마다 바뀜)<br><b style="color:#ffd700">노란색</b>은 잭팟 +15%! 종류마다 10번까지.' },
-      { view: 'hire', el: '#skGacha', text: '토큰 ' + skCost() + '개로 <b>스킬 뽑기</b>도 할 수 있어요.<br>스킬은 <b>내 컴퓨터</b>에서 일하는 AI에 붙여요.' }]); }
+    tipLater([{ view: 'hire', el: '.ag-tg', text: '<b>AI 토큰</b>을 AI에게 주면 스탯이 올라요.<br><b>스탯</b> 버튼을 누르면 펼쳐져요.<br>버튼 숫자 = <b>다음에 오를 양</b>, <b style="color:#ffd700">노란색</b>은 잭팟!' },
+      { view: 'hire', el: '#tabSkill', text: '<b>AI 스킬</b> 창에서 토큰 ' + skCost() + '개로 <b>스킬 뽑기</b>를 해요.<br>스킬은 <b>내 컴퓨터</b>에서 일하는 AI에 붙여요.' }]); }
   if (view === 'hire') renderHire();
 }
 function agUse(id, k, btn) {
@@ -1506,7 +1506,7 @@ function agHTML(a) {
   const g = agOf(a.id), n = g.log.length, t = tokN(a.id), full = n >= AG.max;
   const btn = (k) => { const v = g.next[k], jack = v >= AG.jack, cur = agSum(a.id, k);
     return '<button class="ag-b' + (jack ? ' jack' : '') + '" data-ag="' + a.id + '" data-agk="' + k + '"' + (t < 1 || full ? ' disabled' : '') + '><span>' + AG.stats[k] + (cur ? ' <i>+' + cur + '%</i>' : '') + '</span><b>+' + v + '%</b></button>'; };
-  return '<div class="ag"><div class="ag-l"><span class="ag-tok">' + giSvg('processor') + ' 토큰 <b>' + t + '</b></span><span class="ag-pips">' + Array.from({ length: AG.max }, (_, i) => '<i class="' + (i < n ? (g.log[i][1] >= AG.jack ? 'j' : 'on') : '') + '"></i>').join('') + '</span><span class="muted">' + n + '/' + AG.max + '</span></div>' +
+  return '<div class="ag"><div class="ag-l"><span class="ag-tok">' + TOK_SVG + ' 토큰 <b>' + t + '</b></span><span class="ag-pips">' + Array.from({ length: AG.max }, (_, i) => '<i class="' + (i < n ? (g.log[i][1] >= AG.jack ? 'j' : 'on') : '') + '"></i>').join('') + '</span><span class="muted">' + n + '/' + AG.max + '</span></div>' +
     '<div class="ag-btns">' + Object.keys(AG.stats).map(btn).join('') + '</div>' +
     (n ? '<button class="btn small ag-reset" data-agreset="' + a.id + '" title="토큰을 돌려받아요">초기화 ' + won(hirePrice(a) * AG.resetMult) + '</button>' : '') + '</div>';
 }
@@ -1529,6 +1529,24 @@ function skDraw() {
   if (!S.meta.tips.skill) { S.meta.tips.skill = 1; tipLater([{ view: 'pc', el: '.sk-add', text: '뽑은 스킬은 여기 <b>+ 스킬</b>로<br>일하는 AI 자리에 붙여요. 빼면 다시 돌아와요.' }]); }
   save(); renderAll(); achCheck();
 }
+let hireSub = 'shop';
+const agOpen = {};
+const agShow = (a) => !a.forge && !hackRule('hand') && (aiOwned(a.id) || tokN(a.id) || (S.aiSt && S.aiSt[a.id] && S.aiSt[a.id].log.length));
+// AI 스킬 창: 토큰 · 스킬 뽑기 · 가진 스킬 · 스킬 목록
+function skillPageHTML() {
+  const inv = S.skInv || {}, c = skCost(), tt = tokTotal();
+  const toks = AIS.filter(a => !a.forge && tokN(a.id));
+  const R = B.SKILL_RAR;
+  let h = '<div class="skp"><div class="skp-top"><div class="skp-tok">' + tile('tok', '#4fc1ff', true) + '<div><span class="muted">보유 토큰</span><b>' + tt + '개</b></div></div>' +
+    '<div class="skp-tl">' + (toks.length ? toks.map(a => '<span class="skp-t"><img src="assets/' + a.icon + '" alt="">' + a.name + ' <b>' + tokN(a.id) + '</b></span>').join('') : '<span class="muted">토큰 없음 · 아이템 상점에서 사거나 AI가 일하다 가끔 떨어뜨려요</span>') + '</div>' +
+    '<span class="spacer"></span><div class="skp-draw"><button class="btn primary" id="skGacha"' + (tt < c ? ' disabled' : '') + '><i class="codicon codicon-gift"></i> 스킬 뽑기 · 토큰 ' + c + '개</button>' +
+    '<span class="muted">' + Object.values(R).map(r => '<b style="color:' + r.color + '">' + r.name + '</b> ' + r.p + '%').join(' · ') + '</span></div></div>';
+  h += '<div class="skp-h">가진 스킬 <span class="muted">내 컴퓨터에서 일하는 AI 자리에 붙여요 · 붙인 것 ' + seats().filter(x => x.sk).length + '개</span></div><div class="sk-inv">' +
+    (B.SKILLS.filter(k => inv[k.id] > 0).map(k => skItem(k, inv[k.id])).join('') || '<span class="muted">없음</span>') + '</div>';
+  h += '<div class="skp-h">스킬 목록 <span class="muted">' + B.SKILLS.length + '종</span></div><div class="sk-all">' + B.SKILLS.map(k => skItem(k, 0, true)).join('') + '</div></div>';
+  return h;
+}
+const skItem = (k, n, all) => { const R = B.SKILL_RAR[k.rar]; return '<span class="sk-it' + (all ? ' all' : '') + '" style="--c:' + R.color + '">' + tile(k.icon, R.color) + '<span><b>' + k.name + ' <i class="sk-r">' + R.name + '</i></b><small>' + k.desc + '</small></span>' + (n > 1 ? '<em>×' + n + '</em>' : '') + '</span>'; };
 function skillBoxHTML() {
   const inv = S.skInv || {}, c = skCost(), tt = tokTotal();
   const own = B.SKILLS.filter(k => inv[k.id] > 0);
@@ -1547,11 +1565,10 @@ function skPick(seatId) {
   document.querySelectorAll('[data-skput]').forEach(b => b.onclick = () => { const id = b.dataset.skput; if (!(inv[id] > 0)) return; skOff(x); S.skInv[id]--; x.sk = id; x.skT = 0; closeModal(); play('buy'); log(aiById[x.ai].name + '에게 스킬 ' + SK_BY[id].name, 'ok'); save(); renderAll(); });
 }
 function shopTokRow(list) {
-  const h = document.createElement('div'); h.className = 'sec-head'; h.style.setProperty('--c', '#4fc1ff'); h.innerHTML = tile('processor', '#4fc1ff') + '<b>AI 토큰</b><span class="muted">고용 탭에서 AI 종류에 주면 스탯 +% · 스킬 뽑기</span>'; list.appendChild(h);
   const el = document.createElement('div'); el.className = 'item'; el.id = 'tokItem';
   const cand = AIS.filter(a => !a.forge);
   const sel = shopTokSel && cand.find(a => a.id === shopTokSel) ? shopTokSel : (cand.filter(a => aiOwned(a.id)).pop() || cand[0]).id;
-  el.innerHTML = tile('processor', '#4fc1ff') + '<div class="body"><div class="t">AI 토큰</div><div class="d">살 때마다 조금씩 비싸짐 · 일하는 AI가 가끔 떨어뜨림</div></div>' +
+  el.innerHTML = tile('tok', '#4fc1ff') + '<div class="body"><div class="t">AI 토큰</div><div class="d">고용 탭에서 AI 종류에 주면 스탯 +% · 스킬 뽑기 · 살수록 조금씩 비싸짐</div></div>' +
     '<select id="tokSel">' + cand.map(a => '<option value="' + a.id + '"' + (a.id === sel ? ' selected' : '') + '>' + a.name + ' 토큰 (보유 ' + tokN(a.id) + ')</option>').join('') + '</select>';
   const btn = document.createElement('button'); btn.className = 'btn';
   const upd = () => { const a = aiById[el.querySelector('select').value]; shopTokSel = a.id; const pr = tokPrice(a); btn.dataset.price = pr; btn.textContent = '1개 ' + won(pr); btn.disabled = S.money < pr; };
@@ -1563,6 +1580,9 @@ let shopTokSel = null;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ag]'); if (b) { agUse(b.dataset.ag, b.dataset.agk, b); return; }
   const r = e.target.closest('[data-agreset]'); if (r) { agReset(r.dataset.agreset); return; }
+  const tg = e.target.closest('[data-agtg]'); if (tg) { agOpen[tg.dataset.agtg] = !agOpen[tg.dataset.agtg]; play('click'); renderHire(); return; }
+  const hs = e.target.closest('[data-hsub]'); if (hs) { if (hireSub !== hs.dataset.hsub) { hireSub = hs.dataset.hsub; play('click'); renderHire(); tutEvent('hsub:' + hireSub); } return; }
+  const es = e.target.closest('[data-esub]'); if (es) { examSub = es.dataset.esub; play('click'); renderExam(); return; }
   if (e.target.closest('#skGacha')) { skDraw(); return; }
   const a = e.target.closest('[data-skadd]'); if (a) { e.stopPropagation(); skPick(a.dataset.skadd); return; }
   const o = e.target.closest('[data-skoff]'); if (o) { e.stopPropagation(); const x = seats().find(q => String(q.id) === o.dataset.skoff); if (x) { skOff(x); play('click'); save(); renderAll(); } }
@@ -3420,7 +3440,12 @@ const examUnlocked = (i) => i <= S.best.lvl;
 function examLimit(snips) {
   return Math.round(snips.reduce((a, s) => a + (Array.isArray(s) ? s.length * B.EXAM_BLOCK_SEC : s.length / B.EXAM_CPS) + B.EXAM_SLACK, 0) * (1 + 0.15 * up('exam')) * (1 + lib('express')) * 1);
 }
+let examSub = 'exam';
 function renderExam() {
+  if (exam) examSub = 'exam';
+  document.querySelectorAll('[data-esub]').forEach(t => t.classList.toggle('on', t.dataset.esub === examSub));
+  $('#tabBook').classList.toggle('dis', !!exam); $('#exam').hidden = examSub !== 'exam'; $('#examBook').hidden = examSub !== 'book';
+  if (examSub === 'book') { renderBook(); return; }
   const box = $('#exam');
   if (exam) return renderExamRun();
   const found = S.best.lvl + 1;
@@ -3485,6 +3510,54 @@ function devButtons() {
   return Object.entries(DEV).filter(([k]) => k === 'glasses' || hasTech('camera')).map(([k, d]) =>
     '<button class="btn small' + (exam.auto === k ? ' on' : '') + '" data-dev="' + k + '"' + (exam.auto !== k && (S.items[k] < 1 || hackRule('nocheat')) ? ' disabled' : '') + (hackRule('nocheat') ? ' title="해커톤 규칙: AI 안경 금지"' : '') + '><i class="codicon codicon-' + d.icon + '"></i> ' + d.name + (exam.auto === k ? ' 끄기' : ' 쓰기') + ' (' + S.items[k] + '개)</button>').join('');
 }
+// ---------- 시험 교재: 언어 도감 + 그 언어 코드 보기·연습 ----------
+const LANG_INFO = [
+  ['컴퓨터가 진짜로 읽는 말', '0과 1', ['모든 프로그램은 결국 0과 1(기계어)로 바뀌어서 실행돼요.', '8개 묶음(1바이트)으로 글자 하나를 나타낼 수 있어요. 01000001 = A']],
+  ['1940년대 말', '기계어에 이름 붙이기', ['MOV, ADD 같은 짧은 단어로 기계어를 적는 언어예요.', '게임 「롤러코스터 타이쿤」은 거의 전부 어셈블리로 만들어졌어요.']],
+  ['한국', '블록 코딩 교육', ['한국에서 만든 블록 코딩 플랫폼이에요.', '학교 정보 수업에서 많이 써요. 블록을 끼워 맞추면 코드가 돼요.']],
+  ['2007 · MIT 미디어랩', '블록 코딩', ['고양이 마스코트가 유명한 블록 코딩 언어예요.', '전 세계 아이들이 만든 작품이 수천만 개 넘게 공유돼 있어요.']],
+  ['1991 · 귀도 반 로섬', '읽기 쉬운 언어', ['이름은 뱀이 아니라 영국 코미디 「몬티 파이썬」에서 따왔어요.', '들여쓰기가 문법이에요. 칸이 틀리면 에러!']],
+  ['1991 · 팀 버너스리', '웹페이지 뼈대', ['사실 프로그래밍 언어가 아니라 마크업 언어예요.', '"HTML도 프로그래밍 언어냐?"는 개발자들의 단골 논쟁거리.']],
+  ['1972 · 데니스 리치', '운영체제를 만든 언어', ['유닉스 운영체제를 만들려고 태어났어요.', '리눅스 커널도 대부분 C로 쓰여 있어요.']],
+  ['1995 · 브렌던 아이크', '웹 브라우저 언어', ['첫 버전을 단 10일 만에 만들었대요.', '이름만 비슷할 뿐 자바와는 거의 관계없어요.']],
+  ['1995 · 제임스 고슬링', '어디서나 실행', ['원래 이름은 오크(Oak)였어요.', '「한 번 쓰면 어디서나 실행」이 목표. 마인크래프트 자바 에디션도 자바!']],
+  ['1985 · 비야네 스트롭스트룹', 'C에 클래스 더하기', ['처음 이름은 "C with Classes"였어요.', '++는 "1 더하기" 연산자. C보다 한 단계 위라는 뜻이에요.']],
+  ['2000 · 마이크로소프트', '게임·윈도우 앱', ['이름은 음악의 샵(#)에서 왔어요. 반음 올림!', '유니티 게임 엔진에서 쓰는 언어예요.']],
+  ['2011 · 젯브레인스', '안드로이드 앱', ['이름은 러시아의 코틀린 섬에서 따왔어요.', '구글이 안드로이드 앱 개발에 가장 먼저 권하는 언어예요.']],
+  ['2009 · 구글', '서버를 빠르고 단순하게', ['마스코트는 땅다람쥐 "고퍼"예요.', '만든 사람 중 켄 톰프슨은 유닉스를 만든 전설의 개발자예요.']],
+  ['2014 · 애플', '아이폰 앱', ['아이폰·맥 앱을 만드는 언어예요.', '변수 이름에 이모지도 쓸 수 있어요. let 🐶 = "멍"']],
+  ['2012 · 마이크로소프트', '타입 있는 자바스크립트', ['자바스크립트에 "타입"을 붙여서 실수를 미리 잡아 줘요.', 'C#을 만든 아네르스 하일스베르가 설계에 참여했어요.']],
+  ['2006 · 그레이든 호어', '빠르고 안전하게', ['마스코트는 게 "페리스"예요.', '개발자 설문 "가장 사랑받는 언어" 1위를 여러 해 했어요.']],
+  ['1990 · 연구자 위원회', '순수 함수형', ['수학자 하스켈 커리의 이름을 땄어요.', '변수 값을 바꿀 수 없어요. 대신 함수로 다 해결!']],
+  ['1993 · 우르반 뮐러', '난해한 언어', ['명령어가 > < + - . , [ ] 딱 8개뿐이에요.', 'Hello World 하나 찍는 데도 기호가 한가득.']],
+  ['한국 인터넷 밈', '난해한 언어', ['한국 인터넷 밈에서 태어난 장난 언어예요.', '"어", "엄" 같은 글자 몇 개로만 코드를 써요.']],
+  ['한국', '난해한 언어', ['"형", "항", "핫" 같은 글자와 점·하트로 코드를 써요.', '읽다 보면 누군가를 애타게 부르는 것 같아요.']],
+  ['AI 시대', '말로 코딩', ['AI한테 말로 시키면 코드가 나오는 시대예요.', '결국 가장 강력한 프로그래밍 언어는… 한국어?']],
+];
+let bookSel = 0, bookPr = null;
+function renderBook() {
+  const box = $('#examBook'), seen = (i) => i <= S.best.lvl;
+  if (!seen(bookSel)) bookSel = 0;
+  const L = LV[bookSel], I = LANG_INFO[bookSel] || ['', '', []], codes = pool(bookSel) || [];
+  const side = '<div class="bk-side">' + LV.map((l, i) => '<button class="bk-row' + (i === bookSel ? ' sel' : '') + (seen(i) ? '' : ' lock') + '" data-bk="' + i + '"' + (seen(i) ? '' : ' disabled') + '>' + (seen(i) ? '<img src="assets/' + l.icon + '" alt="">' : '<i class="codicon codicon-lock"></i>') + '<span>' + (seen(i) ? l.name : '???') + '</span><em>+' + i + '</em>' + (isPassed(i) ? '<i class="codicon codicon-pass-filled ok"></i>' : '') + '</button>').join('') + '</div>';
+  const show = (c) => Array.isArray(c) ? c.map(b => '[' + b.t + ']').join('\n') : c;
+  let main = '<div class="bk-main"><div class="bk-hero"><img src="assets/' + L.icon + '" alt=""><div><div class="bk-name">' + L.name + ' <span class="muted">+' + bookSel + '</span>' + (isPassed(bookSel) ? ' <span class="master">숙달</span>' : '') + '</div><div class="bk-meta">' + I[0] + ' · ' + I[1] + '</div></div></div>' +
+    '<ul class="bk-facts">' + I[2].map(t => '<li>' + t + '</li>').join('') + '</ul>' +
+    '<div class="bk-h">이 언어의 코드 <span class="muted">' + codes.length + '개 · 작업·시험에 나오는 것 · 연습은 수입 없음</span></div>' +
+    '<div class="bk-codes">' + codes.map((c, i) => '<div class="bk-code' + (bookPr && bookPr.i === i ? ' on' : '') + '"><pre>' + show(c).replace(/</g, '&lt;') + '</pre><button class="btn small" data-bkpr="' + i + '"><i class="codicon codicon-edit"></i> 쳐 보기</button>' + (bookPr && bookPr.i === i ? '<div class="bk-pr" id="bkPr"></div>' : '') + '</div>').join('') + '</div></div>';
+  box.innerHTML = '<div class="bk-wrap">' + side + main + '</div>';
+  if (bookPr) {
+    const el = $('#bkPr'); if (!el) { bookPr = null; return; }
+    if (bookPr.res) { el.innerHTML = '<div class="bk-res"><i class="codicon codicon-pass-filled"></i> 완료 · ' + bookPr.res + ' <button class="btn small" data-bkpr="' + bookPr.i + '">다시</button></div>'; return; }
+    const t0 = performance.now(), snip = codes[bookPr.i], len = Array.isArray(snip) ? snip.length : snip.length;
+    inputBox(el, bookSel, snip, () => { const sec = (performance.now() - t0) / 1000; bookPr.res = Array.isArray(snip) ? sec.toFixed(1) + '초' : sec.toFixed(1) + '초 · 분당 ' + Math.round(len / sec * 60) + '타'; play('success'); renderBook(); });
+    setTimeout(() => { const ta = el.querySelector('textarea'); if (ta && !padMode) ta.focus(); }, 0);
+  }
+}
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-bk]'); if (r && !r.disabled) { bookSel = +r.dataset.bk; bookPr = null; play('click'); renderBook(); return; }
+  const pr = e.target.closest('[data-bkpr]'); if (pr) { bookPr = { i: +pr.dataset.bkpr }; play('click'); renderBook(); }
+});
 function renderExamRun() {
   const box = $('#exam'); const L = LV[exam.lvl];
   box.innerHTML = `<div class="exam-run"><div class="exam-top"><img src="assets/${L.icon}" alt=""><span class="t">${L.name} 시험</span>
@@ -3586,13 +3659,18 @@ function examEnd(pass, why) {
 // ---------- 아이콘 ----------
 // game-icons.net 그림 (js/icons.js) 또는 codicon을 색 있는 네모 칸에
 const giSvg = (n) => '<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d="' + GI[n] + '"/></svg>';
-const tile = (icon, color, big) => '<span class="tile' + (big ? ' big' : '') + (icon.startsWith('hx:') ? ' img' : '') + '" style="--c:' + color + '">' + (icon.startsWith('hx:') ? '<img src="assets/hx/' + icon.slice(3) + '.png" alt="">' : GI[icon] ? giSvg(icon) : '<i class="codicon codicon-' + icon + '"></i>') + '</span>';
+const TOK_SVG = '<svg class="tok-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 1.5l9.1 5.25v10.5L12 22.5l-9.1-5.25V6.75zM8.6 8.6v6.8h6.8V8.6z"/></svg>';
+const tile = (icon, color, big) => icon === 'tok' ? '<span class="tile' + (big ? ' big' : '') + '" style="--c:' + color + '">' + TOK_SVG + '</span>' : '<span class="tile' + (big ? ' big' : '') + (icon.startsWith('hx:') ? ' img' : '') + '" style="--c:' + color + '">' + (icon.startsWith('hx:') ? '<img src="assets/hx/' + icon.slice(3) + '.png" alt="">' : GI[icon] ? giSvg(icon) : '<i class="codicon codicon-' + icon + '"></i>') + '</span>';
 $('#labIcon').innerHTML = giSvg('processor');
 $('#achNavPath').setAttribute('d', GI['trophy-cup']);
 
 // ---------- 고용상점 ----------
 const hireForm = {}; // 기본 AI id → true면 진화형을 보여 줌
 function renderHire() {
+  const sub = hireSub === 'skill' && !hackRule('hand') ? 'skill' : 'shop';
+  document.querySelectorAll('[data-hsub]').forEach(t => t.classList.toggle('on', t.dataset.hsub === sub));
+  $('#tabSkill').hidden = hackRule('hand'); $('#hireList').hidden = sub !== 'shop'; $('#hireSkill').hidden = sub !== 'skill';
+  if (sub === 'skill') { setHTML($('#hireSkill'), skillPageHTML()); return; }
   const list = $('#hireList'); list.innerHTML = '';
   AIS.forEach(base => {
     const evo = LEGACY ? EVOS.find(e => e.base === base.id) : null;
@@ -3613,7 +3691,7 @@ function renderHire() {
     el.innerHTML = '<img src="assets/' + a.icon + '" alt="">' +
       '<div class="body"><div class="t">' + a.name + (showEvo ? ' <span class="evo-tag">진화</span>' : '') + '</div><div class="d">' + a.tag + '</div>' +
       '<div class="st">' + (a.stat || ('속도 ' + Math.round(a.cps * B.AI_SPEED * 10) / 10 + '타/초 · 실수 ' + Math.round(a.miss * 100) + '% · <b class="q">수입 ' + Math.round((a.mult ?? 1) * 100) + '%</b>')) + '</div>' + tok + '</div>' +
-      sw + (own ? '<span class="own">보유 ' + own + ' (작업 ' + used + ')</span>' : '') +
+      sw + (agShow(a) ? '<button class="btn small ag-tg' + (agOpen[a.id] ? ' on' : '') + '" data-agtg="' + a.id + '">' + TOK_SVG + ' 스탯 ' + agOf(a.id).log.length + '/' + B.AI_GROW.max + (tokN(a.id) ? ' <b>· 토큰 ' + tokN(a.id) + '</b>' : '') + ' <i class="codicon codicon-chevron-' + (agOpen[a.id] ? 'up' : 'down') + '"></i></button>' : '') + (own ? '<span class="own">보유 ' + own + ' (작업 ' + used + ')</span>' : '') +
       '<button class="btn buy" data-price="' + hp + '">' + (hp < a.price ? '<s class="muted">' + won(a.price) + '</s> ' : '') + won(hp) + '</button>';
     el.querySelectorAll('.form-sw button').forEach(b => b.onclick = () => {
       if (b.dataset.f === '1' && !unlocked) { toast(LEGACY ? '졸업 › 테크트리에서 ' + evo.name + '을(를) 열 수 있어요' : '업적 "첫 매각" 시 해금'); return; }
@@ -3635,11 +3713,10 @@ function renderHire() {
     };
     if (resvOn() && !hackRule('hand') && !a.forge) resvMark(el, { k: 'ai', id: a.id });
     list.appendChild(el);
-    if (!a.forge && !hackRule('hand') && (own || tokN(a.id) || (S.aiSt && S.aiSt[a.id] && S.aiSt[a.id].log.length))) list.insertAdjacentHTML('beforeend', agHTML(a));
+    if (agShow(a) && agOpen[a.id]) list.insertAdjacentHTML('beforeend', agHTML(a));
   });
   buyKeyMark(list);
   list.insertAdjacentHTML('afterbegin', '<div class="hire-note"><b>수입 %</b> = 직접 작업 대비 수입</div>');
-  if (!hackRule('hand')) list.insertAdjacentHTML('afterbegin', skillBoxHTML());
   list.querySelectorAll('[data-price]').forEach(b => b.disabled = S.money < +b.dataset.price);
   if (hackRule('hand')) { list.querySelectorAll('.buy').forEach(b => { b.removeAttribute('data-price'); b.disabled = true; b.title = '해커톤 규칙: AI 고용 금지'; });
     list.insertAdjacentHTML('afterbegin', '<div class="rule-note"><i class="codicon codicon-shield"></i> 해커톤 규칙: AI 고용·사용 금지</div>'); }
@@ -3691,7 +3768,7 @@ function renderShop() {
   if (LEGACY) list.appendChild(cam);
   if (!hackRule('hand')) shopTokRow(list);
   // 스킵권: 숙달된 언어부터 시작
-  sec('스킵권', 'debug-step-over', '#ce9178', '숙달 언어부터 시작 · 강화창에서 사용');
+  sec('이용권', 'debug-step-over', '#ce9178', '스킵권 · 개발권');
   const passed = LV.map((l, i) => i).filter(i => i > 0 && isPassed(i));
   const sk = document.createElement('div'); sk.className = 'item'; sk.id = 'skipItem';
   if (!passed.length) {
@@ -3711,7 +3788,6 @@ function renderShop() {
   }
   list.appendChild(sk);
   // 개발권: 값 = 최고 언어 보관본 1개
-  sec('개발권', 'beaker', '#4fc1ff', '연구소에서 핵심기술 연구');
   const T = DEV_LV, tn = T <= S.best.lvl ? LV[T].name : '???';
   const dv = document.createElement('div'); dv.className = 'item'; dv.id = 'devItem';
   if (!S.sawTop) {

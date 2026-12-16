@@ -172,14 +172,16 @@
 
     <!-- 시험 -->
     <section class="view" id="view-exam">
-      <div class="tabs"><div class="tab on"><i class="codicon codicon-mortar-board"></i>시험</div></div>
+      <div class="tabs"><div class="tab on" data-esub="exam"><i class="codicon codicon-mortar-board"></i>시험</div><div class="tab" data-esub="book" id="tabBook"><i class="codicon codicon-book"></i>시험 교재</div></div>
       <div class="exam" id="exam"></div>
+      <div class="book" id="examBook" hidden></div>
     </section>
 
     <!-- 고용 -->
     <section class="view" id="view-hire">
-      <div class="tabs"><div class="tab on"><i class="codicon codicon-extensions"></i>고용상점</div><span class="spacer"></span><button class="help-q tab-q" data-help="ai" title="설명">?</button></div>
+      <div class="tabs"><div class="tab on" data-hsub="shop"><i class="codicon codicon-extensions"></i>고용상점</div><div class="tab" data-hsub="skill" id="tabSkill"><i class="codicon codicon-sparkle"></i>AI 스킬</div><span class="spacer"></span><button class="help-q tab-q" data-help="ai" title="설명">?</button></div>
       <div class="list" id="hireList"></div>
+      <div class="list" id="hireSkill" hidden></div>
     </section>
 
     <!-- 컴퓨터 상점 -->
