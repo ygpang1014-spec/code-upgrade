@@ -264,6 +264,9 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     // ---- 새 요소가 나오는 해커톤 (그 해커톤에서만 보이는 것) ----
     { id: 'cat',    diff: 1, name: '사무실 고양이', need: 'hack1', icon: 'hx:cat',          color: '#e5c07b', rule: '고양이가 강화 버튼 위에 앉음 · 쓰다듬으면 비킴', goal: { lvl: 12 }, lib: 'catlib', reward: '라이브러리 고양이 집사', gain: ['라이브러리 고양이 집사 Lv1'] },
     { id: 'grumpy', diff: 2, name: '심술난 심심이', need: 'hack1', icon: 'hx:pouting_face', color: '#f14c4c', rule: '심심이 화가 다 차면 사고를 침 · 클릭해서 달래기', goal: { lvl: 14 }, lib: 'kindsim', reward: '라이브러리 친절한 심심이', gain: ['라이브러리 친절한 심심이 Lv1'] },
+    { id: 'slot',   diff: 1, name: '슬롯머신 배포', need: 'hack3', icon: 'hx:slot_machine', color: '#e5c07b', rule: '강화 = 슬롯머신 · 화살표 2개면 성공, 3개면 2단계, 불꽃 2개면 파괴', goal: { lvl: 13 }, lib: 'casino', reward: '라이브러리 카지노', gain: ['라이브러리 카지노 Lv1'] },
+    { id: 'heat',   diff: 2, name: '서버 과열',     need: 'hack3', icon: 'hx:fire',         color: '#ff8c42', rule: '강화할수록 서버가 뜨거워짐 · 뜨거울수록 성공↑ · 100도 넘으면 불', goal: { lvl: 14 }, lib: 'oclock', reward: '라이브러리 오버클럭', gain: ['라이브러리 오버클럭 Lv1'] },
+    { id: 'hacker', diff: 3, name: '해킹 방어전',   need: 'hack3', icon: 'hx:ninja',        color: '#9cdcfe', rule: '해커 침입 · 명령어를 제한 시간 안에 쳐서 막기 · 못 막으면 털림', goal: { lvl: 16 }, lib: 'firewall', reward: '라이브러리 방화벽', gain: ['라이브러리 방화벽 Lv1'] },
   ];
   // ---------- 해커톤 라이브러리: 우승하면 Lv1. 바탕화면에서 최대 3개 장착, 해커 스타로 레벨업 ----------
   // Lv2~4는 Lv1과 Lv5 사이를 고르게
@@ -278,6 +281,9 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'linter',  hack: 'nocheat',  name: 'Linter',    vals: even(20, 100),  desc: v => '시험 오타 ' + v + '% 자동 수정' },
     { id: 'catlib',  hack: 'cat',      name: '고양이 집사', vals: even(4, 2, 1), desc: v => v + '분마다 고양이가 강화창에서 낮잠 · 자는 동안 파괴 1번을 몸으로 막음' },
     { id: 'kindsim', hack: 'grumpy',   name: '친절한 심심이', vals: even(5, 2.5, 1), desc: v => '강화창 심심이가 ' + v + '분마다 선물 (돈·확률·백업 중 하나)' },
+    { id: 'casino',  hack: 'slot',     name: '카지노',     vals: even(6, 3, 1), desc: v => v + '분마다 강화창에 공짜 슬롯 레버 · 파괴 없음' },
+    { id: 'oclock',  hack: 'heat',     name: '오버클럭',   vals: even(8, 20),   desc: v => '강화할수록 서버 온도↑ · 뜨거울수록 성공 최대 +' + v + '%p · 넘치면 10초 식힘' },
+    { id: 'firewall', hack: 'hacker',  name: '방화벽',     vals: even(6, 3, 1), desc: v => v + '분마다 해커 침입 · 명령어로 막으면 훔친 코드(최고 -2단계 언어) 획득' },
     { id: 'retry',   hack: 'race',     name: 'Retry',     vals: [5, 4, 4, 3, 2], cut: even(0, 50), desc: (v, lv) => '연구 ' + v + '번 연속 실패하면 다음은 확정 성공' + (lv > 1 ? ' · 연구비 -' + even(0, 50)[lv - 1] + '%' : '') },
   ];
   const HLIB_UP = [0, 1, 2, 3, 5];   // HLIB_UP[n] = Lv n → Lv n+1 에 드는 해커 스타
