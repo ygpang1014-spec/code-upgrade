@@ -267,6 +267,14 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'slot',   diff: 1, name: '슬롯머신 배포', need: 'hack3', icon: 'hx:slot_machine', color: '#e5c07b', rule: '강화 = 슬롯머신 · 화살표 2개면 성공, 3개면 2단계, 불꽃 2개면 파괴', goal: { lvl: 13 }, lib: 'casino', reward: '라이브러리 카지노', gain: ['라이브러리 카지노 Lv1'] },
     { id: 'heat',   diff: 2, name: '서버 과열',     need: 'hack3', icon: 'hx:fire',         color: '#ff8c42', rule: '강화할수록 서버가 뜨거워짐 · 뜨거울수록 성공↑ · 100도 넘으면 불', goal: { lvl: 14 }, lib: 'oclock', reward: '라이브러리 오버클럭', gain: ['라이브러리 오버클럭 Lv1'] },
     { id: 'hacker', diff: 3, name: '해킹 방어전',   need: 'hack3', icon: 'hx:ninja',        color: '#9cdcfe', rule: '해커 침입 · 명령어를 제한 시간 안에 쳐서 막기 · 못 막으면 털림', goal: { lvl: 16 }, lib: 'firewall', reward: '라이브러리 방화벽', gain: ['라이브러리 방화벽 Lv1'] },
+    // ---- 해커 스타 뽑기로 여는 해커톤 ----
+    { id: 'standup',  diff: 1, name: '스탠드업 미팅', need: 'gacha', icon: 'hx:spiral_calendar', color: '#dcdcaa', rule: '가끔 팀장 퀴즈 · 맞히면 보너스, 틀리면 AI 전원 10초 멈춤', goal: { lvl: 12 }, lib: 'minutes', reward: '라이브러리 회의록', gain: ['라이브러리 회의록 Lv1'] },
+    { id: 'typo',     diff: 1, name: '오타 금지',     need: 'gacha', icon: 'hx:keyboard',        color: '#ce9178', rule: '직접 작업 중 오타 내면 그 코드 처음부터', goal: { lvl: 12 }, lib: 'autoc', reward: '라이브러리 Autocomplete', gain: ['라이브러리 Autocomplete Lv1'] },
+    { id: 'outsrc',   diff: 2, name: '외주 마감',     need: 'gacha', icon: 'hx:briefcase',       color: '#4ec9b0', rule: '주문 카드가 옴 · 시간 안에 언어를 납품 · 놓치면 평판 -1, 0이면 실패', goal: { lvl: 14 }, lib: 'gig', reward: '라이브러리 외주 플랫폼', gain: ['라이브러리 외주 플랫폼 Lv1'] },
+    { id: 'spaghetti', diff: 2, name: '스파게티 코드', need: 'gacha', icon: 'hx:spaghetti',      color: '#e5c07b', rule: '강화 성공하면 가끔 코드가 엉킴 · 줄 순서를 맞춰야 다음 강화', goal: { lvl: 14 }, lib: 'refactor', reward: '라이브러리 리팩터링', gain: ['라이브러리 리팩터링 Lv1'] },
+    { id: 'chaos',    diff: 2, name: '랜덤 배포',     need: 'gacha', icon: 'hx:game_die',        color: '#c586c0', rule: '성공 확률이 계속 출렁임 (-20~+20%p) · 높을 때 눌러요', goal: { lvl: 14 }, lib: 'chaoslib', reward: '라이브러리 Chaos', gain: ['라이브러리 Chaos Lv1'] },
+    { id: 'rival',    diff: 3, name: '경쟁사',       need: 'gacha', icon: 'hx:detective',       color: '#f14c4c', rule: '라이벌 회사보다 먼저 도착 · 라이벌은 AI를 빼 감 · 스팸으로 늦추기', goal: { lvl: 15 }, lib: 'spy', reward: '라이브러리 산업 스파이', gain: ['라이브러리 산업 스파이 Lv1'] },
+    { id: 'blackout', diff: 3, name: '정전',         need: 'gacha', icon: 'hx:flashlight',      color: '#9cdcfe', rule: '가끔 정전 · 손전등만 보이고 AI 멈춤 · 대신 강화 성공 +15%p', goal: { lvl: 15 }, lib: 'ups', reward: '라이브러리 UPS 배터리', gain: ['라이브러리 UPS 배터리 Lv1'] },
   ];
   // ---------- 해커톤 라이브러리: 우승하면 Lv1. 바탕화면에서 최대 3개 장착, 해커 스타로 레벨업 ----------
   // Lv2~4는 Lv1과 Lv5 사이를 고르게
@@ -284,6 +292,13 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'casino',  hack: 'slot',     name: '카지노',     vals: even(6, 3, 1), desc: v => v + '분마다 강화창에 공짜 슬롯 레버 · 파괴 없음' },
     { id: 'oclock',  hack: 'heat',     name: '오버클럭',   vals: even(8, 20),   desc: v => '강화할수록 서버 온도↑ · 뜨거울수록 성공 최대 +' + v + '%p · 넘치면 10초 식힘' },
     { id: 'firewall', hack: 'hacker',  name: '방화벽',     vals: even(6, 3, 1), desc: v => v + '분마다 해커 침입 · 명령어로 막으면 훔친 코드(최고 -2단계 언어) 획득' },
+    { id: 'minutes', hack: 'standup',  name: '회의록',      vals: even(5, 2.5, 1), desc: v => v + '분마다 회의 퀴즈 · 맞히면 보너스 (틀려도 벌칙 없음)' },
+    { id: 'autoc',   hack: 'typo',     name: 'Autocomplete', vals: even(3, 11),   desc: v => '직접 작업 코드 앞 ' + v + '글자 자동 입력' },
+    { id: 'gig',     hack: 'outsrc',   name: '외주 플랫폼', vals: even(3, 6, 1),  desc: v => '3분마다 외주 주문 · 납품하면 판매가 ×' + v + ' (놓쳐도 벌칙 없음)' },
+    { id: 'refactor', hack: 'spaghetti', name: '리팩터링',  vals: even(6, 3, 1),  desc: v => v + '분마다 스파게티 발견 · 풀면 다음 강화 확정 성공' },
+    { id: 'chaoslib', hack: 'chaos',   name: 'Chaos',       vals: even(4, 12),    desc: v => '강화 성공 확률이 0~+' + v + '%p 사이로 출렁임' },
+    { id: 'spy',     hack: 'rival',    name: '산업 스파이', vals: even(8, 4, 1),  desc: v => v + '분마다 기술 유출 현장 · 잡으면 개발권 1장' },
+    { id: 'ups',     hack: 'blackout', name: 'UPS 배터리',  vals: even(10, 25),   desc: v => '4분마다 정전 · UPS 덕분에 멀쩡하고 15초간 강화 성공 +' + v + '%p' },
     { id: 'retry',   hack: 'race',     name: 'Retry',     vals: [5, 4, 4, 3, 2], cut: even(0, 50), desc: (v, lv) => '연구 ' + v + '번 연속 실패하면 다음은 확정 성공' + (lv > 1 ? ' · 연구비 -' + even(0, 50)[lv - 1] + '%' : '') },
   ];
   const HLIB_UP = [0, 1, 2, 3, 5];   // HLIB_UP[n] = Lv n → Lv n+1 에 드는 해커 스타

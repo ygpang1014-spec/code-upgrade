@@ -1551,3 +1551,43 @@ body.kb-open #app { height: calc(100dvh - var(--kbh, 0px)); }
 .hh-t { font: 700 18px var(--mono, monospace); color: #fff; }
 .hh-bar { height: 4px; margin: 8px 0; background: #3a2323; border-radius: 2px; overflow: hidden; } .hh-bar i { display: block; height: 100%; width: 100%; background: #f14c4c; transition: width .2s linear; }
 .hh-in .target { margin: 0 0 6px; } .hh-in .typein { width: 100%; } .hh-in .ed-hint { display: none; }
+
+/* 출렁이는 확률 */
+.hx-dice { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.hx-dice[hidden] { display: none; }
+.hx-dice img { width: 40px; height: 40px; } .hx-dice b { font: 700 20px var(--mono, monospace); color: #ccc; }
+.hx-dice.up b { color: #23d18b; } .hx-dice.down b { color: #f14c4c; } .hx-dice.up img { animation: catPet .6s; }
+/* 오른쪽 열 카드 공통 */
+.hx-rival, .hx-orders, .hx-spy { pointer-events: auto; width: 210px; padding: 10px; border-radius: 8px; border: 1px solid #454545; background: #202020; box-shadow: 0 6px 18px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 7px; }
+.hx-rival[hidden], .hx-orders[hidden], .hx-spy[hidden], .hx-tangle[hidden], .hx-puzzle[hidden] { display: none; }
+.rv-top, .ho-top { display: flex; align-items: center; gap: 6px; } .rv-top img, .ho-top img { width: 24px; height: 24px; } .rv-top b, .ho-top b { color: var(--bright); font-size: 13px; }
+.rv-stun { margin-left: auto; font-size: 10.5px; color: #23d18b; }
+.rv-row { display: grid; grid-template-columns: 38px 1fr 30px; gap: 6px; align-items: center; font-size: 11.5px; }
+.rv-bar { height: 8px; border-radius: 4px; background: #333; overflow: hidden; } .rv-bar i { display: block; height: 100%; background: #f14c4c; transition: width .4s; } .rv-bar.me i { background: #23d18b; }
+.ho-rep { margin-left: auto; color: #f14c4c; letter-spacing: 1px; } .ho-rep i { color: #444; font-style: normal; }
+.ho-card { position: relative; display: flex; align-items: center; gap: 6px; padding: 7px 8px 9px; border: 1px solid #3c3c3c; border-radius: 6px; background: #262626; overflow: hidden; }
+.ho-card > div { flex: 1; display: flex; flex-direction: column; font-size: 12px; } .ho-card b { color: #4ec9b0; } .ho-card span { font-size: 10.5px; color: #9a9a9a; }
+.ho-card.low { border-color: #f14c4c; } .ho-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: #4ec9b0; transition: width .2s linear; } .ho-card.low .ho-bar { background: #f14c4c; }
+.ho-none { font-size: 11.5px; text-align: center; padding: 4px; }
+.hx-spy { cursor: pointer; align-items: center; border-color: #e5c07b; animation: catShake .5s infinite; } .hx-spy img { width: 44px; height: 44px; } .hx-spy b { color: #e5c07b; font-size: 13px; } .hx-spy span { font-size: 11px; }
+.hx-tangle { pointer-events: auto; display: flex; align-items: center; gap: 6px; } .hx-tangle img { width: 20px; height: 20px; }
+/* 스파게티 퍼즐 */
+.hx-puzzle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto; width: min(440px, 90%); padding: 14px; border-radius: 8px; border: 1px solid #e5c07b; background: #1f1c16; box-shadow: 0 12px 40px rgba(0,0,0,.7); z-index: 6; }
+.hx-puzzle.shake { animation: catShake .3s 2; }
+.tp-top { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; } .tp-top img { width: 36px; height: 36px; } .tp-top > div { display: flex; flex-direction: column; } .tp-top b { color: #e5c07b; } .tp-top span { font-size: 12px; color: #b5a98c; }
+.tp-lines { display: flex; flex-direction: column; gap: 5px; }
+.tp-line { display: flex; gap: 8px; align-items: center; text-align: left; padding: 6px 8px; border-radius: 4px; border: 1px solid #3c3c3c; background: #262626; color: #d4d4d4; cursor: pointer; font: 13px var(--mono, monospace); }
+.tp-line:hover { border-color: #e5c07b; } .tp-line b { width: 18px; color: #23d18b; } .tp-line code { white-space: pre; font: inherit; }
+.tp-line.ok { border-color: #23d18b; background: rgba(35,209,139,.08); cursor: default; }
+/* 퀴즈 */
+.hx-quiz { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); z-index: 80; width: 400px; max-width: calc(100vw - 24px); padding: 14px; border: 1px solid #dcdcaa; border-radius: 8px; background: #1f1f1a; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+.hx-quiz[hidden] { display: none; } .hx-quiz.in { animation: hackIn .35s ease-out; }
+.qz-top { display: flex; gap: 10px; align-items: center; } .qz-top img { width: 36px; height: 36px; } .qz-top > div { display: flex; flex-direction: column; } .qz-top b { color: #dcdcaa; } .qz-top span { font-size: 12px; color: #b0b0a0; }
+.qz-q { margin: 12px 0 10px; font-size: 16px; color: #fff; font-weight: 600; }
+.qz-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .qz-opts .btn { justify-content: center; }
+.hx-quiz .hh-bar i { background: #dcdcaa; }
+/* 정전 */
+.hx-dark { position: fixed; inset: 0; z-index: 70; pointer-events: none; background: radial-gradient(circle 130px at var(--x, 50%) var(--y, 50%), transparent 0, transparent 70%, rgba(0,0,0,.97) 100%); animation: darkIn .25s steps(3); }
+.hx-dark[hidden] { display: none; }
+@keyframes darkIn { 0% { opacity: 0; } 50% { opacity: 1; } 70% { opacity: .3; } 100% { opacity: 1; } }
+.forge-card.ups { box-shadow: inset 0 0 0 2px rgba(156,220,254,.5); }
