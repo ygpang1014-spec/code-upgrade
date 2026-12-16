@@ -262,14 +262,14 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   // 해커 스타 뽑기: 아직 안 열린 '뽑기' 해커톤 중 하나가 열림. 뽑을 때마다 비싸짐
   const HACK_GACHA = { base: 4, step: 2 };
   const HACKS = [
-    { id: 'hand',     name: '손코딩 대회',   need: 'sale1', icon: 'keyboard',       color: '#ce9178', rule: 'AI 고용·사용 금지',                  goal: { lvl: 12 },  lib: 'vim', reward: '라이브러리 Vim', gain: ['라이브러리 Vim Lv1'] },
-    { id: 'potato', diff: 1,   name: '똥컴', need: 'sale1', icon: 'vm',             color: '#3b8eea', rule: '보관함 3칸 고정 (컴퓨터 못 바꿈)',     goal: { lvl: 12 },  lib: 'lite', reward: '라이브러리 Lite', gain: ['라이브러리 Lite Lv1'] },
-    { id: 'nobackup', diff: 2, name: '백업 없는 밤',  need: 'sale1', icon: 'git-commit',     color: '#f48771', rule: 'git 백업 금지',                      goal: { lvl: 14 },  lib: 'undo', reward: '라이브러리 Undo', gain: ['라이브러리 Undo Lv1'] },
-    { id: 'timer12', diff: 2,  name: '12시간 해커톤', need: 'hack1', icon: 'watch',          color: '#dcdcaa', rule: '제한 시간 12분', limit: 720,          goal: { top: true }, lib: 'sprint', reward: '라이브러리 Sprint', gain: ['라이브러리 Sprint Lv1'] },
-    { id: 'server', diff: 2,   name: '서버 다운',     need: 'hack1', icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 · 사람 1명 지급', goal: { lvl: 14 }, lib: 'daemon', reward: '라이브러리 Daemon', gain: ['라이브러리 Daemon Lv1'] },
-    { id: 'bugbomb', diff: 3,  name: '버그 폭탄',     need: 'hack1', icon: 'bug',            color: '#f14c4c', rule: '파괴 확률 ×2',                       goal: { top: true }, lib: 'insure', reward: '라이브러리 Insurance', gain: ['라이브러리 Insurance Lv1'] },
-    { id: 'nocheat', diff: 2,  name: '컨닝 금지',     need: 'hack3', icon: 'eye-closed',     color: '#c586c0', rule: 'AI 안경 금지 · 시험 시간 -30%',       goal: { pass: 5 },  lib: 'linter', reward: '라이브러리 Linter', gain: ['라이브러리 Linter Lv1'] },
-    { id: 'race', diff: 3,     name: '기술 경쟁',     need: 'hack3', icon: 'beaker',         color: '#4fc1ff', rule: '연구 성공 확률 절반 (핵심기술 한도 최소 2)', goal: { core: 2 }, lib: 'retry', reward: '라이브러리 Retry', gain: ['라이브러리 Retry Lv1'] },
+    { id: 'hand',     name: '손코딩 대회',   need: 'sale1', icon: 'keyboard',       color: '#ce9178', rule: 'AI 금지 · 오타 없이 연속으로 치면 콤보 (수입 최대 ×3)',                  goal: { lvl: 12 },  lib: 'vim', reward: '라이브러리 Vim', gain: ['라이브러리 Vim Lv1'] },
+    { id: 'potato', diff: 1,   name: '똥컴', need: 'sale1',             color: '#3b8eea', rule: '보관함 3칸 · 가끔 "응답 없음" → 발로 차서(연타) 깨우기', icon: 'hx:desktop_computer',     goal: { lvl: 12 },  lib: 'lite', reward: '라이브러리 Lite', gain: ['라이브러리 Lite Lv1'] },
+    { id: 'nobackup', diff: 2, name: '백업 없는 밤',  need: 'sale1', icon: 'git-commit',     color: '#f48771', rule: 'git 백업 금지 · 대신 USB 3개 (꽂아 두면 파괴 1번 막음)',                      goal: { lvl: 14 },  lib: 'undo', reward: '라이브러리 Undo', gain: ['라이브러리 Undo Lv1'] },
+    { id: 'timer12', diff: 2,  name: '12시간 해커톤', need: 'hack1', icon: 'watch',          color: '#dcdcaa', rule: '제한 시간 12분 · 커피가 떨어지면 졸려서 화면이 흐려지고 성공 -15%p', limit: 720,          goal: { top: true }, lib: 'sprint', reward: '라이브러리 Sprint', gain: ['라이브러리 Sprint Lv1'] },
+    { id: 'server', diff: 2,   name: '서버 다운',     need: 'hack1', icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 · 서버가 하나씩 꺼짐 → 클릭해서 재부팅 (꺼진 만큼 AI 수입↓)', goal: { lvl: 14 }, lib: 'daemon', reward: '라이브러리 Daemon', gain: ['라이브러리 Daemon Lv1'] },
+    { id: 'bugbomb', diff: 3,  name: '버그 폭탄',     need: 'hack1', icon: 'bug',            color: '#f14c4c', rule: '버그가 기어 다님 · 버그 1마리마다 파괴 +3%p · 클릭해서 잡기',                       goal: { top: true }, lib: 'insure', reward: '라이브러리 Insurance', gain: ['라이브러리 Insurance Lv1'] },
+    { id: 'nocheat', diff: 2,  name: '컨닝 금지',     need: 'hack3', icon: 'eye-closed',     color: '#c586c0', rule: '시험 중 감독관이 가끔 뒤돌아봄 · 볼 때 치면 시간 -5초 · AI 안경 금지',       goal: { pass: 5 },  lib: 'linter', reward: '라이브러리 Linter', gain: ['라이브러리 Linter Lv1'] },
+    { id: 'race', diff: 3,     name: '기술 경쟁',     need: 'hack3', icon: 'beaker',         color: '#4fc1ff', rule: '연구가 타이밍 게임 · 바늘을 초록에 멈추면 확률 ×1.5, 밖이면 ×0.3 (한도 최소 2)', goal: { core: 2 }, lib: 'retry', reward: '라이브러리 Retry', gain: ['라이브러리 Retry Lv1'] },
     // ---- 새 요소가 나오는 해커톤 (그 해커톤에서만 보이는 것) ----
     { id: 'cat',    diff: 1, name: '사무실 고양이', need: 'hack1', icon: 'hx:cat',          color: '#e5c07b', rule: '고양이가 강화 버튼 위에 앉음 · 쓰다듬으면 비킴', goal: { lvl: 12 }, lib: 'catlib', reward: '라이브러리 고양이 집사', gain: ['라이브러리 고양이 집사 Lv1'] },
     { id: 'grumpy', diff: 2, name: '심술난 심심이', need: 'hack1', icon: 'hx:pouting_face', color: '#f14c4c', rule: '심심이 화가 다 차면 사고를 침 · 클릭해서 달래기', goal: { lvl: 14 }, lib: 'kindsim', reward: '라이브러리 친절한 심심이', gain: ['라이브러리 친절한 심심이 Lv1'] },

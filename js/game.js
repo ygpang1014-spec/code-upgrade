@@ -173,7 +173,7 @@ const TOP = () => LEGACY ? Math.min(MAX, B.GRAD_LVL + B.LANG_UNLOCK.filter(n => 
 const unlockAt = (i) => B.LANG_UNLOCK[i - B.GRAD_LVL - 1];
 // 핵심기술
 const coreCap = () => Math.max(seedVal('cap'), hackRule('race') ? 2 : 0);
-const labP = () => (B.LAB.p + (gpuOn('accel') ? GPU_BY.accel.v : 0)) * (hackRule('race') ? 0.5 : 1);
+const labP = () => (B.LAB.p + (gpuOn('accel') ? GPU_BY.accel.v : 0)) * (hackRule('race') ? (S.hx && S.hx.raceMul || 0.5) : 1);
 const labD = () => B.LAB.d;
 const DEV_LV = B.LAB.lvl;   // 개발권 재료 = 하스켈 (새 언어가 열려도 고정)
 const labCost = () => Math.round(enhanceCost(DEV_LV) * B.LAB.costMult * (1 - retryCut() / 100));
@@ -204,9 +204,9 @@ const coName = (n) => '컴퍼니 ' + n;
 const devOpen = () => S.sawTop || S.dev.tix > 0 || S.dev.bench || S.dev.core > 0;
 const forgeCount = () => hasTech('forge2') ? 2 : 1;
 // 학점 능력치가 반영된 확률
-const pOf = (i) => freeLv(i) || (S.hx && S.hx.sure && i === S.lvl) ? 100 : LV[i].p ? Math.min(100, LV[i].p + up('luck') + (S.pity || 0) + liteP() + heatP() + chaosP() + darkP()) : 0;
+const pOf = (i) => freeLv(i) || (S.hx && S.hx.sure && i === S.lvl) ? 100 : LV[i].p ? Math.min(100, LV[i].p + up('luck') + (S.pity || 0) + liteP() + heatP() + chaosP() + darkP() - sleepP()) : 0;
 const liteP = () => hlib('lite') && S.slots.length >= slotsMax() ? hlib('lite') : 0;
-const dOf = (i) => freeLv(i) ? 0 : Math.min(90, Math.round(LV[i].d * (1 - 0.1 * up('safe')) * (1 - lib('jquery')) * (hackRule('bugbomb') ? 2 : 1) * 10) / 10);
+const dOf = (i) => freeLv(i) ? 0 : Math.min(90, Math.round(LV[i].d * (1 - 0.1 * up('safe')) * (1 - lib('jquery')) * 10) / 10 + (LV[i].d > 0 ? bugD() : 0));
 const pctN = (x) => Math.round(x * 1000) / 10;
 const pct = (x) => Math.round(x * 10) / 10 + '%';
 const slotsMax = () => hackRule('potato') ? 3 : SLOTS_TIERS[S.tier].slots + up('slots');
@@ -252,6 +252,7 @@ function aiPerf(slot) {
   else if (k === 'night') mult *= 1 + 0.5 * (1 - Math.exp(-(slot.skT || 0) / 600));
   else if (k === 'nerd' && isPassed(slot.lvl)) mult *= 1.4;
   else if (k === 'genius') { cps *= 1.4; miss *= 0.5; mult *= 1.2; } else if (k === 'midas') mult *= 1.6;
+  if (hackRule('server')) mult *= srvUp() / 3;
   if (si >= 0) cps *= 1 + 0.15 * [si - 1, si + 1].filter(j => S.slots[j] && S.slots[j].sk === 'mood' && S.slots[j].ai).length;
   return { a, cps, miss, mult, tok };
 }
@@ -660,7 +661,15 @@ function startRun(key, hack) {
   if (hackRule('slot')) tipLater([{ view: 'forge', el: '#hxSlot', text: '이번엔 강화가 <b>슬롯머신</b>이에요.<br>화살표 2개면 +1, 3개면 <b>+2</b>, 별 3개는 잭팟!<br>불꽃 2개면 파괴돼요.' }]);
   if (hackRule('heat')) tipLater([{ view: 'forge', el: '#hxTherm', text: '강화할수록 <b>서버 온도</b>가 올라요.<br>뜨거울수록 성공 확률이 오르지만<br><b>100도</b>를 넘으면 불이 나요. 온도계 클릭 = 냉각팬' }]);
   if (hackRule('hacker')) tipLater([{ view: 'forge', el: '#btnEnhance', text: '가끔 <b>해커</b>가 침입해요.<br>뜨는 명령어를 시간 안에 똑같이 쳐서 막아요.<br>못 막으면 보관함 언어를 훔쳐 가요!' }]);
-  const HTIP = { standup: ['#btnEnhance', '가끔 <b>스탠드업 미팅</b>이 열려요.<br>팀장 퀴즈를 맞히면 보너스,<br>틀리면 AI가 전부 10초 멈춰요. 상황을 잘 봐 두세요!'],
+  const HTIP = {
+    hand: ['#btnEnhance', '이번엔 AI 없이 <b>직접 작업</b>만!<br>오타 없이 연달아 치면 <b>콤보</b>가 쌓여 수입이 최대 ×3.<br>오타 내면 콤보가 끊겨요.'],
+    potato: ['#btnEnhance', '<b>똥컴</b>은 가끔 "응답 없음"이 떠요.<br>기다리거나 <b>발로 차서</b>(연타) 깨워요.<br>멈춘 동안 AI도 쉬어요.'],
+    nobackup: ['#hxUsb', 'git 백업 대신 <b>USB 3개</b>예요.<br>꽂아 두면 다음 파괴 1번을 막아 줘요.<br>언제 꽂을지가 중요해요!'],
+    timer12: ['#hxCoffee', '<b>커피</b>가 계속 줄어요.<br>다 떨어지면 졸려서 화면이 흐려지고 성공 -15%p.<br>커피를 클릭해서 사요!'],
+    server: ['#hxSrv', '<b>서버</b>가 가끔 하나씩 꺼져요.<br>꺼진 만큼 AI 수입이 줄어요.<br>꺼진 서버를 <b>3번 클릭</b>해서 재부팅!'],
+    bugbomb: ['#btnEnhance', '강화창에 <b>버그</b>가 기어 다녀요.<br>1마리마다 파괴 확률 +3%p.<br><b>클릭</b>해서 잡아요!'],
+    nocheat: ['#btnEnhance', '<b>시험</b> 때 감독관이 가끔 뒤돌아봐요.<br>보고 있을 때 치면 시간 -5초!<br>눈치 보면서 쳐요.'],
+    race: ['#btnEnhance', '이번 <b>연구</b>는 타이밍 게임이에요.<br>바늘을 <b>초록</b>에 멈추면 확률 ×1.5,<br>빗나가면 ×0.3이에요.'], standup: ['#btnEnhance', '가끔 <b>스탠드업 미팅</b>이 열려요.<br>팀장 퀴즈를 맞히면 보너스,<br>틀리면 AI가 전부 10초 멈춰요. 상황을 잘 봐 두세요!'],
     typo: ['#btnEnhance', '이번엔 직접 작업 중 <b>오타</b>를 내면<br>그 코드를 <b>처음부터</b> 다시 쳐야 해요.'],
     outsrc: ['#hxOrders', '<b>외주 주문</b>이 와요. 시간 안에 그 단계 이상 언어를<br>보관함에서 <b>납품</b>하면 큰돈! 놓치면 평판 -1,<br>평판이 0이 되면 실패예요.'],
     spaghetti: ['#btnEnhance', '강화에 성공하면 가끔 코드가 <b>스파게티</b>처럼 엉켜요.<br>줄을 실행 순서대로 클릭해서 풀어야 다음 강화!'],
@@ -1414,7 +1423,7 @@ function renderHackBar() {
   const left = k.limit ? Math.max(0, k.limit - S.coT) : 0;
   setHTML(bar, '<i class="codicon codicon-shield"></i><b>해커톤 · ' + k.name + '</b><span class="hb-sep"></span><span><span class="k">규칙</span> ' + k.rule + '</span><span class="hb-sep"></span><span><span class="k">목표</span> ' + hackGoalText(k) + ' <span class="muted">(' + hackProgress(k) + ')</span></span>' +
     (k.limit ? '<span class="hb-sep"></span><span class="hb-time' + (left < 60 ? ' low' : '') + '"><i class="codicon codicon-watch"></i> ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0') + '</span>' : '') +
-    '<span class="spacer"></span><button class="btn small" data-hb="quit">포기</button>');
+    hxBarInfo() + '<span class="spacer"></span><button class="btn small" data-hb="quit">포기</button>');
 }
 $('#hackBar').addEventListener('click', e => { if (e.target.closest('[data-hb=quit]')) modal('해커톤 포기', '바탕화면으로 복귀 · 보상 없음', [{ t: '계속하기' }, { t: '포기', danger: true, fn: () => hackEnd(false, '포기') }]); });
 function hackTick() {
@@ -1580,7 +1589,12 @@ const HX = {
 function chaosP() { const h = S.hx; return h && (hackRule('chaos') || hlOn('chaoslib')) ? h.chaos || 0 : 0; }
 // 정전 / UPS: 정전 중 강화 성공 보너스
 function darkP() { const h = S.hx; if (!h || !(h.dark > 0)) return 0; return hackRule('blackout') ? HX.blackout.p : hlOn('ups') ? hlib('ups') : 0; }
-const aiFrozen = () => !!(S.hx && (S.hx.aiStop > 0 || (S.hx.dark > 0 && hackRule('blackout'))));
+const aiFrozen = () => !!(S.hx && (S.hx.aiStop > 0 || (S.hx.dark > 0 && hackRule('blackout')) || (S.hx.frz && hackRule('potato'))));
+const sleepP = () => hackRule('timer12') && S.hx && S.hx.coffee != null && S.hx.coffee <= 0 ? 15 : 0;
+const bugD = () => hackRule('bugbomb') && S.hx && S.hx.bugs ? 3 * S.hx.bugs.length : 0;
+const comboMul = () => hackRule('hand') && S.hx ? 1 + 0.25 * (S.hx.combo || 0) : 1;
+const srvUp = () => (S.hx && S.hx.srv ? S.hx.srv.filter(Boolean).length : 3);
+HX.old = { frz: [25, 40], frzLen: 12, kicks: 8, coffee: 90, srv: [15, 25], srvHits: 3, bug: [4, 7], bugMax: 8, look: [3, 6], turn: 0.8, see: [1.5, 2.5] };
 const heatOn = () => hackRule('heat') || hlOn('oclock');
 // 서버 온도 보너스 %p: 해커톤은 5도마다 +1 (최대 +20), 오버클럭은 온도 비례로 최대 Lv 값
 function heatP() { if (!heatOn()) return 0; const h = hxS(); if (h.cool > 0) return 0; const t = Math.min(100, h.heat || 0); return hackRule('heat') ? Math.floor(t / 5) : Math.floor(t / 100 * hlib('oclock')); }
@@ -1588,10 +1602,12 @@ const hxBox = document.createElement('div'); hxBox.id = 'hxLayer';
 hxBox.innerHTML = '<div class="hx-cat" id="hxCat" hidden><img src="assets/hx/cat.png" alt="고양이" draggable="false"><span class="hx-tag" id="hxCatT"></span></div>' +
   '<div class="hx-col l"><div class="hx-sim" id="hxSim" hidden><div class="hx-face"><img id="hxSimImg" alt="심심이" draggable="false"><i class="hx-fill" id="hxSimFill"></i></div><span class="hx-tag" id="hxSimT"></span></div>' +
   '<div class="hx-therm" id="hxTherm" hidden title="클릭 = 냉각팬"><img src="assets/hx/thermometer.png" alt=""><div class="ht-bar"><i id="hxHeat"></i><b class="ht-mark"></b></div><span class="hx-tag" id="hxHeatT"></span><span class="ht-fan"><i class="codicon codicon-sync"></i> 냉각팬</span></div>' +
+  '<div class="hx-coffee" id="hxCoffee" hidden><img src="assets/hx/hot_beverage.png" alt=""><div class="ht-bar h"><i id="hxCoffeeV"></i></div><span class="hx-tag" id="hxCoffeeT"></span></div>' +
+  '<div class="hx-srv" id="hxSrv" hidden></div>' +
   '<div class="hx-dice" id="hxDice" hidden><img src="assets/hx/game_die.png" alt=""><b id="hxDiceV"></b><span class="hx-tag">성공 확률 출렁임</span></div></div>' +
   '<div class="hx-col r"><div class="hx-slot" id="hxSlot" hidden><div class="hs-top"><img src="assets/hx/slot_machine.png" alt=""><b id="hxSlotT">슬롯머신</b></div><div class="hs-reels"><i></i><i></i><i></i></div><button class="btn small primary" id="hxLever">레버 당기기</button><div class="hs-pay"><span><i class="codicon codicon-arrow-up"></i>×2 +1</span><span><i class="codicon codicon-arrow-up"></i>×3 +2</span><span><i class="codicon codicon-star-full"></i>×3 잭팟</span><span class="bad"><i class="codicon codicon-flame"></i>×2 파괴</span></div></div>' +
-  '<div class="hx-rival" id="hxRival" hidden></div><div class="hx-orders" id="hxOrders" hidden></div><div class="hx-spy" id="hxSpy" hidden><img src="assets/hx/detective.png" alt=""><b>기술 유출 현장!</b><span id="hxSpyT"></span></div><button class="btn small hx-tangle" id="hxTangleBtn" hidden><img src="assets/hx/spaghetti.png" alt=""> 스파게티 발견 · 풀기</button></div>' +
-  '<div class="hx-puzzle" id="hxPuzzle" hidden></div>';
+  '<div class="hx-usb" id="hxUsb" hidden></div><div class="hx-rival" id="hxRival" hidden></div><div class="hx-orders" id="hxOrders" hidden></div><div class="hx-spy" id="hxSpy" hidden><img src="assets/hx/detective.png" alt=""><b>기술 유출 현장!</b><span id="hxSpyT"></span></div><button class="btn small hx-tangle" id="hxTangleBtn" hidden><img src="assets/hx/spaghetti.png" alt=""> 스파게티 발견 · 풀기</button></div>' +
+  '<div class="hx-puzzle" id="hxPuzzle" hidden></div><div class="hx-bugs" id="hxBugs"></div>';
 $('#forgeCard').appendChild(hxBox);
 let hxAcc = 0;
 function hxTick(dt) {
@@ -1671,6 +1687,29 @@ function hxTick(dt) {
     if (h.spy) { h.spy.left -= d; if (h.spy.left <= 0) { h.spy = null; h.spyNext = t + hlib('spy') * 60; log('산업 스파이: 놓쳤어요', 'dim'); } }
     else { if (h.spyNext == null) h.spyNext = t + hlib('spy') * 60; if (t >= h.spyNext) { h.spy = { left: 8 }; log('산업 스파이: 기술 유출 현장! 강화창에서 클릭해서 잡기', 'p'); } }
   }
+  // ---- 기존 해커톤 새 요소 ----
+  const O = HX.old;
+  if (hackRule('potato')) {
+    if (h.frz) { h.frz.left -= d; if (h.frz.left <= 0) frzEnd('기다렸더니 겨우 돌아왔어요'); }
+    else { if (h.frzNext == null) h.frzNext = t + rnd(...O.frz); if (t >= h.frzNext && !exam) frzStart(); }
+  }
+  if (hackRule('timer12')) {
+    if (h.coffee == null) h.coffee = 100;
+    const was = h.coffee > 0; h.coffee = Math.max(0, h.coffee - 100 / O.coffee * d);
+    if (was && h.coffee <= 0) { log('커피가 떨어졌어요… 졸려서 화면이 흐려져요 (성공 -15%p)', 'bad'); toast('졸음! 커피 사기', true); }
+    $('#app').classList.toggle('sleepy', h.coffee <= 0);
+  }
+  if (hackRule('server')) {
+    h.srv = h.srv || [1, 1, 1]; h.srvHit = h.srvHit || [0, 0, 0];
+    if (h.srvNext == null) h.srvNext = t + rnd(...O.srv);
+    if (t >= h.srvNext) { const up = [0, 1, 2].filter(i => h.srv[i]); if (up.length) { const i = up[Math.floor(Math.random() * up.length)]; h.srv[i] = 0; h.srvHit[i] = 0; log('서버 ' + (i + 1) + '번 다운! 클릭해서 재부팅', 'bad'); if (view !== 'forge') toast('서버 다운! 강화창에서 재부팅', true); } h.srvNext = t + rnd(...O.srv); }
+  }
+  if (hackRule('bugbomb')) {
+    h.bugs = h.bugs || [];
+    if (h.bugNext == null) h.bugNext = t + 3;
+    if (t >= h.bugNext) { if (h.bugs.length < O.bugMax) h.bugs.push({ id: (h.bugId = (h.bugId || 0) + 1), x: rnd(8, 88), y: rnd(10, 80), r: Math.floor(rnd(0, 360)) }); h.bugNext = t + rnd(...O.bug); if (view === 'forge' && !busy) renderForge(); }
+  }
+  if (hackRule('nocheat')) proctorTick(d); else proctorBox.hidden = true;
   // 정전 / UPS
   const bo = hackRule('blackout'), up_ = !bo && hlOn('ups');
   if (bo || up_) {
@@ -1680,7 +1719,7 @@ function hxTick(dt) {
   }
   hxRender();
 }
-function hxClose() { quizBox.hidden = hackBox.hidden = darkBox.hidden = true; hackBox.innerHTML = ''; $('#hxPuzzle').hidden = true; $('#forgeCard').classList.remove('ups'); }
+function hxClose() { frzBox.hidden = proctorBox.hidden = needleBox.hidden = true; ndl = null; $('#app').classList.remove('sleepy'); $('#hxBugs').innerHTML = ''; quizBox.hidden = hackBox.hidden = darkBox.hidden = true; hackBox.innerHTML = ''; $('#hxPuzzle').hidden = true; $('#forgeCard').classList.remove('ups'); }
 function hxRender() {
   const h = hxS(), cat = $('#hxCat'), sim = $('#hxSim'), card = $('#forgeCard');
   const showCat = !!(h.cat || h.nap);
@@ -1713,7 +1752,7 @@ function hxRender() {
   }
   const dc = $('#hxDice'), chaosOn = hackRule('chaos') || hlOn('chaoslib'); dc.hidden = !chaosOn;
   if (chaosOn) { const v = h.chaos || 0; $('#hxDiceV').textContent = (v >= 0 ? '+' : '') + v + '%p'; dc.className = 'hx-dice ' + (v > 5 ? 'up' : v < -5 ? 'down' : ''); }
-  rivalRender(); ordersRender();
+  rivalRender(); ordersRender(); oldRender();
   const sp = $('#hxSpy'); sp.hidden = !h.spy; if (h.spy) $('#hxSpyT').textContent = '클릭해서 잡기 · ' + Math.ceil(h.spy.left) + '초';
   $('#hxTangleBtn').hidden = !h.tangleOpt || !!h.tangle;
   const sl = $('#hxSlot'), slotHack = hackRule('slot'); sl.hidden = !(slotHack || h.lever || slotSpin);
@@ -1976,7 +2015,85 @@ function rivalRender() {
 const darkBox = document.createElement('div'); darkBox.className = 'hx-dark'; darkBox.hidden = true; document.body.appendChild(darkBox);
 document.addEventListener('pointermove', e => { if (!darkBox.hidden) { darkBox.style.setProperty('--x', e.clientX + 'px'); darkBox.style.setProperty('--y', e.clientY + 'px'); } }, { passive: true });
 function darkFx() { const on = hxS().dark > 0 && hackRule('blackout') && !S.desk; darkBox.hidden = !on; $('#forgeCard').classList.toggle('ups', hxS().dark > 0 && !hackRule('blackout')); }
+// ---- 기존 해커톤 새 요소: 똥컴 응답 없음 · 커피 · 서버 · 버그 · USB · 감독관 · 바늘 · 콤보 ----
+const frzBox = document.createElement('div'); frzBox.className = 'hx-frz'; frzBox.hidden = true; document.body.appendChild(frzBox);
+function frzStart() {
+  const h = hxS(); h.frz = { left: HX.old.frzLen, kicks: 0 };
+  frzBox.innerHTML = '<div class="fz-win"><div class="fz-tb"><img src="assets/hx/desktop_computer.png" alt="">똥컴.exe (응답 없음)</div><div class="fz-body"><p>똥컴이 응답하지 않습니다.</p><p class="muted">기다리면 ' + HX.old.frzLen + '초 뒤 돌아와요. 발로 차면 더 빨라요.</p><div class="fz-kick"><i id="fzBar"></i></div></div><div class="fz-btns"><button class="btn primary" data-kick>발로 차기 (연타)</button></div></div>';
+  frzBox.hidden = false; play('fail'); log('똥컴 응답 없음! AI도 멈췄어요', 'bad');
+}
+function frzEnd(msg) { const h = hxS(); h.frz = null; h.frzNext = S.coT + rnd(...HX.old.frz); frzBox.hidden = true; log(msg, 'ok'); play('success'); renderAll(); }
+frzBox.addEventListener('click', e => {
+  if (!e.target.closest('[data-kick]')) return; const h = hxS(); if (!h.frz) return;
+  h.frz.kicks++; play('click', 0.7); retrigger(frzBox.querySelector('.fz-win'), 'shake');
+  const b = $('#fzBar'); if (b) b.style.width = (h.frz.kicks / HX.old.kicks * 100) + '%';
+  if (h.frz.kicks >= HX.old.kicks) frzEnd('쾅! 발로 찼더니 똥컴이 깨어났어요');
+});
+function usbSave() { const h = hxS(); if (!hackRule('nobackup') || !h.usbOn || !(h.usb > 0)) return false; h.usb--; h.usbOn = false; return true; }
+function oldRender() {
+  const h = hxS();
+  const cf = $('#hxCoffee'); cf.hidden = !hackRule('timer12');
+  if (!cf.hidden) { const v = h.coffee ?? 100, c = Math.max(30, costOf(S.lvl) * 3); $('#hxCoffeeV').style.height = v + '%'; cf.classList.toggle('empty', v <= 0); $('#hxCoffeeT').textContent = v <= 0 ? '졸음! 커피 ' + won(c) : '커피 ' + Math.ceil(v) + '%'; cf.dataset.price = c; }
+  const sv = $('#hxSrv'); sv.hidden = !hackRule('server');
+  if (!sv.hidden) setHTML(sv, '<span class="hx-tag">서버 · AI 수입 ×' + Math.round(srvUp() / 3 * 100) / 100 + '</span><div class="sv-rack">' + [0, 1, 2].map(i => '<button class="sv' + (h.srv && !h.srv[i] ? ' down' : '') + '" data-srv="' + i + '"><i></i>' + (h.srv && !h.srv[i] ? '재부팅 ' + (h.srvHit[i] || 0) + '/' + HX.old.srvHits : 'SRV-' + (i + 1)) + '</button>').join('') + '</div>');
+  const us = $('#hxUsb'); us.hidden = !hackRule('nobackup');
+  if (!us.hidden) { const n = h.usb ?? 3; setHTML(us, '<div class="ho-top"><img src="assets/hx/floppy_disk.png" alt=""><b>USB 백업</b><span class="muted">' + n + '개</span></div>' + (n ? '<button class="btn small' + (h.usbOn ? ' primary' : '') + '" data-usb>' + (h.usbOn ? '꽂혀 있음 · 다음 파괴 막음' : 'USB 꽂기') + '</button>' : '<span class="muted">다 썼어요</span>')); }
+  const bz = $('#hxBugs'), bugs = hackRule('bugbomb') ? h.bugs || [] : [];
+  const ids = new Set(bugs.map(b => String(b.id)));
+  bz.querySelectorAll('[data-bug]').forEach(el => { if (!ids.has(el.dataset.bug)) el.remove(); });
+  for (const b of bugs) if (!bz.querySelector('[data-bug="' + b.id + '"]')) bz.insertAdjacentHTML('beforeend', '<img class="hx-bug" data-bug="' + b.id + '" src="assets/hx/bug.png" alt="버그" draggable="false" style="left:' + b.x + '%;top:' + b.y + '%;--r:' + b.r + 'deg;animation-delay:-' + (b.id % 5) + 's">');
+}
+function hxBarInfo() {
+  const h = S.hx || {};
+  if (hackRule('hand')) return '<span class="hb-sep"></span><span class="hb-combo' + (h.combo ? ' on' : '') + '">콤보 ' + (h.combo || 0) + ' · 수입 ×' + comboMul() + '</span>';
+  if (hackRule('bugbomb')) return '<span class="hb-sep"></span><span>버그 ' + (h.bugs || []).length + '마리 · 파괴 +' + bugD() + '%p</span>';
+  return '';
+}
+// 감독관 (컨닝 금지): 뒤돌아 있음 → 돌아보는 중 → 보고 있음
+const proctorBox = document.createElement('div'); proctorBox.className = 'hx-proctor'; proctorBox.hidden = true; document.body.appendChild(proctorBox);
+function proctorTick(d) {
+  const h = hxS(); if (!exam || view !== 'exam') { proctorBox.hidden = true; h.pc = null; return; }
+  const O = HX.old; if (!h.pc) h.pc = { ph: 'back', t: rnd(...O.look) };
+  h.pc.t -= d;
+  if (h.pc.t <= 0) h.pc = h.pc.ph === 'back' ? { ph: 'turn', t: O.turn } : h.pc.ph === 'turn' ? { ph: 'look', t: rnd(...O.see) } : { ph: 'back', t: rnd(...O.look) };
+  const T = { back: ['뒤돌아 있음', '지금 쳐요!'], turn: ['돌아보는 중…', '멈출 준비!'], look: ['보고 있음!', '치면 -5초'] }[h.pc.ph];
+  proctorBox.hidden = false; proctorBox.className = 'hx-proctor ' + h.pc.ph;
+  setHTML(proctorBox, '<img src="assets/hx/eyes.png" alt=""><div><b>감독관 ' + T[0] + '</b><span>' + T[1] + '</span></div>');
+}
+let caughtAt = 0;
+document.addEventListener('input', e => proctorCatch(e), true);
+document.addEventListener('pointerdown', e => { if (e.target.closest('#examInput .blk, #examInput button')) proctorCatch(e); }, true);
+function proctorCatch(e) {
+  if (!hackRule('nocheat') || !exam || !e.target.closest || !e.target.closest('#examInput')) return;
+  const h = hxS(); if (!h.pc || h.pc.ph !== 'look' || performance.now() - caughtAt < 1000) return;
+  caughtAt = performance.now(); exam.limit -= 5; toast('감독관한테 걸렸다! 시간 -5초', true); play('fail'); retrigger(proctorBox, 'shake'); log('컨닝 의심 · 시험 시간 -5초', 'bad');
+}
+// 바늘 (기술 경쟁)
+const needleBox = document.createElement('div'); needleBox.className = 'hx-needle'; needleBox.hidden = true; document.body.appendChild(needleBox);
+let ndl = null;
+function needleStart() {
+  if (labBusy || ndl || S.dev.tix < 1 || S.dev.core >= coreCap()) return;
+  if (S.money < labCost()) { toast('연구비 부족', true); return; }
+  const z = rnd(10, 72), w = 18;
+  ndl = { z, w, t0: performance.now() };
+  needleBox.innerHTML = '<div class="nd-win"><b>기술 경쟁 · 타이밍 연구</b><span class="muted">바늘이 초록에 있을 때 멈추기 (Space)</span><div class="nd-bar"><i class="nd-zone" style="left:' + z + '%;width:' + w + '%"></i><i class="nd-pin" id="ndPin"></i></div><button class="btn primary" data-ndstop>멈추기</button></div>';
+  needleBox.hidden = false; play('click');
+  const step = () => { if (!ndl) return; const ph = ((performance.now() - ndl.t0) / 1100) % 2; ndl.x = (ph < 1 ? ph : 2 - ph) * 100; const pin = $('#ndPin'); if (pin) pin.style.left = ndl.x + '%'; requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function needleStop() {
+  if (!ndl) return; const ok = ndl.x >= ndl.z && ndl.x <= ndl.z + ndl.w;
+  hxS().raceMul = ok ? 1.5 : 0.3; ndl = null; needleBox.hidden = true;
+  log(ok ? '타이밍 성공! 이번 연구 확률 ×1.5' : '타이밍 실패… 이번 연구 확률 ×0.3', ok ? 'ok' : 'warn'); toast(ok ? '초록! 확률 ×1.5' : '빗나감 · 확률 ×0.3', !ok);
+  research();
+}
+needleBox.addEventListener('click', e => { if (e.target.closest('[data-ndstop]')) needleStop(); });
+document.addEventListener('keydown', e => { if (ndl && e.code === 'Space') { e.preventDefault(); e.stopPropagation(); needleStop(); } }, true);
 hxBox.addEventListener('click', e => {
+  const bg = e.target.closest('[data-bug]'); if (bg) { const h = hxS(); h.bugs = (h.bugs || []).filter(b => String(b.id) !== bg.dataset.bug); play('click', 1.5); sparks(bg, 8, ['#8bc34a', '#cddc39']); bg.remove(); renderForge(); return; }
+  const sv = e.target.closest('[data-srv]'); if (sv) { const h = hxS(), i = +sv.dataset.srv; if (h.srv && !h.srv[i]) { h.srvHit[i]++; play('click'); if (h.srvHit[i] >= HX.old.srvHits) { h.srv[i] = 1; log('서버 ' + (i + 1) + '번 재부팅 완료', 'ok'); } hxRender(); } return; }
+  if (e.target.closest('[data-usb]')) { const h = hxS(); if (h.usb == null) h.usb = 3; h.usbOn = !h.usbOn && h.usb > 0; play('click'); hxRender(); return; }
+  const cf = e.target.closest('#hxCoffee'); if (cf) { const h = hxS(), c = +cf.dataset.price; if ((h.coffee ?? 100) > 60) { toast('아직 커피가 남아 있어요'); return; } if (S.money < c) { toast('커피 살 돈 부족', true); return; } S.money -= c; h.coffee = 100; $('#app').classList.remove('sleepy'); log('커피 한 잔 (-' + won(c) + ') · 정신이 번쩍', 'ok'); play('buy'); renderAll(); return; }
   const tl = e.target.closest('[data-tl]'); if (tl) { tangleClick(+tl.dataset.tl, tl); return; }
   if (e.target.closest('#hxTangleBtn')) { tangleStart(true); hxRender(); return; }
   const od = e.target.closest('[data-order]'); if (od) { orderGive(+od.dataset.order); return; }
@@ -2644,6 +2761,7 @@ function enhance() {
   if (busy || S.lvl >= TOP()) return;
   if (hxS().cat) { toast('고양이가 강화 버튼 위에 앉아 있어요 · 쓰다듬기', true); retrigger($('#hxCat'), 'pet'); return; }
   if (hackRule('slot')) { slotPull(false); return; }
+  if (hxS().frz) { toast('똥컴이 응답하지 않아요 · 발로 차기!', true); return; }
   if (hxS().tangle) { toast('엉킨 코드부터 풀어야 해요', true); retrigger($('#hxPuzzle'), 'shake'); return; }
   const useB = $('#backupChk').checked && LV[S.lvl].d > 0 && !hackRule('nobackup');
   const cost = costOf(S.lvl) + (useB ? backupOf(S.lvl) : 0);
@@ -2669,7 +2787,7 @@ function enhance() {
       if (isNew) { log(`새 언어 발견: ${LV[S.lvl].name}  (도감 추가)`, 'warn'); }
       if (S.lvl === MAX && !S.sawKo) { S.sawKo = true; macroStop(); setTimeout(koEnding, 900); }
       else if (S.lvl >= DEV_LV && !S.sawTop) { S.sawTop = true; macroStop(); setTimeout(topReached, 900); }
-    } else if (r < P + D && !(!useB && napSave() && (log('자고 있던 고양이가 몸으로 막았어요! 파괴 → 실패 (고양이 집사)', 'ok'), true))) {
+    } else if (r < P + D && !(!useB && (napSave() ? (log('자고 있던 고양이가 몸으로 막았어요! 파괴 → 실패 (고양이 집사)', 'ok'), true) : usbSave() ? (log('USB로 백업해 둔 덕분에 살았어요! 파괴 → 실패 (남은 USB ' + hxS().usb + '개)', 'ok'), true) : false))) {
       S.stats.booms++; S.pity = 0; grumpyAdd('boom'); hxRes('파괴');
       enhStat(S.lvl, P, useB ? 'saved' : 'boom', useB);
       log(BOOM_MSGS[L.id], 'bad');
@@ -2797,7 +2915,7 @@ $('#btnStore').onclick = storeCurrent;
 $('#btnSell').onclick = sellCurrent;
 $('#btnSkip').onclick = useSkip;
 $('#btnDev2').onclick = useDev;
-$('#btnResearch').onclick = () => research();
+$('#btnResearch').onclick = () => { if (hackRule('race')) needleStart(); else research(); };
 $('#btnLabBack').onclick = () => show('forge');
 $('#copRow').addEventListener('click', e => { const b = e.target.closest('[data-cop]'); if (b) copToggle(b.dataset.cop === 'on'); });
 $('#btnMacro').onclick = macroStart;
@@ -2843,7 +2961,7 @@ function typingBox(container, snip, onDone) {
     }
     pre.innerHTML = html;
   };
-  let done = false, t0 = 0, typo = false, auto = false, last = 0;
+  let done = false, t0 = 0, typo = false, auto = false, last = 0, cbroke = false;
   const work = !!container.closest('#editor'), lint = !!container.closest('#exam');
   const check = () => {
     if (done) return;
@@ -2856,7 +2974,9 @@ function typingBox(container, snip, onDone) {
     last = v.length; paint(v);
     if (!t0 && v.length) t0 = performance.now();
     for (let i = 0; i < v.length && !typo; i++) if (v[i] !== snip[i] && !pend(v, i)) typo = true;
+    if (typo && work && hackRule('hand') && !cbroke) { cbroke = true; if ((hxS().combo || 0) > 0) toast('오타! 콤보 끊김', true); hxS().combo = 0; }
     if (typo && work && hackRule('typo')) { ta.value = ''; v = ''; typo = false; last = 0; paint(''); retrigger(pre, 'shake'); play('fail', 1.3); toast('오타! 처음부터', true); return; }
+    if (v === snip && work && hackRule('hand') && !typo) hxS().combo = Math.min(8, (hxS().combo || 0) + 1);
     if (v === snip) { done = true; ta.blur(); if (kbCur === ctl) padKbHide(); typedStat(snip.length, performance.now() - t0, typo, auto); onDone(ta); }
     else if (kbCur === ctl) padKbAuto();
   };
@@ -3196,7 +3316,7 @@ function renderEditor() {
     <span class="rw">+${won(handReward(s.lvl))}</span></div>`;
   inputBox(ed, s.lvl, editing.snip, (anchor) => {
     S.co.handN = (S.co.handN || 0) + 1;
-    const vim = hlib('vim') && S.co.handN % 5 === 0, r = handReward(s.lvl) * (vim ? hlib('vim') : 1); earn(r);
+    const vim = hlib('vim') && S.co.handN % 5 === 0, r = handReward(s.lvl) * (vim ? hlib('vim') : 1) * comboMul(); earn(r);
     if (vim) log('Vim: 이번 코드 수입 ×' + hlib('vim'), 'dim');
     if (s.sleep) {
       s.sleep = false; s.awake = awakeTime(); delete workers[s.id];
@@ -3298,7 +3418,7 @@ function updateAiLines() {
 let exam = null; // { lvl, snips, idx, start, limit }
 const examUnlocked = (i) => i <= S.best.lvl;
 function examLimit(snips) {
-  return Math.round(snips.reduce((a, s) => a + (Array.isArray(s) ? s.length * B.EXAM_BLOCK_SEC : s.length / B.EXAM_CPS) + B.EXAM_SLACK, 0) * (1 + 0.15 * up('exam')) * (1 + lib('express')) * (hackRule('nocheat') ? 0.7 : 1));
+  return Math.round(snips.reduce((a, s) => a + (Array.isArray(s) ? s.length * B.EXAM_BLOCK_SEC : s.length / B.EXAM_CPS) + B.EXAM_SLACK, 0) * (1 + 0.15 * up('exam')) * (1 + lib('express')) * 1);
 }
 function renderExam() {
   const box = $('#exam');
