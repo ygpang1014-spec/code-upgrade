@@ -110,6 +110,7 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'ratio', name: '시드 비율',     icon: 'two-coins', color: '#8fd16a', max: Infinity, val: n => 1 + 0.5 * n, cost: geo(2, 5),   fmt: v => '×' + v, desc: '시드 = 핵심기술² × 비율' },
     { id: 'hand', diff: 1,  name: '손 수입',       icon: 'keyboard',  color: '#ce9178', max: Infinity, val: n => Math.pow(2, n), cost: geo(1, 4), fmt: v => '×' + fmtBig(v), desc: '직접 작업 수입' },
     { id: 'aispd', name: 'AI 속도',       icon: 'copilot',   color: '#c586c0', max: Infinity, val: n => Math.pow(1.5, n), cost: geo(2, 3.5), fmt: v => '×' + fmtBig(v), desc: 'AI 타자 속도' },
+    { id: 'aitrain', name: 'AI 연수원', icon: 'mortar-board', color: '#9cdcfe', max: 5, val: n => 2 * n, cost: n => [2, 6, 20, 60, 200][n], fmt: v => v ? '스탯 ' + v + '번 유지' : '없음', desc: '매각해도 AI마다 먼저 찍은 스탯 유지' },
     { id: 'hire',  name: 'AI 고용비 할인', icon: 'tag',      color: '#e5c07b', max: 5, val: n => 15 * n, cost: n => [1, 5, 20, 80, 300][n], fmt: v => v ? '-' + v + '%' : '없음', desc: '고용상점 AI 가격' },
   ];
   // 시드 상점 숫자 보기 좋게 (×1.5, ×2.25, ×11.4, ×1,024)
@@ -149,6 +150,9 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     P('ext10',   '추출 장인',         '한 회사에서 기술 추출 10번',     ['시작 언어 +6단계']),
     P('rack3',   '랙 이전',          'GPU 5종 전부 구매 3번',          ['GPU 1개 골라서 유지']),
     P('rack5',   '데이터센터 이전',   'GPU 5종 전부 구매 5번',          ['GPU 전부 유지']),
+    P('tok10',   'AI 트레이너',       'AI 한 종류 스탯 10번 다 찍기',   ['스탯 잭팟 확률 2배']),
+    P('skill10', '인사팀',           '스킬 10번 뽑기 (누적)',          ['스킬 1개 들고 시작']),
+    P('legend',  '전설의 직원',       '전설 스킬 뽑기',                 ['스킬 뽑기 토큰 3개 → 2개']),
     P('myth',    '창업 신화',         '한국어 도달 + 저장함 200개',     ['다음 장 준비 중'], { soon: true, mini: true }),
     // 해커 업적: 어려움, 보상은 스타 (라이브러리 레벨업에 씀)
     H('kb1', '키보드 워리어 I',   '분당 250타',                        1),
@@ -179,6 +183,8 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     H('collect', '언어 수집가',   '모든 언어 보관',                    2),
     H('dream', '드림팀',          'AI 종류 전부 고용',                 2),
     H('ace5', '만점 연속',        '시험 만점 5번 연속',                3),
+    H('jack3', '잭팟 연타',       '스탯 잭팟 3번 연속',                3),
+    H('elite', '정예 부대',       '한 회사에서 AI 3종류 스탯 10번 다 찍기', 4),
     H('hackfast', '해커톤 완벽',  '제한 시간 절반 안에 해커톤 우승',   3),
     // 히든: 달성 전엔 ???, 보상은 꾸미기
     { id: 'unlucky', kind: 'hidden', name: '불운의 개발자', cond: '하스켈 3번 연속 파괴', reward: '칭호: 불운의 개발자', gain: ['칭호: 불운의 개발자'] },
@@ -203,6 +209,8 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     X('e_lib', 'npm install', '라이브러리 첫 장착'),
     X('e_macro', 'while (true)', '강화 매크로 첫 사용'),
     X('e_union', 'git merge', '첫 언어 연립'),
+    X('e_tok', '프롬프트 엔지니어링', 'AI에게 토큰 첫 사용'),
+    X('e_skill', '인사 발령', '스킬 첫 뽑기'),
   ];
   const ACH_KINDS = [
     { k: 'prog',   name: '진행',    icon: 'trophy-cup', color: '#e5c07b' },
@@ -211,9 +219,9 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   ];
   // 진행 업적 지도 순서: 튜토리얼 → 첫 회사 → 첫 매각 뒤 처음 해 보는 것 → 회사를 거듭하며 (실제 플레이 순서)
   const PROG_ORDER = ['tut', 'e_boom', 'e_bk', 'e_hire', 'e_exam', 'cert', 'e_glass', 'e_caught',
-    'go', 'e_labfail', 'e_vault', 'sale1', 'e_desk', 'e_seed', 'e_co2', 'e_macro', 'e_gpu', 'gpu3',
-    'e_full', 'perf2', 'dc1', 'e_hack', 'hack1', 'e_lib', 'sale2', 'e_union', 'e_ext', 'dc2', 'sale3',
-    'sec', 'sale4', 'hack3', 'gpu5', 'perf4', 'lab30', 'dc3', 'poly', 'hackAll', 'fast15', 'mine50', 'ext10', 'rack3',
+    'go', 'e_tok', 'e_skill', 'e_labfail', 'e_vault', 'sale1', 'e_desk', 'e_seed', 'e_co2', 'e_macro', 'e_gpu', 'gpu3',
+    'e_full', 'perf2', 'dc1', 'e_hack', 'hack1', 'e_lib', 'tok10', 'sale2', 'skill10', 'e_union', 'e_ext', 'dc2', 'sale3',
+    'sec', 'legend', 'sale4', 'hack3', 'gpu5', 'perf4', 'lab30', 'dc3', 'poly', 'hackAll', 'fast15', 'mine50', 'ext10', 'rack3',
     'rack5', 'myth'];
   ACH.sort((a, b) => (a.kind === 'prog' ? PROG_ORDER.indexOf(a.id) : 999) - (b.kind === 'prog' ? PROG_ORDER.indexOf(b.id) : 999));
   // 업적 예전 번호(v4.0~4.1) → 새 id
@@ -300,6 +308,25 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'spy',     hack: 'rival',    name: '산업 스파이', vals: even(8, 4, 1),  desc: v => v + '분마다 기술 유출 현장 · 잡으면 개발권 1장' },
     { id: 'ups',     hack: 'blackout', name: 'UPS 배터리',  vals: even(10, 25),   desc: v => '4분마다 정전 · UPS 덕분에 멀쩡하고 15초간 강화 성공 +' + v + '%p' },
     { id: 'retry',   hack: 'race',     name: 'Retry',     vals: [5, 4, 4, 3, 2], cut: even(0, 50), desc: (v, lv) => '연구 ' + v + '번 연속 실패하면 다음은 확정 성공' + (lv > 1 ? ' · 연구비 -' + even(0, 50)[lv - 1] + '%' : '') },
+  ];
+  // ---------- AI 성장: 토큰으로 AI 종류마다 스탯 (회사마다 새로) + 토큰으로 스킬 뽑기 ----------
+  // rolls = [오르는 %, 가중치]. 찍을 때마다 그 스탯의 다음 값이 다시 뽑힘. 15%는 잭팟 (노란색)
+  const AI_GROW = { max: 10, rolls: [[5, 55], [7, 25], [10, 13], [15, 7]], jack: 15, drop: 0.006, tokMult: 0.5, tokStep: 0.25, resetMult: 2, gacha: 3, gachaCheap: 2,
+    stats: { spd: '속도', acc: '정확도', inc: '수입' } };
+  // 스킬: 내 컴퓨터에서 일하는 AI 자리에 붙임. rar 1 일반 · 2 희귀 · 3 전설
+  const SKILL_RAR = { 1: { name: '일반', p: 70, color: '#c8c8c8' }, 2: { name: '희귀', p: 25, color: '#4fc1ff' }, 3: { name: '전설', p: 5, color: '#e5c07b' } };
+  const SKILLS = [
+    { id: 'fast',      rar: 1, name: '손이 빠름',     icon: 'zap',          desc: '속도 +20%' },
+    { id: 'careful',   rar: 1, name: '꼼꼼함',       icon: 'check-all',    desc: '실수 -40%' },
+    { id: 'money',     rar: 1, name: '돈 냄새',       icon: 'credit-card',  desc: '수입 +20%' },
+    { id: 'coffee',    rar: 1, name: '커피 중독',     icon: 'coffee',       desc: '속도 +35% · 실수 +30%' },
+    { id: 'night',     rar: 2, name: '야근체질',      icon: 'watch',        desc: '오래 일할수록 수입↑ (최대 +50%, 점점 느리게)' },
+    { id: 'mood',      rar: 2, name: '분위기 메이커', icon: 'smiley',       desc: '양옆 자리 AI 속도 +15%' },
+    { id: 'nerd',      rar: 2, name: '언어 덕후',     icon: 'book',         desc: '숙달한 언어에서 수입 +40%' },
+    { id: 'collector', rar: 2, name: '토큰 수집가',   icon: 'gift',         desc: '토큰이 나올 확률 ×4' },
+    { id: 'lucky',     rar: 3, name: '행운아',        icon: 'star-full',    desc: '코드 완성 시 8% 확률로 수입 ×10' },
+    { id: 'genius',    rar: 3, name: '천재',          icon: 'lightbulb',    desc: '속도 +40% · 실수 -50% · 수입 +20%' },
+    { id: 'midas',     rar: 3, name: '미다스의 손',   icon: 'symbol-event', desc: '수입 +60%' },
   ];
   const HLIB_UP = [0, 1, 2, 3, 5];   // HLIB_UP[n] = Lv n → Lv n+1 에 드는 해커 스타
   const HLIB_SLOTS = 3;
@@ -426,6 +453,6 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   const FSKIP_COST = [2, 3, 4, 6, 8];
   for (let n = 1; n <= 5; n++) TECH.push({ id: 'fskip' + n, lane: 'item', r: n - 1, c: 1, name: '무료 스킵 +' + n, icon: 'debug-step-over', cost: FSKIP_COST[n - 1], need: n > 1 ? ['fskip' + (n - 1)] : [], desc: '+' + n + '까지 공짜·무제한' });
 
-  const api = { HACK_DIFF, HACK_GACHA, AI_SPEED, HLIBS, HLIB_UP, HLIB_SLOTS, HLIB_IDLE, AUTO, SEED_START_OLD, BASE_TOP, CLIMB_MS, VAULT_TOOLS, ACH_KINDS, ACH_OLD, ACH_START, DC_MULT, DC, GPUS, HACK_NEED, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
+  const api = { AI_GROW, SKILLS, SKILL_RAR, HACK_DIFF, HACK_GACHA, AI_SPEED, HLIBS, HLIB_UP, HLIB_SLOTS, HLIB_IDLE, AUTO, SEED_START_OLD, BASE_TOP, CLIMB_MS, VAULT_TOOLS, ACH_KINDS, ACH_OLD, ACH_START, DC_MULT, DC, GPUS, HACK_NEED, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
   if (typeof module !== 'undefined') module.exports = api; else root.BAL = api;
 })(this);
