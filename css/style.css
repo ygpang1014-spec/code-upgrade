@@ -1430,3 +1430,39 @@ body.kb-open #app { height: calc(100dvh - var(--kbh, 0px)); }
 /* 개발권 등급 */
 .dev-g { margin-left: 6px; font-size: 11px; font-weight: 400; color: #e5c07b; border: 1px solid rgba(229,192,123,.4); border-radius: 3px; padding: 0 5px; }
 #labTabs .tab img, #forgeTabs .tab img { width: 14px; height: 14px; }
+
+/* 매각 탭: 왼쪽 본문 + 오른쪽 옆 저장함 */
+.sale-cols { display: grid; grid-template-columns: minmax(0, 640px) 230px; gap: 20px; justify-content: center; align-items: start; }
+.sale-cols .sale-wrap { margin: 4px 0 24px; width: 100%; }
+.sale-side { position: sticky; top: 12px; margin-top: 4px; }
+.cv-desc { font-size: 12px; line-height: 1.5; color: var(--text); }
+.vault-stack { display: flex; flex-wrap: wrap-reverse; gap: 3px; min-height: 40px; padding: 8px; border: 1px dashed #3c3c3c; border-radius: 6px; align-content: flex-start; }
+.vault-stack .vs { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 4px; background: rgba(79,193,255,.12); border: 1px solid rgba(79,193,255,.4); color: #4fc1ff; }
+.vault-stack .vs svg { width: 15px; height: 15px; fill: currentColor; }
+.vault-stack .vs.new { animation: vsDrop .45s cubic-bezier(.3,1.4,.5,1) both; animation-delay: var(--d, 0ms); }
+@keyframes vsDrop { from { transform: translateY(-26px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.vs-more { font-size: 11px; color: #9a9a9a; align-self: center; margin-left: 4px; }
+@media (max-width: 960px) { .sale-cols { grid-template-columns: 1fr; } .sale-side { position: static; } }
+@media (prefers-reduced-motion: reduce) { .vault-stack .vs.new { animation: none; } }
+
+/* ? 설명 */
+.help-q { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid #5a5a5a; background: transparent; color: #c8c8c8; font: 700 12px/18px var(--ui); cursor: pointer; flex: none; }
+.help-q:hover { border-color: var(--accent); color: #fff; background: rgba(0,120,212,.25); }
+.help-q[hidden] { display: none; }
+.tabs .tab-q { align-self: center; margin-right: 12px; }
+.dk-ctl.help-q { width: 22px; height: 22px; margin: 0 6px; border-radius: 50%; }
+.help-pop { word-break: keep-all; position: fixed; z-index: 90; width: 300px; max-width: calc(100vw - 16px); background: #252526; border: 1px solid #454545; border-radius: 6px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.5); font-size: 13px; line-height: 1.55; color: #d4d4d4; }
+.help-pop[hidden] { display: none; }
+.help-pop .hp-t { display: block; color: #fff; font-size: 14px; margin-bottom: 6px; }
+.help-pop p { margin: 0 0 6px; } .help-pop p:last-child { margin: 0; }
+.help-pop b { color: #e5c07b; }
+.hk-how1 { margin-top: 16px; padding: 10px 12px; border-top: 1px solid #2b2b2b; display: flex; align-items: center; gap: 8px; color: #b0b0b0; font-size: 12.5px; }
+.hk-how1 b { color: var(--bright); }
+.win-line { margin: 0 0 14px; padding: 8px 12px; border-left: 3px solid #4fc1ff; background: rgba(79,193,255,.06); font-size: 13px; }
+
+/* 해커톤 보상: 라이브러리 */
+.hk-rlib { display: flex; gap: 12px; align-items: center; }
+.hk-rlib > div { display: flex; flex-direction: column; gap: 2px; }
+.hk-rlib b { font-size: 14px; color: var(--bright); }
+.hk-reff { color: var(--c, #e5c07b); font-size: 12.5px; }
+.hk-rlib .muted { font-size: 11.5px; }

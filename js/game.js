@@ -815,6 +815,7 @@ function openDeskWin(k, title, icon, html) {
   const w = $('#dkWin'), fresh = !deskWin || w.hidden;
   deskWin = { k, title, icon, min: false };
   $('#dkWinIc').src = icon; $('#dkWinTitle').textContent = title; $('#dkWinBody').innerHTML = html; w.dataset.k = k;
+  $('#dkWinHelp').hidden = !DESK_HELP[k]; helpBox.hidden = true;
   w.hidden = false;
   if (fresh && !w.classList.contains('max')) {
     const a = $('#dkArea'); const ww = Math.min(900, a.clientWidth - 24), wh = Math.min(620, a.clientHeight - 24);
@@ -1248,6 +1249,37 @@ function typedStat(len, ms, typo, auto) {
 }
 window.addEventListener('resize', () => { if (view === 'ach' && !$('#app').hidden) renderAchView(); if (deskWin && deskWin.k === 'ach' && !$('#dkWin').hidden) drawSnake($('#dkWinBody')); });
 
+// ---------- ? 설명 (첫 매각 뒤 새 기능들) ----------
+const HELP = {
+  ach: ['업적', '조건을 채우면 달성돼요.', '<b>진행</b> 업적 보상은 <b>다음 회사부터</b> 적용돼요.', '<b>해커</b> 업적은 어려운 대신 <b>해커 스타</b>를 줘요. 라이브러리 레벨업에 써요.', '<b>히든</b> 업적은 달성하기 전까지 ???로 보여요.'],
+  seed: ['시드 상점', '회사를 <b>매각</b>하면 시드를 받아요.', '시드로 산 강화는 <b>영구</b>라서 다음 회사부터 계속 적용돼요.', '처음엔 <b>핵심기술 한도</b>를 올리는 게 좋아요. 한도가 크면 매각 때 시드를 훨씬 많이 받아요.'],
+  hack: ['해커톤', '규칙이 붙은 <b>챌린지용 임시 회사</b>예요.', '돈 0원, 실행파일부터 시작해요. <b>첫 회사와 같은 맨몸 상태</b>라서 업적·시드 상점·라이브러리·사내 도구가 모두 꺼져요.', '목표를 달성하면 클리어. 언제든 포기할 수 있어요.', '시드는 없고, 보상은 <b>라이브러리</b>예요. 해커톤마다 1번만 클리어할 수 있어요.'],
+  lib: ['라이브러리', '해커톤을 클리어하면 얻는 <b>영구 능력</b>이에요.', '<b>3칸</b>까지 장착하면 회사에서 켜져요. 해커톤 중엔 꺼져요.', '해커 업적으로 모은 <b>해커 스타</b>로 Lv5까지 올려요.'],
+  vault: ['핵심기술 저장함', '회사 도중 <b>매각 탭</b>에서 핵심기술을 넣어 두는 곳이에요.', '넣은 개수가 쌓이면 <b>사내 도구(자동화)</b>가 하나씩 열려요. 다음 회사부터 적용돼요.', '넣은 핵심기술은 <b>꺼낼 수 없지만</b> 매각해도 사라지지 않아요.', '대신 넣은 만큼 이번 매각 시드가 줄어요. (시드 = 핵심기술²)'],
+  auto: ['사내 도구', '저장함에 핵심기술이 쌓일수록 열리는 <b>자동화</b>예요.', '켜 두면 1초마다 알아서 해 줘요. (보관·시험·고용·연구 등)', '해커톤 중엔 꺼져요.'],
+  dc: ['데이터센터', '회사 안에서 <b>연산력</b>을 계속 채굴해요.', '연산력으로 <b>기술 추출</b>(개발권)과 <b>연구 성과</b>(연구 성공 시 핵심기술 +)를 사요.', '<b>GPU</b>는 보관본 언어로 꽂고, 하나마다 효과가 있어요.', '<b>풀가동</b>은 채굴 ×3 대신 전기세가 나가요.', '연산력·GPU는 매각하면 초기화돼요. (업적으로 일부 유지)'],
+  sale: ['회사 매각', '회사를 팔고 <b>새 회사</b>를 시작해요.', '받는 시드 = <b>핵심기술² × 시드 배수</b>. 그래서 한도까지 모으고 파는 게 이득이에요.', '저장함에 넣은 핵심기술은 시드 계산에서 빠져요.'],
+};
+const DESK_HELP = { seed: 'seed', ach: 'ach', vault: 'vault', hack: 'hack', lib: 'lib', auto: 'auto' };
+const helpBtn = (k) => '<button class="help-q" data-help="' + k + '" title="설명">?</button>';
+const helpBox = document.createElement('div'); helpBox.className = 'help-pop'; helpBox.hidden = true; document.body.appendChild(helpBox);
+function helpShow(btn, k) {
+  const h = HELP[k]; if (!h) return;
+  if (!helpBox.hidden && helpBox.dataset.k === k) { helpBox.hidden = true; return; }
+  helpBox.dataset.k = k; const lc = h[0].charCodeAt(h[0].length - 1), jo = lc >= 0xAC00 && lc <= 0xD7A3 && (lc - 0xAC00) % 28 ? '이란' : '란';
+  helpBox.innerHTML = '<b class="hp-t">' + h[0] + jo + '?</b>' + h.slice(1).map(t => '<p>' + t + '</p>').join('');
+  helpBox.hidden = false; play('click');
+  const r = btn.getBoundingClientRect(), bw = helpBox.offsetWidth, bh = helpBox.offsetHeight;
+  let top = r.bottom + 8; if (top + bh > innerHeight - 8) top = Math.max(8, r.top - bh - 8);
+  helpBox.style.left = Math.max(8, Math.min(innerWidth - bw - 8, r.right - bw)) + 'px'; helpBox.style.top = top + 'px';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-help]');
+  if (b) { e.stopPropagation(); helpShow(b, b.dataset.help === 'desk' ? DESK_HELP[deskWin && deskWin.k] : b.dataset.help); return; }
+  if (!e.target.closest('.help-pop')) helpBox.hidden = true;
+}, true);
+window.addEventListener('resize', () => { helpBox.hidden = true; });
+
 // ---------- 해커톤 ----------
 let hkSel = null;
 function hackListHTML() {
@@ -1279,17 +1311,22 @@ function hackListHTML() {
     D += '<table class="hk-tbl">' +
       '<tr><th><i class="codicon codicon-warning"></i> 규칙</th><td class="rule">' + k.rule + '</td></tr>' +
       '<tr><th><i class="codicon codicon-target"></i> 목표</th><td>' + hackGoalText(k) + '</td></tr>' +
-      '<tr><th><i class="codicon codicon-gift"></i> 보상</th><td class="rew">' + k.reward + (k.soon ? ' <span class="soon">' + (k.soon === true ? '준비 중' : k.soon + ' 준비 중') + '</span>' : '') +
-        '<div class="hk-gain">' + (k.gain || []).map(g => '<div><i class="codicon codicon-add"></i>' + g + '</div>').join('') + '<div class="muted">Lv1: ' + HL_BY[k.lib].desc(HL_BY[k.lib].vals[0], 1) + '</div></div></td></tr></table>';
+      '<tr><th><i class="codicon codicon-gift"></i> 보상</th><td class="rew">' + hackRewardHTML(k) + '</td></tr></table>';
   } else D += '<p class="muted hk-lockmsg">잠김</p>';
-  D += '<div class="hk-how"><b>해커톤</b><ul><li>돈 0원 · 실행파일부터 시작하는 임시 회사</li><li>목표 달성 시 클리어 · 언제든 포기 가능</li><li><b>첫 회사와 같은 상태</b>: 업적·시드 상점·라이브러리·사내 도구 모두 꺼짐</li><li>시드 없음</li><li>보상은 라이브러리 · 클리어는 1번만</li></ul></div></div>';
+  D += '<div class="hk-how1"><b>해커톤이란?</b> 규칙이 붙은 챌린지 · 클리어하면 라이브러리 획득 ' + helpBtn('hack') + '</div></div>';
   return '<div class="hk-wrap">' + L + D + '</div>';
+}
+// 해커톤 보상: 라이브러리 네모 그림 + 이름 + Lv1 효과
+function hackRewardHTML(k) {
+  const L = HL_BY[k.lib];
+  return '<div class="hk-rlib" style="--c:' + k.color + '">' + tile(k.icon, k.color, true) + '<div><b>라이브러리 ' + L.name + ' 획득</b>' + (k.soon ? ' <span class="soon">' + (k.soon === true ? '준비 중' : k.soon + ' 준비 중') + '</span>' : '') +
+    '<span class="hk-reff">Lv1 · ' + L.desc(L.vals[0], 1) + '</span><span class="muted">장착하면 회사에서 켜짐 · 해커 스타로 Lv5까지</span></div></div>';
 }
 function askHack(id) {
   if (peek) { peekNo('해커톤 도전'); return; }
   const k = HACK_BY[id]; if (!k || !hackOpen(k) || hackWon(id) || deskBusy) return;
   modal('해커톤: ' + k.name,
-    '<div class="hk-line rule"><span class="k">규칙</span>' + k.rule + '</div><div class="hk-line"><span class="k">목표</span>' + hackGoalText(k) + '</div><div class="hk-line rew"><span class="k">보상</span>' + k.reward + '</div>' +
+    '<div class="hk-line rule"><span class="k">규칙</span>' + k.rule + '</div><div class="hk-line"><span class="k">목표</span>' + hackGoalText(k) + '</div><div class="hk-line rew"><span class="k">보상</span>' + hackRewardHTML(k) + '</div>' +
     '<p class="muted" style="margin:12px 0 0">돈 0원 · 실행파일부터 시작하는 임시 회사<br><b>첫 회사와 같은 상태</b> · 업적·시드 상점·라이브러리·사내 도구 모두 꺼짐<br>시드 없음</p>',
     [{ t: '취소' }, { t: '도전', primary: true, fn: () => startRun('hack', k) }]);
 }
@@ -1660,7 +1697,7 @@ function renderSale() {
   setHTML(box, '<div class="grad sale-page"><div class="grad-top">' + tile('briefcase', '#e5c07b', true) +
     '<div><div class="muted">회사 매각</div><div class="title-big">' + coName(S.meta.coN) + '</div><div class="muted">' + fmtTime(S.coT) + ' 운영</div></div>' +
     '<span class="spacer"></span><div class="credit-box"><div class="muted">받을 시드</div><div class="credit huge seed">' + seed + '</div></div></div>' +
-    '<div class="sale-wrap">' +
+    '<div class="sale-cols"><div class="sale-wrap">' +
     coreBoxHTML() +
     '<div class="sale-main" id="saleCalc"><div class="sale-k">회사 매각 시 받는 시드</div>' +
     '<div class="sale-f">(보유 핵심기술 수)² × (시드 배수)</div>' +
@@ -1668,31 +1705,39 @@ function renderSale() {
     '<div class="sale-say"><img src="' + SIMG() + '" alt="심심이"><div class="sale-bub">' + say + '</div></div>' +
     '<button class="hub-btn sale-go' + (full && can ? ' ready' : '') + '" id="btnSaleGo"' + (can ? '' : ' disabled') + '>' + tile('briefcase', '#8fd16a', true) +
     '<div class="sg-t"><b>' + (core < 1 ? '핵심기술 1개 이상 필요' : coName(S.meta.coN) + ' 매각') + '</b><span>' + (core < 1 ? '연구소에서 핵심기술 만들기' : '시드 ' + seed + '개 받기') + '</span></div>' +
-    (full && can ? '<em>매각 추천</em>' : '') + '</button></div></div>');
+    (full && can ? '<em>매각 추천</em>' : '') + '</button></div>' + vaultSideHTML(false) + '</div></div>');
 }
 // 첫 회사: 회사를 팔고 나간다는 것만 (시드·다음 회사·바탕화면은 비밀)
 function renderSale1(box) {
   const core = S.dev.core, can = core >= 1 && !busy && !labBusy;
   setHTML(box, '<div class="grad sale-page"><div class="grad-top">' + tile('briefcase', '#e5c07b', true) +
     '<div><div class="muted">회사 매각</div><div class="title-big">' + coName(S.meta.coN) + '</div><div class="muted">' + fmtTime(S.coT) + ' 운영</div></div></div>' +
-    '<div class="sale-wrap">' + coreBoxHTML() +
+    '<div class="sale-cols"><div class="sale-wrap">' + coreBoxHTML() +
     '<div class="sale-say"><img src="' + SIMG() + '" alt="심심이"><div class="sale-bub">' + (core < 1 ? '핵심기술이 있어야 팔 수 있어요.<br>연구소에서 연구!' : '회사를 팔고 나갑니다.') + '</div></div>' +
     '<button class="hub-btn sale-go' + (can ? ' ready' : '') + '" id="btnSaleGo"' + (can ? '' : ' disabled') + '>' + tile('briefcase', '#8fd16a', true) +
     '<div class="sg-t"><b>' + (core < 1 ? '핵심기술 1개 이상 필요' : coName(S.meta.coN) + ' 매각') + '</b><span>' + (core < 1 ? '연구소에서 핵심기술 만들기' : '보유 핵심기술 ' + core + '개') + '</span></div></button>' +
-    '</div></div>');
+    '</div>' + vaultSideHTML(true) + '</div></div>');
 }
-// 매각 탭 위: 보유 핵심기술 칸 (한도만큼, 가진 만큼 채움) + 옆에 저장함 넣기 (개수 골라서)
-let vaultPick = 1;
+// 매각 탭: 왼쪽 위 보유 핵심기술 칸 (한도만큼, 가진 만큼 채움)
+let vaultPick = 1, vaultNew = 0;
 function coreBoxHTML() {
   const core = S.dev.core, cap = coreCap(), full = core >= 1 && core >= cap;
+  return '<div class="core-have"><div class="ch-top"><span class="muted">보유 핵심기술</span><span class="ch-n"><b>' + core + '</b> / ' + cap + (full ? ' <span class="sale-full">최대</span>' : '') + '</span></div>' +
+    '<div class="core-cells" id="coreCells">' + Array.from({ length: Math.max(cap, core) }, (_, i) => '<i class="cc' + (i < core ? ' on' : '') + '">' + (i < core ? giSvg('processor') : '') + '</i>').join('') + '</div></div>';
+}
+// 매각 탭 오른쪽 옆: 저장함. 개수 골라 넣기 + 넣은 만큼 아래에 쌓임
+function vaultSideHTML(first) {
+  const core = S.dev.core, n = S.meta.vault, next = B.VAULT_TOOLS.find(t => t.n > n);
   vaultPick = Math.max(1, Math.min(vaultPick, core || 1));
-  const lock = S.hack || core < 1 || busy || labBusy;
-  return '<div class="core-box"><div class="core-have"><div class="ch-top"><span class="muted">보유 핵심기술</span><span class="ch-n"><b>' + core + '</b> / ' + cap + (full ? ' <span class="sale-full">최대</span>' : '') + '</span></div>' +
-    '<div class="core-cells" id="coreCells">' + Array.from({ length: Math.max(cap, core) }, (_, i) => '<i class="cc' + (i < core ? ' on' : '') + '">' + (i < core ? giSvg('processor') : '') + '</i>').join('') + '</div></div>' +
-    '<div class="core-vault"><div class="cv-top"><img src="' + DIMG('card_file_box_3d') + '" alt=""><div><span class="muted">저장함</span><b>' + S.meta.vault + '개</b>' + (S.coVault ? '<span class="muted">이번 회사 +' + S.coVault + '</span>' : '') + '</div></div>' +
+  const lock = S.hack || core < 1 || busy || labBusy, SHOW = 60;
+  const stack = Array.from({ length: Math.min(n, SHOW) }, (_, i) => '<i class="vs' + (i >= Math.min(n, SHOW) - vaultNew ? ' new' : '') + '" style="--d:' + Math.max(0, i - (Math.min(n, SHOW) - vaultNew)) * 60 + 'ms">' + giSvg('processor') + '</i>').join('');
+  vaultNew = 0;
+  return '<aside class="sale-side"><div class="core-vault"><div class="cv-top"><img src="' + DIMG('card_file_box_3d') + '" alt=""><div><span class="muted">핵심기술 저장함</span><b>' + n + '개</b></div></div>' +
+    (first ? '' : '<div class="cv-desc">넣어 두면 영구 사내 도구가 열려요' + (next ? '<br><span class="muted">다음 도구까지 ' + (next.n - n) + '개</span>' : '') + '</div>') +
     '<div class="cv-pick"><button class="btn small" data-vp="-1"' + (lock || vaultPick <= 1 ? ' disabled' : '') + '><i class="codicon codicon-remove"></i></button><b id="vaultPickN">' + (core < 1 ? 0 : vaultPick) + '</b>' +
     '<button class="btn small" data-vp="1"' + (lock || vaultPick >= core ? ' disabled' : '') + '><i class="codicon codicon-add"></i></button><button class="btn small" data-vp="max"' + (lock || vaultPick >= core ? ' disabled' : '') + '>전부</button></div>' +
-    '<button class="btn primary" id="btnVaultGo"' + (lock ? ' disabled' : '') + '><i class="codicon codicon-archive"></i> ' + (core < 1 ? 0 : vaultPick) + '개 넣기</button></div></div>';
+    '<button class="btn primary" id="btnVaultGo"' + (lock ? ' disabled' : '') + '><i class="codicon codicon-archive"></i> ' + (core < 1 ? 0 : vaultPick) + '개 넣기</button>' +
+    '<div class="vault-stack" id="vaultStack">' + (n ? stack + (n > SHOW ? '<span class="vs-more">+' + (n - SHOW) + '</span>' : '') : '<span class="muted">비어 있음</span>') + '</div></div></aside>';
 }
 // 핵심기술 저장: 하나씩, 다시 꺼낼 수 없음. 한도 칸이 비어서 다시 연구 가능
 function vaultStore(from, n = 1) {
@@ -1702,10 +1747,11 @@ function vaultStore(from, n = 1) {
   log('mv core' + (n > 1 ? ' ×' + n : '') + ' ~/저장함/  →  저장함 ' + S.meta.vault + '개', 'ok');
   play('store');
   // 첫 회사엔 바탕화면 탭이 없으니 매각 탭으로, 그 뒤로는 바탕화면 탭으로 날아감
-  const to = S.meta.sales ? $('#btnPeek') : $('#navSale');
-  // 칸에서 빠지는 핵심기술마다 하나씩 날아감
+  const stackEl = $('#vaultStack'), to = stackEl && stackEl.offsetParent ? stackEl : S.meta.sales ? $('#btnPeek') : $('#navSale');
+  // 칸에서 빠지는 핵심기술이 저장함 더미로 날아감 (다시 그리기 전에 한꺼번에)
   const cells = [...document.querySelectorAll('#coreCells .cc.on')].slice(-n).reverse();
-  if (cells.length) cells.slice(0, 8).forEach((c, i) => setTimeout(() => flyTo(c, to, giSvg('processor')), i * 70)); else flyTo(from, to, giSvg('processor'));
+  if (cells.length) cells.slice(0, 8).forEach(c => flyTo(c, to, giSvg('processor'))); else flyTo(from, to, giSvg('processor'));
+  vaultNew = n;
   save(); renderAll(); tutEvent('vault');
 }
 // 저장함 창 (바탕화면)
@@ -1713,6 +1759,7 @@ function vaultHTML() {
   const n = S.meta.vault, next = B.VAULT_TOOLS.find(t => t.n > n);
   return '<div class="grad vault-page"><div class="grad-top"><img class="vt-big" src="' + DIMG('card_file_box_3d') + '" alt="">' +
     '<div><div class="muted">핵심기술 저장함</div><div class="title-big">' + n + '개</div><div class="muted">' + (next ? '다음 도구까지 ' + (next.n - n) + '개' : '모든 도구 열림') + '</div></div></div>' +
+    '<div class="win-line">회사 도중 핵심기술을 넣어 두면 <b>영구 사내 도구(자동화)</b>가 하나씩 열려요</div>' +
     '<div class="vt-list">' + B.VAULT_TOOLS.map(t => { const on = n >= t.n;
       return '<div class="vt-row' + (on ? ' on' : '') + '"><span class="vt-n">' + t.n + '</span>' + tile(t.icon, on ? t.color : '#5a5a5a') +
         '<div class="vt-t"><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
@@ -3181,6 +3228,7 @@ function renderStatus() {
     lastListRender = now;
     if (view === 'hire') document.querySelectorAll('#hireList [data-price]').forEach(b => b.disabled = S.money < +b.dataset.price);
     if (view === 'shop') document.querySelectorAll('#shopList [data-price]').forEach(b => b.disabled = S.money < +b.dataset.price);
+    if (view === 'lab' && !labBusy) renderLab();
   }
 }
 function renderSettings() {
@@ -3262,7 +3310,7 @@ function renderAll() {
   $('#navAuto').hidden = !S.meta.vault; if (view === 'auto' && !S.meta.vault && !S.desk) show('forge');
   if (view === 'lab') renderLab();
   $('#navDc').hidden = !dcOpen(); if (view === 'dc') { if (dcOpen()) renderDC(); else if (!S.desk) show('forge'); }
-  $('#navSale').hidden = !saleOpen(); saleDot(); if (view === 'sale') { if (saleOpen()) renderSale(); else if (!S.desk) show('forge'); }
+  $('#navSale').hidden = !saleOpen(); saleDot(); $('#saleHelp').hidden = !S.meta.sales; if (view === 'sale') { if (saleOpen()) renderSale(); else if (!S.desk) show('forge'); }
   if (view === 'grad') renderGrad();
   if (view === 'lib') renderLib();
   if (view === 'settings') { renderDev(); renderCodeInfo(); }
