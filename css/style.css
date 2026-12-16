@@ -1708,3 +1708,7 @@ body.kb-open #app { height: calc(100dvh - var(--kbh, 0px)); }
 .bk-code.on { border-color: #4fc1ff; }
 .bk-code pre { margin: 0; font: 13px/1.5 var(--mono, monospace); white-space: pre-wrap; color: #d4d4d4; }
 .bk-pr { grid-column: 1 / -1; } .bk-res { color: #23d18b; display: flex; align-items: center; gap: 8px; }
+/* 탭 안 하위 창: 사이를 띄우고, 안 연 창은 어둡게 */
+.tabs [data-hsub], .tabs [data-esub] { margin-right: 6px; border-left: 1px solid var(--line); }
+.tabs [data-hsub]:not(.on), .tabs [data-esub]:not(.on) { background: var(--side); border-top-color: transparent; color: var(--dim); opacity: .75; }
+.tabs [data-hsub]:not(.on):hover, .tabs [data-esub]:not(.on):hover { color: var(--text); opacity: 1; }
