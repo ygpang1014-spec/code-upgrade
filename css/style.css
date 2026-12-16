@@ -1618,3 +1618,12 @@ body.kb-open #app { height: calc(100dvh - var(--kbh, 0px)); }
 .sk-res b { font-size: 20px; color: var(--c); } .sk-res .sk-rar { font-size: 12px; color: var(--c); border: 1px solid var(--c); border-radius: 8px; padding: 0 8px; }
 .sk-res .tile { animation: gWin .6s cubic-bezier(.3,1.6,.5,1); } .sk-res.r3 .tile { box-shadow: 0 0 30px #ffd700; }
 .sk-on { white-space: nowrap; } .sk-add { white-space: nowrap; }
+
+/* 해커톤 메달 */
+.medal { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font: 700 10.5px/1 var(--ui); color: #1b1b1b; flex: none; vertical-align: middle; box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); }
+.medal.m0 { background: radial-gradient(circle at 35% 30%, #fff6b0, #ffd700 55%, #b8960c); }
+.medal.m1 { background: radial-gradient(circle at 35% 30%, #fff, #c0c6cf 55%, #8a9099); }
+.medal.m2 { background: radial-gradient(circle at 35% 30%, #ffd2a8, #cd7f32 55%, #8a5320); }
+.medal.big { width: 26px; height: 26px; font-size: 13px; }
+.hk-state.ok { display: flex; align-items: center; gap: 8px; } .hk-state.ok b { color: #fff; }
+.hk-medals { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

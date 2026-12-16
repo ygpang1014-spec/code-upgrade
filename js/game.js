@@ -523,6 +523,17 @@ const hackRule = (id) => !!(S.hack && S.hack.id === id);     // 지금 이 해�
 const hackWon = (id) => !!(S.meta.hackDone && S.meta.hackDone[id]);
 const hackOpen = (h) => h.need === 'gacha' ? (S.meta.hackGacha || []).includes(h.id) : achHas(h.need);
 const hDiff = (h) => B.HACK_DIFF[h.diff || 1];
+const MEDAL = [{ n: '금', c: '#ffd700' }, { n: '은', c: '#c0c6cf' }, { n: '동', c: '#cd7f32' }];
+function medalT(h) {
+  if (h.limit) return [h.limit / 3, h.limit * 2 / 3];
+  if (h.goal.pass) return [8 * 60, 14 * 60];
+  if (h.goal.core) return [10 * 60, 16 * 60];
+  const l = h.goal.lvl || 16, base = { 12: 6, 13: 7, 14: 9, 15: 11, 16: 13 }[l] || 13;
+  return [base * 60 * (h.diff === 3 ? 1.3 : 1), base * 60 * 1.7 * (h.diff === 3 ? 1.3 : 1)].map(x => Math.round(x / 60) * 60);
+}
+const medalOf = (h, t) => { const [g, sv] = medalT(h); return t <= g ? 0 : t <= sv ? 1 : 2; };
+const hackBest = (id) => { const d = S.meta.hackDone && S.meta.hackDone[id]; return d ? d.best ?? d.time : null; };
+const medalIc = (m, big) => '<span class="medal m' + m + (big ? ' big' : '') + '" title="' + MEDAL[m].n + '메달">' + MEDAL[m].n + '</span>';
 const diffChip = (h) => '<span class="hk-diff" style="--dc:' + hDiff(h).color + '">' + hDiff(h).name + '</span>';
 const rarChip = (h) => '<span class="hk-rar" style="--dc:' + hDiff(h).color + '">' + hDiff(h).rar + '</span>';
 const hlUp = (id, lv) => hDiff(HACK_BY[HL_BY[id].hack]).up[lv];
@@ -1329,7 +1340,7 @@ function hackListHTML() {
       const open = hackOpen(k), won_ = hackWon(k.id);
       L += '<div class="hk-row' + (k.id === hkSel ? ' sel' : '') + (open ? '' : ' lock') + '" data-hksel="' + k.id + '">' + tile(k.icon, open ? k.color : '#5a5a5a') +
         '<div class="hk-rt"><b>' + (open ? k.name : '???') + ' ' + diffChip(k) + '</b><span>' + (open ? k.rule : k.need === 'gacha' ? '뽑기로 해금' : B.HACK_NEED[k.need] + ' 시 해금') + '</span></div>' +
-        (won_ ? '<i class="codicon codicon-pass-filled ok"></i>' : open ? '' : '<i class="codicon codicon-lock"></i>') + '</div>';
+        (won_ ? medalIc(S.meta.hackDone[k.id].medal ?? medalOf(k, hackBest(k.id))) : open ? '' : '<i class="codicon codicon-lock"></i>') + '</div>';
     }
   }
   L += '</div>';
@@ -1338,14 +1349,16 @@ function hackListHTML() {
   let D = '<div class="hk-main"><div class="hk-how1"><img src="assets/hx/light_bulb.png" alt=""><span><b>해커톤이란?</b> 규칙이 붙은 챌린지 · 클리어하면 <b>라이브러리</b> 획득</span>' + helpBtn('hack') + '</div><div class="hk-hero">' + tile(k.icon, open ? k.color : '#5a5a5a', true) + '<div class="hk-ht"><div class="hk-name">' + (open ? k.name : '???') + '</div>' +
     '<div class="hk-meta">' + diffChip(k) + ' 해커톤 · ' + (k.need === 'gacha' ? '해커 스타 뽑기로 해금' : B.HACK_NEED[k.need] + ' 시 해금') + (k.limit ? ' · 제한 시간 ' + (k.limit / 60) + '분' : '') + '</div>';
   if (!open) D += '<div class="hk-state lock"><i class="codicon codicon-lock"></i> ' + (k.need === 'gacha' ? '해커 스타 뽑기에서 나오면 해금' : B.HACK_NEED[k.need] + ' 업적 달성 시 해금') + '</div></div></div>';
-  else if (won_) D += '<div class="hk-state ok"><i class="codicon codicon-pass-filled"></i> 클리어 · ' + fmtTime(S.meta.hackDone[k.id].time) + ' · 보상 적용 중</div></div></div>';
+  else if (won_) { const b = hackBest(k.id), m = S.meta.hackDone[k.id].medal ?? medalOf(k, b);
+    D += '<div class="hk-state ok">' + medalIc(m, true) + ' 최고 기록 <b>' + fmtTime(b) + '</b></div><button class="btn" data-hack="' + k.id + '"><i class="codicon codicon-debug-restart"></i> 다시 도전 (기록 갱신)</button></div></div>'; }
   else D += '<button class="btn primary" data-hack="' + k.id + '"><i class="codicon codicon-debug-start"></i> 도전하기</button></div></div>';
   D += '<div class="hk-tabs"><span class="on">자세히</span></div>';
   if (open) {
     D += '<table class="hk-tbl">' +
       '<tr><th><i class="codicon codicon-warning"></i> 규칙</th><td class="rule">' + k.rule + '</td></tr>' +
       '<tr><th><i class="codicon codicon-target"></i> 목표</th><td>' + hackGoalText(k) + '</td></tr>' +
-      '<tr><th><i class="codicon codicon-gift"></i> 보상</th><td class="rew">' + hackRewardHTML(k) + '</td></tr></table>';
+      '<tr><th><i class="codicon codicon-gift"></i> 보상</th><td class="rew">' + hackRewardHTML(k) + '</td></tr>' +
+      '<tr><th><i class="codicon codicon-watch"></i> 메달</th><td class="hk-medals">' + medalT(k).map((t, i) => medalIc(i) + ' ' + fmtTime(t) + ' 안').join(' · ') + ' · ' + medalIc(2) + ' 클리어 <span class="muted">· 첫 금메달 ★1</span></td></tr></table>';
   } else D += '<p class="muted hk-lockmsg">잠김</p>';
   D += '</div>';
   return '<div class="hk-wrap">' + L + D + '</div>';
@@ -1388,11 +1401,12 @@ function hackGacha() {
 }
 function askHack(id) {
   if (peek) { peekNo('해커톤 도전'); return; }
-  const k = HACK_BY[id]; if (!k || !hackOpen(k) || hackWon(id) || deskBusy) return;
+  const k = HACK_BY[id]; if (!k || !hackOpen(k) || deskBusy) return;
+  const again = hackWon(id), [mg, ms] = medalT(k);
   modal('해커톤: ' + k.name,
-    '<div class="hk-line rule"><span class="k">규칙</span>' + k.rule + '</div><div class="hk-line"><span class="k">목표</span>' + hackGoalText(k) + '</div><div class="hk-line rew"><span class="k">보상</span>' + hackRewardHTML(k) + '</div>' +
+    '<div class="hk-line rule"><span class="k">규칙</span>' + k.rule + '</div><div class="hk-line"><span class="k">목표</span>' + hackGoalText(k) + '</div>' + (again ? '<div class="hk-line"><span class="k">기록</span>최고 ' + fmtTime(hackBest(id)) + ' ' + medalIc(medalOf(k, hackBest(id))) + ' <span class="muted">· 금 ' + fmtTime(mg) + ' · 은 ' + fmtTime(ms) + '</span></div>' : '<div class="hk-line rew"><span class="k">보상</span>' + hackRewardHTML(k) + '</div>') +
     '<p class="muted" style="margin:12px 0 0">돈 0원 · 실행파일부터 시작하는 임시 회사<br><b>첫 회사와 같은 상태</b> · 업적·시드 상점·라이브러리·사내 도구 모두 꺼짐<br>시드 없음</p>',
-    [{ t: '취소' }, { t: '도전', primary: true, fn: () => startRun('hack', k) }]);
+    [{ t: '취소' }, { t: again ? '다시 도전' : '도전', primary: true, fn: () => startRun('hack', k) }]);
 }
 function renderHackBar() {
   const bar = $('#hackBar'), k = HK(); bar.hidden = !k || S.desk;
@@ -1412,7 +1426,17 @@ function hackEnd(win, why) {
   const k = HK(); if (!k) return;
   const t = Math.floor(S.coT);
   if (win) {
-    S.meta.hackDone[k.id] = { date: Date.now(), time: t };
+    const prev = S.meta.hackDone[k.id], pb = prev ? prev.best ?? prev.time : null, m = medalOf(k, t);
+    S.meta.hackDone[k.id] = { date: prev ? prev.date : Date.now(), time: prev ? prev.time : t, best: pb == null ? t : Math.min(pb, t), medal: Math.min(prev && prev.medal != null ? prev.medal : 2, m) };
+    if (m === 0 && !(prev && prev.gold)) { S.meta.hackDone[k.id].gold = 1; S.meta.stars = (S.meta.stars || 0) + 1; log('금메달 첫 달성 · 해커 스타 ★1', 'ok'); }
+    else if (prev && prev.gold) S.meta.hackDone[k.id].gold = 1;
+    if (Object.values(S.meta.hackDone).filter(d => d.medal === 0).length >= 5) flag('gold5');
+    if (prev) {
+      log('해커톤 ' + k.name + ' 기록 ' + fmtTime(t) + ' (' + MEDAL[m].n + ')' + (pb != null && t < pb ? ' · 최고 기록 갱신! (' + fmtTime(pb) + ' → ' + fmtTime(t) + ')' : ' · 최고 ' + fmtTime(pb)), 'ok');
+      leaveRun(); S.hack = null; hxClose(); save();
+      toDesktop('hack', '해커톤 · ' + k.name, () => { toast((pb != null && t < pb ? '최고 기록 갱신! ' : '클리어 ') + fmtTime(t) + ' · ' + MEDAL[m].n + '메달'); if (deskWin == null) deskOpen('hack'); });
+      return;
+    }
     S.meta.hacks = Object.keys(S.meta.hackDone).length;
     if (!S.meta.libOn.length) flag('barehack');
     if (!S.meta.libLv[k.lib]) { S.meta.libLv[k.lib] = 1; if (S.meta.libOn.length < B.HLIB_SLOTS) { S.meta.libOn.push(k.lib); xp('e_lib'); } }
