@@ -52,7 +52,7 @@
 
   // 보관함 = 컴퓨터
   const SLOTS_TIERS = [
-    { name: '동아리방 똥컴',         slots: 3,  price: 0 },
+    { name: '똥컴',         slots: 3,  price: 0 },
     { name: '중고 사무용 데스크탑',  slots: 5,  price: 800 },
     { name: '조립 데스크탑',         slots: 8,  price: 20000 },
     { name: '맥북 프로',             slots: 11, price: 400000 },
@@ -254,7 +254,7 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   const HACK_GACHA = { base: 4, step: 2 };
   const HACKS = [
     { id: 'hand',     name: '손코딩 대회',   need: 'sale1', icon: 'keyboard',       color: '#ce9178', rule: 'AI 고용·사용 금지',                  goal: { lvl: 12 },  lib: 'vim', reward: '라이브러리 Vim', gain: ['라이브러리 Vim Lv1'] },
-    { id: 'potato', diff: 1,   name: '동아리방 똥컴', need: 'sale1', icon: 'vm',             color: '#3b8eea', rule: '보관함 3칸 고정 (컴퓨터 못 바꿈)',     goal: { lvl: 12 },  lib: 'lite', reward: '라이브러리 Lite', gain: ['라이브러리 Lite Lv1'] },
+    { id: 'potato', diff: 1,   name: '똥컴', need: 'sale1', icon: 'vm',             color: '#3b8eea', rule: '보관함 3칸 고정 (컴퓨터 못 바꿈)',     goal: { lvl: 12 },  lib: 'lite', reward: '라이브러리 Lite', gain: ['라이브러리 Lite Lv1'] },
     { id: 'nobackup', diff: 2, name: '백업 없는 밤',  need: 'sale1', icon: 'git-commit',     color: '#f48771', rule: 'git 백업 금지',                      goal: { lvl: 14 },  lib: 'undo', reward: '라이브러리 Undo', gain: ['라이브러리 Undo Lv1'] },
     { id: 'timer12', diff: 2,  name: '12시간 해커톤', need: 'hack1', icon: 'watch',          color: '#dcdcaa', rule: '제한 시간 12분', limit: 720,          goal: { top: true }, lib: 'sprint', reward: '라이브러리 Sprint', gain: ['라이브러리 Sprint Lv1'] },
     { id: 'server', diff: 2,   name: '서버 다운',     need: 'hack1', icon: 'debug-disconnect', color: '#9cdcfe', rule: '직접 작업 금지 · 사람 1명 지급', goal: { lvl: 14 }, lib: 'daemon', reward: '라이브러리 Daemon', gain: ['라이브러리 Daemon Lv1'] },
