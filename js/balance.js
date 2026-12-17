@@ -152,7 +152,7 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     P('rack5',   '데이터센터 이전',   'GPU 5종 전부 구매 5번',          ['GPU 전부 유지']),
     P('tok10',   'AI 트레이너',       'AI 한 종류 스탯 10번 다 찍기',   ['스탯 잭팟 확률 2배']),
     P('skill10', '인사팀',           '스킬 10번 뽑기 (누적)',          ['스킬 1개 들고 시작']),
-    P('legend',  '전설의 직원',       '전설 스킬 뽑기',                 ['스킬 뽑기 토큰 3개 → 2개']),
+    P('legend',  '전설의 직원',       '전설 스킬 뽑기',                 ['스킬 뽑기 토큰 10개 → 7개']),
     P('myth',    '창업 신화',         '한국어 도달 + 저장함 200개',     ['다음 장 준비 중'], { soon: true, mini: true }),
     // 해커 업적: 어려움, 보상은 스타 (라이브러리 레벨업에 씀)
     H('kb1', '키보드 워리어 I',   '분당 250타',                        1),
@@ -312,8 +312,12 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   ];
   // ---------- AI 성장: 토큰으로 AI 종류마다 스탯 (회사마다 새로) + 토큰으로 스킬 뽑기 ----------
   // rolls = [오르는 %, 가중치]. 찍을 때마다 그 스탯의 다음 값이 다시 뽑힘. 15%는 잭팟 (노란색)
-  const AI_GROW = { max: 10, rolls: [[5, 55], [7, 25], [10, 13], [15, 7]], jack: 15, drop: 0.006, tokMult: 0.5, tokStep: 0.25, resetMult: 2, gacha: 3, gachaCheap: 2,
-    stats: { spd: '속도', acc: '정확도', inc: '수입' } };
+  // AI 토큰: 하나로 통일. 가격 = 지금 언어 강화비 × tokMult × (1 + tokStep × 산 개수)
+  const AI_GROW = { max: 10, rolls: [[5, 55], [7, 25], [10, 13], [15, 7]], jack: 15, tokMult: 0.4, tokMin: 30, tokStep: 0.01, resetMult: 2, gacha: 10, gachaCheap: 7,
+    stats: { spd: '속도', acc: '정확도', inc: '수입', tok: '토큰 수집' } };
+  // AI별 [토큰 수집 % (코드 1개 완성할 때마다 쌓이는 양), 스탯 1번 찍는 데 드는 토큰]. 좋은 AI일수록 대체로 잘 모으고 스탯이 비쌈
+  const AI_TOK = { simsimi: [2, 1], human: [3, 1], zeta: [6, 2], llama: [3, 2], grok: [5, 3], deepseek: [4, 3], gemini: [7, 4], gpt: [8, 5], copilot: [6, 6], claude: [10, 8],
+    simsimi_hot: [5, 3], programmer: [9, 8], claude_x: [12, 9] };
   // 스킬: 내 컴퓨터에서 일하는 AI 자리에 붙임. rar 1 일반 · 2 희귀 · 3 전설
   const SKILL_RAR = { 1: { name: '일반', p: 70, color: '#c8c8c8' }, 2: { name: '희귀', p: 25, color: '#4fc1ff' }, 3: { name: '전설', p: 5, color: '#e5c07b' } };
   const SKILLS = [
@@ -324,7 +328,7 @@ const SEED_RATIO = [1, 1.5, 2, 3];
     { id: 'night',     rar: 2, name: '야근체질',      icon: 'watch',        desc: '오래 일할수록 수입↑ (최대 +50%, 점점 느리게)' },
     { id: 'mood',      rar: 2, name: '분위기 메이커', icon: 'smiley',       desc: '양옆 자리 AI 속도 +15%' },
     { id: 'nerd',      rar: 2, name: '언어 덕후',     icon: 'book',         desc: '숙달한 언어에서 수입 +40%' },
-    { id: 'collector', rar: 2, name: '토큰 수집가',   icon: 'gift',         desc: '토큰이 나올 확률 ×4' },
+    { id: 'collector', rar: 2, name: '토큰 수집가',   icon: 'gift',         desc: '토큰 수집 ×3' },
     { id: 'lucky',     rar: 3, name: '행운아',        icon: 'star-full',    desc: '코드 완성 시 8% 확률로 수입 ×10' },
     { id: 'genius',    rar: 3, name: '천재',          icon: 'lightbulb',    desc: '속도 +40% · 실수 -50% · 수입 +20%' },
     { id: 'midas',     rar: 3, name: '미다스의 손',   icon: 'symbol-event', desc: '수입 +60%' },
@@ -454,6 +458,6 @@ const SEED_RATIO = [1, 1.5, 2, 3];
   const FSKIP_COST = [2, 3, 4, 6, 8];
   for (let n = 1; n <= 5; n++) TECH.push({ id: 'fskip' + n, lane: 'item', r: n - 1, c: 1, name: '무료 스킵 +' + n, icon: 'debug-step-over', cost: FSKIP_COST[n - 1], need: n > 1 ? ['fskip' + (n - 1)] : [], desc: '+' + n + '까지 공짜·무제한' });
 
-  const api = { AI_GROW, SKILLS, SKILL_RAR, HACK_DIFF, HACK_GACHA, AI_SPEED, HLIBS, HLIB_UP, HLIB_SLOTS, HLIB_IDLE, AUTO, SEED_START_OLD, BASE_TOP, CLIMB_MS, VAULT_TOOLS, ACH_KINDS, ACH_OLD, ACH_START, DC_MULT, DC, GPUS, HACK_NEED, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
+  const api = { AI_TOK, AI_GROW, SKILLS, SKILL_RAR, HACK_DIFF, HACK_GACHA, AI_SPEED, HLIBS, HLIB_UP, HLIB_SLOTS, HLIB_IDLE, AUTO, SEED_START_OLD, BASE_TOP, CLIMB_MS, VAULT_TOOLS, ACH_KINDS, ACH_OLD, ACH_START, DC_MULT, DC, GPUS, HACK_NEED, LEGACY_GRAD, LAB, CORE_CAP, SEED_RATIO, SEED_UP, ACH, LANG_ACH, HACKS, CAMERA, skipPrice, LIB_UNLOCK, LIB_SLOTS, LIB_DRAW, LIB_MAX, RARITY, LIBS, HAND_MULT, GRAD_LVL, LANG_UNLOCK, LANES, creditsFor, TITLES, UPGRADES, TECH, synthChance, EVOS, CLAUDE_MODELS, tokenPackPrice, LUCKY_P, GLASSES, LV, START_MONEY, sellPrice, enhanceCost, backupCost, typeReward, cumCost, jumpCost, MASTER_MULT, EXAM_FEE, EXAM_COUNT, EXAM_CPS, EXAM_BLOCK_SEC, EXAM_SLACK, SLOTS_TIERS, AIS };
   if (typeof module !== 'undefined') module.exports = api; else root.BAL = api;
 })(this);
